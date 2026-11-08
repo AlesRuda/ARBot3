@@ -483,7 +483,9 @@ Jsou to tedy **tři kandidáti na příčinu a dva z nich kalibrace odstraní**.
 nemění (nejdřív kalibrace, pak přeměřit `K`), ale závěr „je to samostatná vada" **neplatí,
 dokud se `K` nepřeměří po kalibraci**. Levný rozhodovací pokus, když by `K` zůstalo: zapsat
 `$VNWRG,35,1,0,0,0` (Absolute + Unfiltered + Static) a přeměřit — tím se obě adaptivní vrstvy
-vyloučí naráz.
+vyloučí naráz. ⚠️ *14. 10. 2026: mění dvě věci naráz a výsledek by nešel přiřadit — rozdělit na
+TuningMode Static a FilteringMode Unfiltered zvlášť; a vada podle dat míří jinam (náklon), viz
+„Rozbor 14. 10. 2026" na konci.*
 
 **Praktický důsledek pro řízení**: dokud je kurz vedle, nemá smysl ladit rychlostní obálku
 lokálního plánovače — grid i mrkev se kreslí tímhle kurzem. Viz nález ze stejného záznamu
@@ -1078,3 +1080,113 @@ $VNRRG,83,1,1,0,0,1000,2026.709,+50.03247680,+014.52533830,…  <- model pole za
   dynamického biasu (u magnetometru v tomtéž registru se ukázalo, že kompenzované je), odečítá
   filtr v ose Z odhad biasu **~0,57 °/s** — řádově tolik, o kolik 23. 9. ujíždělo. Je to jediný
   vzorek a výklad registru 54 není jistý; rozhodne záznam s `UncompGyro` (`vn100`, blok 6).
+
+### ⚠️ Rozbor 14. 10. 2026: kurz neujíždí kvůli magnetometru, ale kvůli NÁKLONU — a co jde ve VPE ladit
+
+Podnět autora: „VPE je možné poladit, jsou tam nějaké filtry a masky." Rozbor offline nad deseti
+záznamy (`records/test/` 12. 9. ×2, 18. 9., 23. 9. ×3, 29. 9. ×2, 1. 10. ×2; nad 25. a 27. 9.
+dopočítáno při oponentuře), celé ICD v3.1 (jen lokálně v `doc/Vectornav/`, kapitoly citované)
+a tři nezávislé oponentury. Měřidlo byl jednorázový program mimo repo — jeho převod do
+`ARBot.Analyze` je otevřený krok (`hw-vn100-vpe-ladeni`). **Na senzor se nic nezapisovalo.**
+
+**Co ukázala data:**
+
+- **Magnetometr i akcelerometr měřily v epizodách správně.** Kurz z pole se svislicí
+  z akcelerometru drží proti GPS kurzu +1 až +10° po celou dobu, stejně jako v dobrých jízdách;
+  VN yaw přitom ujel o +15 až +36° (1. 10.), resp. až o 180° (23. 9.).
+- **Ve všech vadných intervalech se rozešla svislice VPE (pitch/roll) s akcelerometrem**
+  (jen jízda, `v > 0,3 m/s`, 1s řádky): slabé epizody (23. 9. Track, 29. 9. FreeRun, 1. 10. Track)
+  p50 **12,7°** (p10–p90 6–20°), 23. 9. FreeRun p50 **37°** (16–48°), dobré jízdy p50 **0,95°**
+  (p90 3,2°). Převažuje chyba **pitch** (1. 10. 10–20° proti roll 2–6°). Že se mýlí VPE, a ne
+  akcelerometr, rozhoduje GPS (bod výš) a to, že tělesová chyba pitch při otočce o 180° mění
+  znaménko — je pevná ve světě, jak to má chyba atitudy.
+- **Do kurzu se přenáší jen východní složka chyby svislice, a to ×tan(sklon pole)** ≈ ×2,24:
+  VPE otáčí pole do vodorovné roviny špatnou svislicí. Rozklad `kurz z pole − yaw` = (chyba
+  VPE proti vlastnímu poli) + (příspěvek náklonu) sedí s regresním sklonem 0,84–1,30, r 0,83–0,98.
+  ⚠️ **Celkový náklon proto není hlídač kurzu:** 27. 9. (senzor se ohříval) byly minutové
+  mediány náklonu 3–9°, a yaw přitom seděl na pole (−1,8 až +2,3°). Hlídač patří na
+  `kurz z pole − yaw` nebo na východní složku × tan I.
+- **Ve slabých epizodách VPE magnetometr NEODSTAVILA.** Proti poli, jak ho vidí svou vlastní
+  svislicí, táhla yaw se zesílením **0,023 ± 0,001 1/s** proti 0,035 v dobrých jízdách
+  (τ ≈ 43 s). „K ≈ 0" z bloku 2 `vn100` je tam artefakt — měří se proti poli se svislicí
+  z akcelerometru. **Magnetometr skutečně vypadl jen 23. 9. ve FreeRun** (K ≈ 0, odchylka od
+  vlastního pole 40–150°), a to až při chybě náklonu 15–50°. Nadpis sekce o 23. 9. výš
+  („VPE přestala brát magnetometr") tedy platí jen pro tenhle případ.
+- **Vstupy, podle kterých adaptivní ladění soudí rušení, nejsou v epizodách horší:** `|B|`
+  proti referenci, skutečný sklon pole, `|a|`, vibrace, `|ω|`, proud motorů. Vibrace a `|ω|`
+  jsou nejvyšší v dobrých jízdách. `|a|` +6,4 až +7,0 % je **trvalé** ve všech záznamech
+  (`hw-vn100-akcelerometr-7pct`), sklon pole −3° je **vázaný na místo** (Hviezdoslavova)
+  a epizody vznikly v Modřanech, kde sklon seděl. Neshoda s referencí v registru 21 tedy
+  spouštěčem není.
+- **Syrové gyro (`UncompGyro`) má obrovský offset závislý na teplotě:** při 51 °C x/y/z
+  **−5 391 / +852 / −3 457 °/h**, teplotní součinitel ≈ **−185…−192 / +162…+165 / −115…−117 °/h/°C**
+  (z oken klidu 29. 9. a 1. 10.; model z 1. 10. sedí na 29. 9. a v x/y i na 25. a 27. 9. do
+  ±220 °/h). Na MEMS gyro po tovární kalibraci je to nezvykle velké a spolu s `|a|` +7 % při
+  jednotkovém registru 25 to vypadá na **vadnou nebo nepoužitou tovární kalibraci** — otázka na
+  VectorNav, **dřív než se začne ladit okolo**.
+- **Odhad biasu x/y ve VPE za změnou teploty zaostává** o ~200–450 °/h (z teplotního modelu;
+  přímo měřitelné je to jen v oknech klidu: 18. 9. 3–34 °/h, 29. 9. ~300 °/h, 23. 9. ~1 000 °/h).
+  23. 9. VPE náklon nevracela **ani v klidu** a rozbitý stav přežil restart aplikace (VN se při
+  něm neresetuje).
+- **Spouštěč je hypotéza:** nahromaděná změna syrového biasu s teplotou (obou znamének —
+  27. 9. při ohřevu, 29. 9. a 1. 10. při chladnutí) a přechod po zapnutí. Samotné chladnutí
+  nutné není. ⚠️ Regresní odhad „jak moc VPE věří akcelerometru za jízdy" vychází **záporný**,
+  takže tvrzení „za jízdy mu věří o řád méně než v klidu" daty doložené **není**; kvazistacionární
+  horní mez z modelu biasu je po osách pitch ≈ 0,004, roll ≈ 0,03 1/s (úvaha).
+
+**Co jde ve VPE ladit (ICD v3.1; kapitoly, ne text — ICD je proprietární):**
+
+| registr / příkaz | co dělá | dnes | pozn. |
+|---|---|---|---|
+| **35** VPE Basic Control (3.3.2) | Resv, HeadingMode (0 Absolute, 1 Relative, 2 Indoor), FilteringMode (0 Unfiltered, 1 adaptivní), TuningMode (0 Static, 1 adaptivní) | `1,0,1,1` | ⚠️ pole 0 je ve FW 3.0 „Enable" — **nikdy 0** (příklad v ICD ho má 0); **tovární HeadingMode je Relative** |
+| **36** VPE Magnetometer Basic Tuning (3.3.3) | BaseTuning, AdaptiveTuning, AdaptiveFiltering po osách | `4,4,4,5,5,5,5.5,5.5,5.5` = tovární | vyšší Base = víc důvěry v magnetometr; u Adaptive* ICD neuvádí směr ani škálu |
+| **38** VPE Accelerometer Basic Tuning (3.3.4) | totéž pro akcelerometr | `6,6,6,3,3,3,5,5,5` = tovární | vyšší Base = přesnější pitch/roll, citlivější na pohyb a rázy |
+| 37, 39, 40 | **mimo ICD 3.1**, FW 3.0 je má: 37 Mag Advanced Tuning (`0,0,0,6,6,6,0.4,2,1000`), 39 Accel Advanced Tuning, 40 Gyro Basic Tuning (export `(8;8;8)(4;4;4)(0;0;0)`, podle knihovny AngularWalkVariance / Base / Adaptive) | — | v 40 je nejspíš procesní šum biasu gyra; **nezapisovat bez dokumentace** |
+| 43 + `VNSGB` (3.3.5, 1.3.10) | startovní bias gyra | 0 | účinné jen přes flash; bias silně závisí na teplotě |
+| 21 / 83 (3.3.1, 3.7.1) | reference pole a tíže, WMM a gravitační model | modely zapnuté (`MagModelInit`) | AHRS gravitační referencí odečítá tíži od akcelerometru |
+| 23 / 25 / 84 (3.4.x) | uživatelská kalibrace mag / acc / gyro, `C·(X − B)` v rámci čidla | 23 kalibrace ze 17. 9., 25 jednotkový s nulovým biasem (čteno 12. 9.), 84 nikdy nečten | 84 = cesta k teplotní kompenzaci biasu gyra |
+| 50 / 51 (3.6.1–3.6.2) | velocity aiding: rychlost podél osy x, poslední hodnota platí neomezeně | 51 podle ICD výchozí Enable, 50 nikdy nepsán (= 0) | co dělá Enable s v = 0, ICD neříká |
+| `VNKMD` / `VNKAD` (1.3.7–1.3.8) | dočasně nevěřit magnetometru / akcelerometru | — | pro rušení 0,5–10 s, nad 60 s hrozí divergence |
+| **85** IMU Filtering Configuration (3.4.6) | okna a bitové režimy boxcar filtru | — | **„filtry a masky", které VPE NEOVLIVNÍ** — mění jen výstupy, ne vstupy filtru |
+| výstup **AhrsStatus** (2.5.1, dřív VpeStatus) | kvalita atitudy, úroveň magnetické a akcelerační poruchy, saturace | **nenahrává se** | 2 B; nejlevnější způsob, jak se příště dozvědět, co VPE „viděla" |
+
+**VPE tedy nikdo nikdy neladil** — 36, 37 a 38 jsou tovární, 35 se liší jen v HeadingMode.
+
+**Co z toho plyne:**
+
+- **Páka je kanál náklonu a bias gyra, ne magnetometr.** Ladit 36/37 nebo referenci v 21 kvůli
+  slabým epizodám nemá oporu v datech; se špatnou svislicí by vyšší důvěra v magnetometr jen
+  rychleji táhla yaw k **chybnému** kurzu. Dřívější návrh `$VNWRG,35,1,0,0,0` (výš u 7. 9.)
+  mění dvě věci naráz — rozdělit na TuningMode Static (`35,1,0,1,0`) a FilteringMode
+  Unfiltered (`35,1,0,0,1`).
+- **Kandidáti (jen RAM, A/B, po jednom):** TuningMode Static; registr 38 (Base výš nebo Adaptive
+  níž, hlavně osa pitch); `51` Disable (levné, mechanismus neznámý); teplotní dopředná kompenzace
+  biasu gyra zápisem do 84 (útočí na zdroj, ale potřebuje teplotní model s bránou a **zkoušku
+  znaménka po každé ose zvlášť, z první** — u registru 23 rámec už jednou kousl; **nikdy do flash**);
+  gravitační reference na naměřené `|a|` (data jí nedávají rozlišovací sílu, nízká priorita).
+- **Nedělat:** `VNRFS` (vrátí HeadingMode Relative, 26 na identitu = kurz o 180°, smaže 23);
+  `VNKMD`/`VNKAD` za jízdy; zápis do 37/39/40 bez dokumentace; registr 85 (na VPE nepůsobí);
+  **`VNWNV` s experimentem v RAM** — ukládá celou RAM a v repu ho posílají dvě cesty (`MagCalMission`
+  přes `SaveToFlash` a `deploy/vnrestore.sh`); přesně tak se do flash už dostal 83 a 44 = Run.
+- **Předpoklad měřitelnosti (SW, bez robota):** binární výstup bez `UncompMag` (je shodný s `Mag`)
+  a s `AhrsStatus` + `UncompAccel` (`Accel` nese i dynamickou kompenzaci biasu z filtru VN, takže
+  náklon proti němu je zčásti sebereferenční) → 98 B, 85,1 % linky (dnes 96 B, 83,3 %); snímek VN
+  registrů do záznamu (ve `WireRun` při každém `Start(Run)` a po každém zápisu — driver se při
+  přestavbě runtime nezakládá znovu) s alarmem proti baseline uložené v repu; `ARBot.Analyze vpe`
+  a baseline nad všemi záznamy v5. V driveru navíc `50 = 0` při každém `Configure()`, jedna
+  serializovaná fronta příkazů (`ReadRegister`/`WriteRegister` nejsou souběžně bezpečné)
+  a `VNRST` z runtime jen s novým `Configure()` a zápisem 83 (jinak se ztratí binární výstup
+  a RAM varianty).
+- **Pokusy v terénu až po opravě dílů z PLA a ověření kalibrace magnetometru**
+  (`hw-naklon-robotu-od-29-9`, `hw-vn100-zmena-po-27-9`) — montáž a kabely mění platnost
+  kalibrace i baseline. Kritéria na minutových mediánech, ne na maximech 1s řádků (dobré jízdy
+  mají maximum 3,5–6° už na rovné jízdě). Opakovatelná provokace: přechod po `VNRST`/zapnutí (bias
+  startuje z 0 proti 2 000–5 400 °/h), nebo krok registru 25 ≥ 0,5 m/s² (≈ 3°), délka ≥ 3τ.
+  Bezpečnost: živý ukazatel `|VN yaw − GPS kurz|` na stránce **povinně**, jezdit jen s koridorem
+  nebo v Tracku.
+- **Mimo ICD zjistit** (manuál a TN002 lokálně nejsou, jen ICD): co přesně dělá Static, směr
+  a škála Adaptive*, podle čeho VPE pozná rušení, dokumentace 37/39/40, zda zápis 35/38 filtr
+  reinicializuje, zda se 84 projeví v `UncompGyro`, co mění FW 3.1 ve VPE — a hlavně **dotaz na
+  podporu VectorNav** (S/N 100016133, FW 3.0.0.0) s tabulkou offsetu syrového gyra a `|a|`.
+
+Registr: `hw-vn100-vpe-ladeni` (plán), `lok-freerun-kurz-staci-na-zapad` (vada).

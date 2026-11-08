@@ -506,6 +506,12 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   (−3,4 proti −1,1°) → argument pro bias kurzu jako stav EKF. Akcelerometr (+6,9 %) a sklon pole
   (63° proti 66°) nezměněné. Tabulka přes všechny stavy senzoru: [doc/imu-and-frames.md](doc/imu-and-frames.md),
   „Po NOVÉ kalibraci". Úkoly, které na to čekaly, přeměřeny (registr, 18. 9.).
+  ⚠️ **Kurz VN100 za jízdy neujíždí kvůli magnetometru, ale kvůli NÁKLONU VPE** (rozbor 14. 10. 2026,
+  sekce „Rozbor 14. 10. 2026"): svislice VPE se rozejde s akcelerometrem (epizody 6–48°, dobré jízdy ~1°)
+  a východní složka té chyby jde do kurzu ×tan(sklon pole) ≈ 2,2; magnetometr VPE neodstavila („K ≈ 0"
+  z `vn100` je tam artefakt). Pod tím syrové gyro s offsetem až 5 400 °/h a ~190 °/h/°C — spolu s `|a|`
+  +7 % podezření na tovární kalibraci. **VPE nikdo nikdy neladil** (36–38 tovární); registr 85 („filtry
+  a masky") na VPE nepůsobí; páka je kanál náklonu a bias gyra, ne magnetometr (`hw-vn100-vpe-ladeni`).
 - [doc/hardware.md](doc/hardware.md) — senzory a připojení (per-zařízení, orientační).
   ⚠️ **Výpadky D435 za provozu jsou cizí, Intelem NEVYŘEŠENÝ problém** (rešerše 11. 9. 2026) —
   naše léčba (detekce + zbourání pipeline + reconnect) je to, k čemu ve vláknech všichni dojdou.

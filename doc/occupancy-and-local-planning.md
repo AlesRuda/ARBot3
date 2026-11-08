@@ -676,6 +676,43 @@ buněk blokovaných **geometrií** (sémantika tam říkala „cesta" nebo nic),
 nejspíš oprávněné (vracely pózu, která v zatáčce při slepém koridoru ujela) — vadný je grid, který
 korekci nenásleduje (`lp-grid-posun-pomalou-korekci`, léčba `localframe=odom`).
 
+**Odkud se nesoulad 1,5 m vzal (rozbor 1. 11. 2026):** z chyby **kurzu** vzniklé v zatáčce, ne
+z podélného driftu. Měřeno `ARBot.Analyze skok --from=2200 --to=2320
+--useky=2200,2240,2253.5,2257,2270.5,2306,2309.4,2314.6,2318.3`.
+
+Posun v 15:25:19,7–23,1 udělalo **sedm korekcí koridoru** po 0,13–0,24 m, dohromady 1,26 m.
+V okně 2295–2320 s je to 1,50 m kolmo na hranu a jen −0,03 m podél ní; GPS a nepřesnost
+predikce dají ~0,4 m podél kurzu. Koridor tehdy poprvé po 5 s slepoty viděl **obě** hrany na úseku
+za zatáčkou (azimut 82°). Čtyřikrát po sobě naměřil, že robot je o **1,6–2,0 m víc vlevo**, než ho
+kladla fúze s mapou. Měření se shodují mezi sebou, nejde tedy o odlehlou hodnotu.
+
+Koridor měl pravdu, potvrzují to dva nezávislé zdroje:
+- **GPS:** GPS − póza se během 11 m jízdy ze zatáčky (15:25:11,5–19,7) posunulo o 1,4 m na západ
+  a po korekcích se vrátilo na hodnotu z rovinky před zatáčkou.
+- **Gyro:** mrtvý odhad s kurzem z gyra (ukotveným na rovince) se za tutéž jízdu odtrhl od pózy
+  fúze o 1,3 m na západ-severozápad. Tam ji koridor pak posunul (1,5 m na západ).
+
+Příčinou je **kurz fúze o 6–8° vpravo**, tedy ven ze zatáčky: 11 m × sin 7° ≈ 1,3 m.
+- Od poslední dobré polohy na rovince (15:24:18,5) se fúze otočila o 7,8° méně než gyro.
+  VN100 se s gyrem shoduje do 1,5°.
+- Směr posunu GPS v 15:25:14–19 je o 4–17° (průměr 11°) vlevo od kurzu fúze.
+- Koridor za zatáčkou naměřil v kurzu −8,0 / −6,6 / −5,1° a otočil fúzi o +6,3° zpět.
+
+Kde se chyba kurzu nabrala:
+
+| úsek | co se dělo | fúze − gyro | fúze − VN100 | mechanismus |
+|---|---|---|---|---|
+| 15:24:22–35,5 | slepá zatáčka za jízdy, 13 m (`AmbiguousEdge`, `NotParallel`) | −4,1° | −2,6° | Koridor, který na rovince drží kurz na azimutu hrany, nemá co měřit. Kurz převezme kompas (podlaha 5°, 1 Hz). VN100 je tu proti směru posunu GPS ~3,7° vpravo (bias), fúze proti GPS +0,2°, a fúze k němu sjela (fúze − VN100 z +3,6° na +1,0°). |
+| 15:24:35,5–15:25:11 | 35 s stání v zatáčce, únik točil robotem na místě | −2,4° | −3,4° | Fúze se dostala **za** kompas, a to umí jen měření kurzu z koridoru. To měřilo jen z levé hrany a kurz kamera − mapa měl převážně kladný (průměr ~+1,5°, max +6,3°). Kladný rozdíl táhne kurz doprava. Odpovídá to vychýlení tětivou (`lok-koridor-slepy-v-zatacce`): přímka proložená zakřiveným okrajem je otočená do zatáčky, takže robot vypadá otočený ven. |
+| 15:25:11–14,4 | výjezd ze zatáčky | −0,7° | −1,5° | Tři měření koridoru (+3,6 až +6,2°) táhla kurz dál doprava. |
+
+Podélný drift pózy (`lok-fuze-poza-pred-koly`, ~1,9 % dráhy) dá na 11 m jen ~0,2 m, a to podél
+kurzu. Kola tu nerozhodla: ve slepé zatáčce se otočila jako gyro (36,2 proti 37,0°) a při stání
+víc než gyro, tedy na opačnou stranu. ⚠️ `localframe=odom` odstraní dopad na grid, ne chybu
+kurzu: o 1,3 m by se posunula mrkev, ne robot v mapě. Chybu samotnou řeší až druhý krok
+`lok-koridor-slepy-v-zatacce` (kurz z koridoru v zatáčce a ve stání neposílat) a bias kurzu
+VN100 jako stav EKF.
+
 **Proč únik nepomohl:** `PlanEscape` smí přes geometrii **jen ze startovní buňky** a všichni sousedé
 byli geometricky blokovaní — únik dosáhl 1 buňky a východ neexistoval ani do 8 m, ačkoli bez zákazu
 geometrie ležel **0,53–0,90 m vpředu**. Únik se přitom dvakrát spustil (`EscapingBlocked`

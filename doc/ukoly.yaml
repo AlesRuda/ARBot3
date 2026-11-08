@@ -9033,6 +9033,9 @@ temata:
       - co: "13. 10. 2026 (`gps` A2b, gyro jako mrtvý odhad proti GPS): ve FreeRun 1. 10. dá integrál kompenzovaného gyra zbytek RMS 10,6 m na 583 s, syrové gyro minus bias z oken klidu (dvě okna, na začátku a na konci jízdy, bias −2 425 až −1 951 °/h, mezi okny lineárně) 2,4 m, dráha z Doppleru 0,86 m. Odhad biasu VPE (`vn100` blok 6: 2 547 → 2 060 °/h) změnu skutečného biasu sleduje, ale je o ~100–180 °/h vedle (na obou koncích jízdy, ze dvou oken klidu) (kompenzované gyro v klidu 176 °/h) — za 583 s 20–30° kurzu. Kompenzované gyro jako reference selhalo i 17. 9. (7,8 m proti 4,6 m z kol a 3,0 m z Doppleru, slabá GPS), 23. 9. 14:49 a 14:56 (7,8 a 9,0 m proti 0,7 m z kol, resp. 0,57 m z Doppleru) a v Tracku 1. 10. (13,1 m proti 1,1 m z Doppleru; tam selhalo i syrové, 13,0 m). Dřívější „selhání syrového gyra 29. 9. 15:16“ byl artefakt měřidla (otáčení rukou v „klidu“) — po opravě 0,75 m, lepší než kompenzované (1,26 m); 25. 9. 14:24 po opravě 2,45 m, pořád horší než kompenzované (1,8 m)"
         stav: hotovo
         kdy: 2026-10-13
+      - co: "14. 10. 2026 (rozbor deseti záznamů 12. 9.–1. 10. + ICD v3.1 + tři oponentury; `imu-and-frames.md`, „Rozbor 14. 10. 2026“): **kurz neujíždí kvůli magnetometru, ale kvůli NÁKLONU VPE.** Magnetometr i akcelerometr měřily v epizodách správně (kurz z pole se svislicí z akcelerometru proti GPS +1 až +10°), svislice VPE se ale rozešla s akcelerometrem — slabé epizody p50 12,7°, 23. 9. FreeRun 37°, dobré jízdy 0,95° — a do kurzu se přenáší její východní složka ×tan(66°) ≈ 2,24 (regrese 0,84–1,30, r 0,83–0,98). Ve slabých epizodách VPE magnetometr neodstavila (K proti poli „očima VPE“ 0,023 proti 0,035 1/s; „K ≈ 0“ z bloku 2 `vn100` je artefakt), skutečně vypadl jen 23. 9. ve FreeRun, při chybě náklonu 15–50°. Vstupy adaptivního ladění (`|B|`, sklon, `|a|`, vibrace) v epizodách horší nejsou. Pod tím leží syrové gyro s offsetem −5 391 / +852 / −3 457 °/h při 51 °C a součinitelem ≈ −185 / +162 / −115 °/h/°C, za jehož teplotní změnou odhad biasu VPE zaostává (spouštěč = hypotéza, obě znaménka změny teploty). ⚠️ Pojistka ve fúzi (krok výš) nesmí stát na celkovém náklonu — 27. 9. byl 3–9° a yaw seděl; patří na `kurz z pole − yaw` nebo východní složku × tan I. Ladění: `hw-vn100-vpe-ladeni`"
+        stav: hotovo
+        kdy: 2026-10-14
     odkazy:
       - text: imu-and-frames.md
         cesta: doc/imu-and-frames.md
@@ -9042,7 +9045,7 @@ temata:
         cesta: Src/ARBot.Analyze/HeadingReferencesReport.cs
       - text: mission-freerun.md
         cesta: doc/mission-freerun.md
-    devlog: [2026-09-24, 2026-09-25, 2026-09-29, 2026-10-07, 2026-10-13]
+    devlog: [2026-09-24, 2026-09-25, 2026-09-29, 2026-10-07, 2026-10-13, 2026-10-14]
     ceka_na: []
 
   - id: lok-koridor-siroka-cyklostezka
@@ -9859,7 +9862,12 @@ temata:
       **Mechanismus (ověřen dvěma skeptiky):** v zatáčce koridor 7–14 s nic neměří
       (`lok-koridor-slepy-v-zatacce`) a nesoulad pózy s mapou naroste na 1,5–3 m — z podélného
       driftu pózy (`lok-fuze-poza-pred-koly`, na vjezdu až +5,7 m) nebo z chyby vzniklé až
-      uvnitř zatáčky. Pak přijde série korekcí (|inovace| 1,3–3,3 m, limit kroku je rozloží na
+      uvnitř zatáčky. **U skoku na konci (15:25:19,7–23,1) to byla chyba KURZU** (rozbor 1. 11. 2026,
+      `ARBot.Analyze skok`): fúze vyjela ze zatáčky o 6–8° vpravo — 14 s slepé zatáčky převzal kompas
+      s biasem ~3,7° a 35 s stání v ní táhla doprava měření kurzu z koridoru vychýlená tětivou —
+      a za 11 m výjezdu z toho bylo 1,3 m ven ze zatáčky. Potvrzuje to GPS (posun o 1,4 m a po
+      korekci návrat na hodnotu z rovinky) i mrtvý odhad s kurzem z gyra (1,3 m); podélný drift
+      dá ~0,2 m. Pak přijde série korekcí (|inovace| 1,3–3,3 m, limit kroku je rozloží na
       0,07–0,53 m na měření, tedy pod toleranci `PoseJumpDetector`) a grid kotvený ve světě se
       proti robotu posune — robot se ocitne u (nebo v) vnitřní krajnici zapsané předtím. **29 z 32
       začátků úniku přišlo do 0,2 s po odeslaném měření koridoru.** Plán v zatáčce vede robot
@@ -9883,6 +9891,9 @@ temata:
       - co: "Rozbor (`ARBot.Analyze zasek`, `localplan`, `nav`, `fusionreplay`; dva nezávislí skeptici): mechanismus, čísla a snímky v occupancy-and-local-planning.md, sekce „Uváznutí na konci Tracku 1. 10. 2026“"
         stav: hotovo
         kdy: 2026-10-07
+      - co: "Čím byl způsoben skok pózy na konci (`ARBot.Analyze skok`, rozklad korekcí a rozpočet kurzu): chyba kurzu 6–8° ze zatáčky, ne podélný drift; occupancy-and-local-planning.md, „Odkud se nesoulad 1,5 m vzal“"
+        stav: hotovo
+        kdy: 2026-11-01
       - co: "Ověřit `localframe=odom` na zařízení na TÉMŽE místě (obě zatáčky way 154101921 v Modřanech, 3× každým směrem): `EscapingBlocked`/`RobotBlocked` po korekci koridoru (`localplan`, `zasek`, `nav`)"
         stav: otevreno
       - co: "Rozhodnout druhou linii (autor): únik smí přes geometrii v půdorysu (r ≤ 0,3–0,45 m, viz `lp-zapis-volna-pod-robotem`), časový rozpad JEN nepozorovaných buněk geometrie (poločas 10 s by konec Tracku vyřešil, 30 s jen umožnil únik, 60 s ne; za jízdy by zasáhl ~10 % vzorků), rezerva/hystereze mezi odstupem plánu a prahem úniku, nebo zotavení (`nav-recovery-manevr`)"
@@ -9892,7 +9903,9 @@ temata:
         cesta: doc/occupancy-and-local-planning.md
       - text: ZasekReport.cs
         cesta: Src/ARBot.Analyze/ZasekReport.cs
-    devlog: [2026-10-07, 2026-10-13]
+      - text: SkokReport.cs
+        cesta: Src/ARBot.Analyze/SkokReport.cs
+    devlog: [2026-10-07, 2026-10-13, 2026-11-01]
     ceka_na: [lp-grid-odometricka-soustava]
 
   - id: lok-koridor-slepy-v-zatacce
@@ -9912,6 +9925,12 @@ temata:
       posune proti robotu (`lp-uvaznuti-v-zatackach`). Směr cesty z kamery je v zatáčce tětivou
       vychýlený o 10–24° ve směru zatáčení; když robot v zatáčce stál, stáhl tím kurz fúze o ~7°
       (odvozeno). Slepota sama zastavení nerozliší (FreeRun zatáčku projel s `AmbiguousEdge` 75 %).
+      **Změřeno 1. 11. 2026 (`ARBot.Analyze skok`, Track 1. 10., druhá zatáčka):** obojí kazí KURZ.
+      Ve slepé zatáčce převezme kurz kompas (14 s: fúze − gyro −4,1°, k biasu VN100 ~3,7° vpravo)
+      a měření kurzu z koridoru při stání v zatáčce táhnou kurz ven ze zatáčky (35 s: fúze − gyro
+      −2,4°, fúze − VN100 −3,4°, kamera − mapa v kurzu průměr ~+1,5°). Fúze vyjela o 6–8° vpravo
+      a za 11 m z toho bylo 1,3 m, které koridor za zatáčkou opravil skokem
+      (`lp-uvaznuti-v-zatackach`).
     kroky:
       - co: "Změřeno nad 6 průjezdy Tracku a 2 FreeRunu (`corridor`, `assocwhy`, scratch rozbor po průjezdech)"
         stav: hotovo
@@ -9921,7 +9940,7 @@ temata:
     odkazy:
       - text: map-correlation-localization.md
         cesta: doc/map-correlation-localization.md
-    devlog: [2026-10-07]
+    devlog: [2026-10-07, 2026-11-01]
     ceka_na: []
 
   - id: lp-unik-kontrola-kolize-startu
@@ -10746,5 +10765,61 @@ temata:
     odkazy:
       - text: web/README.md
         cesta: web/README.md
+    devlog: [2026-10-14]
+    ceka_na: []
+
+  - id: hw-vn100-vpe-ladeni
+    oblast: hw
+    nazev: Ladění VPE ve VN100 — kanál náklonu a bias gyra, ne magnetometr; nejdřív měřitelnost a dotaz na VectorNav
+    druh: zamer
+    stav: otevreno
+    nalezeno: 2026-10-14
+    popis: >
+      Autor 14. 10. 2026: „VPE je možné poladit, jsou tam nějaké filtry a masky.“ Rozbor (detail
+      v `imu-and-frames.md`, „Rozbor 14. 10. 2026“) ukázal, že kurz VN100 ujíždí přes chybu
+      náklonu VPE, ne přes odstavený magnetometr (`lok-freerun-kurz-staci-na-zapad`). VPE nikdo
+      nikdy neladil: registry 36, 37 a 38 jsou tovární, 35 se liší jen v HeadingMode (Absolute).
+      Podle ICD v3.1 jde ladit registr 35 (FilteringMode, TuningMode), 36 (magnetometr), 38
+      (akcelerometr), startovní bias 43, reference 21/83, uživatelské kalibrace 23/25/84
+      a velocity aiding 50/51; FW 3.0 má navíc nedokumentované 37, 39 a 40 (v 40 je nejspíš
+      procesní šum biasu gyra). „Filtry a masky“ v registru 85 (IMU Filtering) VPE neovlivní —
+      mění jen výstupy. Stavové slovo `AhrsStatus` (kvalita atitudy, úroveň rušení) se nenahrává.
+      Páka je kanál náklonu a bias gyra: kandidáti jsou TuningMode Static, registr 38, `51`
+      Disable a teplotní kompenzace biasu gyra přes registr 84; ladit magnetometr nemá oporu
+      v datech. Syrové gyro (offset až 5 400 °/h při 51 °C, ~190 °/h/°C) a akcelerometr (+7 %)
+      vypadají na vadnou tovární kalibraci, proto se nejdřív ptát VectorNavu. Oponentura návrhu
+      našla provozní pasti: `VNWNV` ukládá celou RAM (posílají ho `MagCalMission` i
+      `vnrestore.sh`), `VNRST` za běhu aplikace ztratí binární výstup a zápis 83,
+      `ReadRegister`/`WriteRegister` nejsou souběžně bezpečné, a zastaralá rychlost v registru 50
+      by platila neomezeně. Na senzor se zatím nic nezapisovalo.
+    kroky:
+      - co: "Rozbor epizod nad záznamy, výtah z ICD v3.1, návrh a tři oponentury (`imu-and-frames.md`, „Rozbor 14. 10. 2026“)"
+        stav: hotovo
+        kdy: 2026-10-14
+      - co: "Dotaz na podporu VectorNav (autor; S/N 100016133, FW 3.0.0.0): je offset syrového gyra −5 391 / +852 / −3 457 °/h při 51 °C se součinitelem ≈ −185 / +162 / −115 °/h/°C a `|a|` +6,4–7,0 % při jednotkovém registru 25 v souladu s tovární kalibrací (rekalibrace / RMA)? Dál: co dělá Static, směr a škála Adaptive*, dokumentace 37/39/40, velocity aiding s v = 0, zda zápis 35/38 reinicializuje filtr, zda se 84 projeví v `UncompGyro`, změny VPE ve FW 3.1. Obstarat i manuál a TN002 (lokálně je jen ICD)"
+        stav: otevreno
+      - co: "Binární výstup: místo `UncompMag` (shodný s `Mag`) nahrávat `AhrsStatus` a `UncompAccel` (98 B, 85,1 % linky 115 200 Bd); `IMUState` nová verze, bity dekódovat v Analyze"
+        stav: otevreno
+      - co: "Snímek VN registrů (21, 23, 25, 26, 35–38, 43, 44, 50, 51, 75, 83, 84, 85, 206) do záznamu ve `WireRun` při každém `Start(Run)` a po každém zápisu; alarm do Trace a na stránku při odchylce od baseline uložené v repu (ze stejné tabulky čte i `vnprobe.sh`/`vnrestore.sh`)"
+        stav: otevreno
+      - co: "Driver: `VNWRG,50,0,0,0` při každém `Configure()`; jedna serializovaná fronta příkazů; `VNRST` z runtime jen s novým `Configure()` a zápisem 83 (nebo jen ve skriptu při zastavené službě); `VNWNV` odmítnout, když je v RAM experiment"
+        stav: otevreno
+      - co: "`ARBot.Analyze vpe`: náklon VPE↔akcelerometr (i jeho východní složka × tan I), chyba VPE proti vlastnímu poli, rozklad `kurz z pole − yaw` po minutách s teplotou, okna klidu z nulové rychlosti GPS a kol (chyba biasu, teplotní model syrového gyra), `AhrsStatus`; baseline nad všemi záznamy v5, kritéria na minutových mediánech"
+        stav: otevreno
+      - co: "Read-only sonda rozšířit o 05, 21 celý, 25, 26, 37, 39, 40, 50, 51, 75, 84, 85, 206; stav FLASH zjistit s `VNRST` před čtením (služba zastavená)"
+        stav: otevreno
+      - co: "Pokusy v RAM (po jednom, A/B, ve ≥ 2 relacích): TuningMode Static (`35,1,0,1,0`), FilteringMode Unfiltered (`35,1,0,0,1`), registr 38, `51` Disable, teplotní kompenzace biasu přes 84 (znaménko po každé ose zvlášť, z první, nikdy do flash). Až po opravě dílů z PLA a ověření kalibrace magnetometru (`hw-naklon-robotu-od-29-9`, `hw-vn100-zmena-po-27-9`); živý ukazatel `|VN yaw − GPS kurz|` na stránce povinně, jezdit s koridorem nebo v Tracku"
+        stav: otevreno
+      - co: "Rozhodnout (autor) o trvalé konfiguraci; zápis do flash jen rozšířeným `vnrestore.sh` s explicitními hodnotami a zpětným čtením"
+        stav: otevreno
+    odkazy:
+      - text: imu-and-frames.md
+        cesta: doc/imu-and-frames.md
+      - text: VN100IMUBinary.cs
+        cesta: Src/ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs
+      - text: vnprobe.sh
+        cesta: deploy/vnprobe.sh
+      - text: vnrestore.sh
+        cesta: deploy/vnrestore.sh
     devlog: [2026-10-14]
     ceka_na: []

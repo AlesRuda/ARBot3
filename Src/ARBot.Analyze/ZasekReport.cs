@@ -7,6 +7,7 @@ using ARBot.Common.Common;
 using ARBot.Common.Communication;
 using ARBot.Common.Coordinates;
 using ARBot.Common.Devices;
+using ARBot.Common.Fusion;
 using ARBot.Common.Logs;
 using ARBot.Common.Maps.OsmNav.Navigation;
 using ARBot.Common.Missions;
@@ -43,7 +44,11 @@ namespace ARBot.Analyze
     ///
     /// <para><b>Obrazky</b> (<c>--png=</c>, pro kazdy cas z <c>--at=</c>): pudorys v ramci
     /// robotu (vpred nahoru) podle kanalu, kdy kamera bunku naposledy videla, a kdy se hodnota
-    /// naposledy zmenila; vedle toho snimky obou kamer (barva, pravdepodobnost site, hloubka).</para>
+    /// naposledy zmenila; vedle toho snimky obou kamer (barva, pravdepodobnost site, hloubka).
+    /// S <c>--traj=&lt;s&gt;</c> (od 1. 11. 2026) se do pudorysu kresli i trajektorie za poslednich
+    /// <c>s</c> sekund podle EKF a podle odometrie, zarovnane na zacatku okna - je pak videt, o kolik
+    /// korekce polohy posunuly robota proti gridu, ktery mezitim zapsal (problem, ktery resi
+    /// <c>localframe=odom</c>). <c>--vzad=&lt;m&gt;</c> prodlouzi vyrez za robotem (vychozi 3 m).</para>
     ///
     /// <para>Casy <c>--from/--to/--at</c> jsou v sekundach od prvniho <c>LocalPlanMsg</c>, tedy
     /// stejne jako v reportu <c>localplan</c>.</para>
@@ -69,13 +74,22 @@ namespace ARBot.Analyze
             public double[] Detail;
             /// <summary>Jak daleko [m] se hleda vychod bez horizontu.</summary>
             public double SearchMax = 8.0;
+            /// <summary>Delka [s] trajektorie do pudorysu (podle EKF a podle odometrie); 0 = nekreslit.</summary>
+            public double Traj;
+            /// <summary>Kolik metru za robotem pudorys ukazuje (vpred 5 m a do stran 4 m jsou pevne).</summary>
+            public double Vzad = 3.0;
         }
 
         // Osmiokoli v poradi planovace (na vysledku hledani nejkratsi delky nezalezi, jen na shodnosti).
         private static readonly int[] NeighDx = { 1, 0, -1, 0, 1, 1, -1, -1 };
         private static readonly int[] NeighDy = { 0, 1, 0, -1, 1, -1, 1, -1 };
 
-        private struct Poza { public DateTime T; public double X, Y, Th, V, Om; }
+        private struct Poza
+        {
+            public DateTime T; public double X, Y, Th, V, Om;
+            /// <summary>Odometricka poza ze zpravy (<c>RobotStateMsg</c> verze 2); jinak <see cref="HasOdom"/> = false.</summary>
+            public double OdomX, OdomY, OdomTh; public bool HasOdom;
+        }
 
         /// <summary>Snapshot gridu pripraveny pro hledani (lokalni poradi i + j*N, jako planovac).</summary>
         private sealed class Ctx
@@ -208,7 +222,8 @@ namespace ARBot.Analyze
                 {
                     case "RobotStateMsg":
                         if (rec.Read(e) is RobotStateMsg rs)
-                            pozy.Add(new Poza { T = rs.TimeStamp, X = rs.X, Y = rs.Y, Th = rs.Theta, V = rs.V, Om = rs.Omega });
+                            pozy.Add(new Poza { T = rs.TimeStamp, X = rs.X, Y = rs.Y, Th = rs.Theta, V = rs.V, Om = rs.Omega,
+                                                OdomX = rs.OdomX, OdomY = rs.OdomY, OdomTh = rs.OdomTheta, HasOdom = rs.HasOdom });
                         break;
                     case "LocalPlanMsg":
                         if (ct >= wFrom.AddSeconds(-5) && rec.Read(e) is LocalPlanMsg lp) plany.Add(lp);
@@ -397,11 +412,26 @@ namespace ARBot.Analyze
                 vidV?.TryGetValue(m.TimeStamp, out vid);
                 Okoli(ctx, r, histAt, vid, v, T);
 
+                if (v.Traj > 0)
+                {
+                    var tr = Trajektorie(pozy, r.T, v.Traj);
+                    if (tr.odom.Count >= 2)
+                    {
+                        var k = tr.odom[^1];
+                        double dx = k.x - poza.X, dy = k.y - poza.Y, cth = Math.Cos(poza.Th), sth = Math.Sin(poza.Th);
+                        Console.WriteLine(string.Format(ci, "  trajektorie za {0:F0} s ({1}): robot podle odometrie je od EKF pozy {2:F2} m "
+                            + "(vpred {3:+0.00;-0.00} m, vlevo {4:+0.00;-0.00} m), kurz {5:+0.0;-0.0} st.",
+                            v.Traj, tr.zaznamenana ? "OdomX ze zaznamu" : "integral v, omega z fuze", Math.Sqrt(dx * dx + dy * dy),
+                            dx * cth + dy * sth, -dx * sth + dy * cth, Math.IEEERemainder(k.th - poza.Th, 2 * Math.PI) * 180 / Math.PI));
+                        Console.WriteLine();
+                    }
+                }
+
                 if (!string.IsNullOrWhiteSpace(v.Png))
                 {
                     string zaklad = $"{v.Png}-{m.TimeStamp:HHmmss}";
                     var gnAt = gn.LastOrDefault(g => g.TimeStamp <= m.TimeStamp);
-                    KresliPudorys(zaklad + "-grid.png", ctx, r, histAt, vid, poza, gnAt, projekce, v, T);
+                    KresliPudorys(zaklad + "-grid.png", ctx, r, histAt, vid, poza, pozy, gnAt, projekce, v, T);
                     KresliKamery(zaklad + "-kamery.png", rec, snimky, m.TimeStamp, T);
                 }
             }
@@ -1410,18 +1440,77 @@ namespace ARBot.Analyze
         // Kresleni
         // ==================================================================
 
-        // Vyrez pudorysu v ramci robotu: vpred nahoru, vlevo vlevo.
-        private const double VpredMax = 5.0, VzadMax = 3.0, BokMax = 4.0;
+        // Vyrez pudorysu v ramci robotu: vpred nahoru, vlevo vlevo; za robotem --vzad= (vychozi 3 m).
+        private const double VpredMax = 5.0, BokMax = 4.0;
         private const double PxNaM = 60;
 
+        /// <summary>
+        /// Trajektorie za <paramref name="okno"/> s pred <paramref name="t1"/>: podle EKF (fuzovana
+        /// poza, kterou se zapisoval grid) a podle odometrie, obe zarovnane v case t0 = t1 - okno.
+        /// Odometrie je zaznamenana (<c>RobotStateMsg</c> verze 2), nebo se u starsich zaznamu
+        /// dopocita tymz <see cref="OdomPose.Integrate"/> jako ve fuzi: integral fuzovanych v a omega,
+        /// do ktereho korekce polohy neskacou. Rozdil koncu = o kolik korekce za okno posunuly
+        /// robota proti tomu, co mezitim zapsal do gridu.
+        /// </summary>
+        private static (List<(double x, double y)> ekf, List<(double x, double y, double th)> odom, bool zaznamenana)
+            Trajektorie(List<Poza> pozy, DateTime t1, double okno)
+        {
+            var ekf = new List<(double x, double y)>();
+            var odom = new List<(double x, double y, double th)>();
+            var usek = pozy.Where(p => p.T >= t1.AddSeconds(-okno) && p.T <= t1).ToList();
+            if (usek.Count < 2) return (ekf, odom, false);
+            foreach (var p in usek) ekf.Add((p.X, p.Y));
+            var p0 = usek[0];
+            bool zazn = usek.All(p => p.HasOdom);
+            if (zazn)
+            {
+                // Odometricka soustava je proti svetu tuze pootocena a posunuta; zarovna se v t0.
+                double dth = p0.Th - p0.OdomTh, c = Math.Cos(dth), s = Math.Sin(dth);
+                foreach (var p in usek)
+                {
+                    double dx = p.OdomX - p0.OdomX, dy = p.OdomY - p0.OdomY;
+                    odom.Add((p0.X + c * dx - s * dy, p0.Y + s * dx + c * dy, p.OdomTh + dth));
+                }
+            }
+            else
+            {
+                var o = new OdomPose(p0.X, p0.Y, p0.Th);
+                odom.Add((o.X, o.Y, o.Theta));
+                for (int k = 1; k < usek.Count; k++)
+                {
+                    o = o.Integrate(usek[k - 1].V, usek[k - 1].Om, (usek[k].T - usek[k - 1].T).TotalSeconds);
+                    odom.Add((o.X, o.Y, o.Theta));
+                }
+            }
+            return (ekf, odom, zazn);
+        }
+
+        /// <summary>Lomena cara s tmavym obrysem, aby byla videt na kterekoli barve kanalu.</summary>
+        private static void CaraSObrysem(SKCanvas canvas, IList<SKPoint> body, SKColor barva)
+        {
+            if (body.Count < 2) return;
+            using var path = new SKPath();
+            path.MoveTo(body[0]);
+            for (int k = 1; k < body.Count; k++) path.LineTo(body[k]);
+            using var obrys = new SKPaint { Color = new SKColor(0, 0, 0, 170), Style = SKPaintStyle.Stroke, StrokeWidth = 7, IsAntialias = true,
+                                            StrokeJoin = SKStrokeJoin.Round, StrokeCap = SKStrokeCap.Round };
+            using var cara = new SKPaint { Color = barva, Style = SKPaintStyle.Stroke, StrokeWidth = 3.5f, IsAntialias = true,
+                                           StrokeJoin = SKStrokeJoin.Round, StrokeCap = SKStrokeCap.Round };
+            canvas.DrawPath(path, obrys);
+            canvas.DrawPath(path, cara);
+        }
+
         private static void KresliPudorys(string cesta, Ctx c, Rozbor r, Dictionary<long, Hist> hist,
-            Dictionary<long, Vid> vid, Poza poza, GlobalNavMsg gnAt,
+            Dictionary<long, Vid> vid, Poza poza, List<Poza> pozy, GlobalNavMsg gnAt,
             Dictionary<string, Kamera> projekce, Volby v, Func<DateTime, double> T)
         {
             var ci = CultureInfo.InvariantCulture;
             var m = c.Msg;
             int n = c.N;
-            int w = (int)(2 * BokMax * PxNaM), h = (int)((VpredMax + VzadMax) * PxNaM);
+            double vzadMax = v.Vzad;
+            int w = (int)(2 * BokMax * PxNaM), h = (int)((VpredMax + vzadMax) * PxNaM);
+            (List<(double x, double y)> ekf, List<(double x, double y, double th)> odom, bool zaznamenana) traj =
+                v.Traj > 0 ? Trajektorie(pozy, r.T, v.Traj) : (new(), new(), false);
             const int hlavicka = 64, mezera = 8, legenda = 150;
             int panelu = 3;
             int sirka = panelu * w + (panelu - 1) * mezera, vyska = hlavicka + h + legenda;
@@ -1531,8 +1620,8 @@ namespace ARBot.Analyze
                 // Mrizka 1 m.
                 using (var mriz = new SKPaint { Color = new SKColor(255, 255, 255, 30), StrokeWidth = 1, IsAntialias = false })
                 {
-                    for (double xb = -Math.Floor(VzadMax); xb <= VpredMax; xb += 1) canvas.DrawLine(Body(xb, BokMax), Body(xb, -BokMax), mriz);
-                    for (double yb = -Math.Floor(BokMax); yb <= BokMax; yb += 1) canvas.DrawLine(Body(-VzadMax, yb), Body(VpredMax, yb), mriz);
+                    for (double xb = -Math.Floor(vzadMax); xb <= VpredMax; xb += 1) canvas.DrawLine(Body(xb, BokMax), Body(xb, -BokMax), mriz);
+                    for (double yb = -Math.Floor(BokMax); yb <= BokMax; yb += 1) canvas.DrawLine(Body(-vzadMax, yb), Body(VpredMax, yb), mriz);
                 }
 
                 // Oblast dosazitelna unikem do horizontu (jen panel 1) - modre tecky.
@@ -1591,6 +1680,25 @@ namespace ARBot.Analyze
                 if (r.Plan != null)
                     Sipka(canvas, Body(0, 0), Px(r.Plan.RequestedGoalX, r.Plan.RequestedGoalY), new SKColor(255, 230, 0), 2.6 * PxNaM);
 
+                // Trajektorie (--traj): bila podle EKF konci ve stredu robotu, azurova podle odometrie
+                // konci tam, kde by robot byl, kdyby korekce za okno nebyly - proti tomu, co mezitim
+                // zapsal do gridu. Obe zacinaji v temze bode t0 (bila tecka).
+                if (traj.ekf.Count >= 2)
+                {
+                    var bodyEkf = traj.ekf.Select(q => Px(q.x, q.y)).ToList();
+                    bodyEkf.Add(Body(0, 0));
+                    var bodyOdom = traj.odom.Select(q => Px(q.x, q.y)).ToList();
+                    CaraSObrysem(canvas, bodyOdom, new SKColor(0, 225, 255));
+                    CaraSObrysem(canvas, bodyEkf, SKColors.White);
+                    using var start = new SKPaint { Color = SKColors.White, IsAntialias = true };
+                    canvas.DrawCircle(bodyEkf[0], 6, start);
+                    var kon = traj.odom[^1];
+                    using var odomRob = new SKPaint { Color = new SKColor(0, 225, 255), Style = SKPaintStyle.Stroke, StrokeWidth = 2.5f, IsAntialias = true,
+                                                      PathEffect = SKPathEffect.CreateDash(new float[] { 7, 5 }, 0) };
+                    canvas.DrawCircle(Px(kon.x, kon.y), (float)(0.3 * PxNaM), odomRob);
+                    canvas.DrawLine(Px(kon.x, kon.y), Px(kon.x + 0.45 * Math.Cos(kon.th), kon.y + 0.45 * Math.Sin(kon.th)), odomRob);
+                }
+
                 // Robot: pudorys 0,3 m a kurz.
                 using (var rob = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true })
                 {
@@ -1647,6 +1755,9 @@ namespace ARBot.Analyze
             if (gnAt != null)
                 canvas.DrawText(string.Format(ci, "globalni navigace: {0}, offRoute {1:F2} m, trasa {2:F0} m, phi {3:F0} s", (GlobalNavStatus)gnAt.Status, gnAt.OffRouteDist, gnAt.RouteLengthM, gnAt.Phi),
                     6, ly + 58, SKTextAlign.Left, fontMaly, text);
+            if (traj.ekf.Count >= 2)
+                canvas.DrawText(string.Format(ci, "trajektorie za {0:F0} s (od bile tecky): bila = podle EKF (poza, kterou se zapisoval grid), azurova = podle odometrie ({1}), carkovany kruh = robot podle odometrie",
+                    v.Traj, traj.zaznamenana ? "OdomX ze zaznamu" : "integral v, omega z fuze"), 6, ly + 76, SKTextAlign.Left, fontMaly, text);
 
             Uloz(bmp, cesta);
         }

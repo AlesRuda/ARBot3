@@ -39,6 +39,44 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-01
+
+- **Prezentace „Vývoj s AI jako spoluautorem" pro workshop Robotour** (na pokyn autora): 12 slajdů
+  jako artefakt mimo repo, obsah z historie projektu (git, tento deník, `decisions.md`, registr).
+  Dva grafy jsou z dat: autokorelace chyby GPS a průměrovací křivka ze stání 2. 9. 2026
+  (`ARBot.Analyze gps records/20260902-222601.rec`, čísla shodná s [ekf-fusion.md](ekf-fusion.md));
+  graf dvou póz je jen schéma.
+- **`ARBot.Analyze zasek --traj=<s> --vzad=<m>`**: do půdorysu lokální mapy kreslí trajektorii podle
+  EKF a podle odometrie (u záznamů bez `OdomX` dopočtenou `OdomPose.Integrate` z fúzovaných `v`, `ω`),
+  obě zarovnané na začátku okna, a vypíše rozdíl konců. Vzniklo kvůli slajdu o skoku pózy, ale je to
+  přímé měřidlo problému, který řeší `localframe=odom`. Nad `records/test/20261001-144638.rec`
+  (`--at=2318 --traj=30 --vzad=6`): v 15:25:22,7, kdy začalo 132,5 s `RobotBlocked`, je robot podle
+  odometrie **1,48 m dál podél směru jízdy a 0,48 m vpravo** než podle EKF — na volné cestě, kdežto
+  EKF ho posadila do krajnice; bílá trajektorie má „zuby" jednotlivých korekcí. Ve světě je to
+  posun (−1,53; +0,28) m, tedy na západ: kolmo doleva vůči cestě **za** zatáčkou (azimut 82°).
+  V rámci robotu je to „vpředu", protože ho únik v tu chvíli otočil zpět k východu. Sedí to
+  s „1,51 m doleva" z rozboru 7. 10. ([occupancy-and-local-planning.md](occupancy-and-local-planning.md)).
+  V 15:25:16 (před korekcemi) je rozdíl 0,06 m. Build x64 Release; popis v
+  [record-replay.md](record-replay.md).
+- **Čím byl ten skok způsoben** (dotaz autora; `lp-uvaznuti-v-zatackach`,
+  `lok-koridor-slepy-v-zatacce`). Nové měřidlo `ARBot.Analyze skok`: rozklad změny pózy na
+  predikci a korekce krok po kroku, přiřazení měřením, GPS proti póze, mrtvý odhad z gyra, kol
+  a VN100 a rozpočet kurzu po úsecích.
+  - **Bezprostřední příčina:** sedm korekcí koridoru po 0,13–0,24 m (15:25:19,7–23,1), všechny
+    kolmo na hranu za zatáčkou. Koridor tam po 5 s slepoty uviděl obě hrany a čtyřikrát po sobě
+    naměřil +1,6 až +2,0 m.
+  - **Korekce byly oprávněné:** GPS − póza se za 11 m výjezdu posunulo o 1,4 m a po korekcích se
+    vrátilo na hodnotu z rovinky. Mrtvý odhad s kurzem z gyra se odtrhl o 1,3 m týmž směrem.
+  - **Kořen je chyba kurzu 6–8° ven ze zatáčky**, ne podélný drift (ten dá ~0,2 m):
+    - 14 s slepé zatáčky za jízdy převzal kurz kompas, jehož bias je tam ~3,7° vpravo
+      (fúze − gyro −4,1°);
+    - 35 s stání v zatáčce táhla měření kurzu z koridoru vychýlená tětivou dál doprava
+      (−2,4° proti gyru, za kompas).
+  - `localframe=odom` odstraní dopad na grid, chybu kurzu ne.
+
+  Detail: [occupancy-and-local-planning.md](occupancy-and-local-planning.md), „Odkud se nesoulad
+  1,5 m vzal". ⚠️ Rozbor jedné zatáčky jednoho záznamu; ostatních sedm epizod přeměřené není.
+
 ## 2026-10-14
 
 - **Web problikával při každém obnovení** (hlášeno autorem; `web-pisma-problikavaji`). Příčina:
@@ -57,6 +95,22 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   `arbot.cz` ověřené, že písma jdou z preloadu a z Google nic. ⚠️ Tři články se vzorci (MathJax
   z cdnjs) po načtení **přesazují vzorce** — jiný zdroj téhož dojmu, neřešeno, rozhodne autor
   (`web-mathjax-presazuje-vzorce`).
+
+- **VN100: kurz neujíždí kvůli magnetometru, ale kvůli NÁKLONU VPE** (podnět autora „VPE je možné
+  poladit, jsou tam filtry a masky"; `lok-freerun-kurz-staci-na-zapad`, nové `hw-vn100-vpe-ladeni`).
+  Rozbor deseti záznamů 12. 9.–1. 10., celé ICD v3.1 a tři oponentury. V epizodách měřil magnetometr
+  i akcelerometr správně; rozešla se svislice VPE s akcelerometrem (slabé epizody p50 12,7°,
+  23. 9. FreeRun 37°, dobré jízdy 0,95°) a její východní složka jde do kurzu ×tan(66°) ≈ 2,24.
+  Magnetometr VPE ve slabých epizodách neodstavila („K ≈ 0" z `vn100` je artefakt), vypadl jen
+  23. 9. ve FreeRun. Pod tím leží syrové gyro s offsetem až 5 400 °/h při 51 °C a ~190 °/h/°C, za
+  jehož teplotní změnou odhad biasu VPE zaostává — spolu s `|a|` +7 % to vypadá na vadnou tovární
+  kalibraci, takže nejdřív dotaz na VectorNav. VPE nikdo nikdy neladil (36–38 tovární); „filtry
+  a masky" v registru 85 VPE neovlivní; páka je kanál náklonu (35 TuningMode, 38, `51`) a bias
+  gyra (84), ne magnetometr. Návrh postupu (nejdřív měřitelnost: `AhrsStatus` + `UncompAccel`
+  místo `UncompMag`, snímek registrů do záznamu, `ARBot.Analyze vpe`; pokusy jen v RAM a až po
+  opravě dílů z PLA) a provozní pasti z oponentury (`VNWNV` uloží celou RAM, `VNRST` za běhu
+  ztratí binární výstup, souběh `ReadRegister`) jsou v [imu-and-frames.md](imu-and-frames.md),
+  „Rozbor 14. 10. 2026". Na senzor se nic nezapisovalo, v kódu se nic neměnilo.
 
 ## 2026-10-13
 

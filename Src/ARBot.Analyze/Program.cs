@@ -296,6 +296,8 @@ namespace ARBot.Analyze
                                 MaxSpeed = Arg(args, "--maxspeed", 1.7),
                                 Every = (int)Arg(args, "--every", 1),
                                 SearchMax = Arg(args, "--searchmax", 8.0),
+                                Traj = Arg(args, "--traj", 0),
+                                Vzad = Arg(args, "--vzad", 3.0),
                             };
                             string at = Text(args, "--at");
                             if (!string.IsNullOrWhiteSpace(at))
@@ -306,6 +308,10 @@ namespace ARBot.Analyze
                             ZasekReport.Run(rec, zv);
                             return 0;
                         }
+                    case "skok":
+                        SkokReport.Run(rec, Arg(args, "--from", 0), Arg(args, "--to", double.MaxValue), Arg(args, "--min", 0.02),
+                                       Text(args, "--useky")?.Split(',').Select(u => double.Parse(u, CultureInfo.InvariantCulture)).ToArray());
+                        return 0;
                     case "perf":
                         PerfReport.Run(rec, Text(args, "--from"), Text(args, "--to"),
                                        (int)Arg(args, "--top", 10), Arg(args, "--ticho", 0.2));
@@ -584,7 +590,8 @@ namespace ARBot.Analyze
             Console.WriteLine("             robotu, --png=<prefix> pudorys + snimky kamer, --frames = prehrat snimky kodem");
             Console.WriteLine("             robota (kdy kamera bunku naposledy VIDELA + overeni gridu proti snapshotum),");
             Console.WriteLine("             --radius=1.5 --lookback=120 --safedist=0.4 --escapemax=1.5 --maxspeed=1.7 --every=1,");
-            Console.WriteLine("             --detail=t1,t2 radkovy vypis pozy, IMU, prikazu a mereni koridoru v okne");
+            Console.WriteLine("             --detail=t1,t2 radkovy vypis pozy, IMU, prikazu a mereni koridoru v okne,");
+            Console.WriteLine("             --traj=<s> trajektorie podle EKF a podle odometrie do pudorysu, --vzad=3 [m] vyrez za robotem");
             Console.WriteLine("  perf       stihalo rizeni? PerfMsg po sekundach: takty, ZAMESKANE takty, obsazenost periody,");
             Console.WriteLine("             zpozdeni taktu, CPU, verdikty (rozdeleni, po minutach, nejhorsi sekundy), stupne");
             Console.WriteLine("             pipeline (zahozene zpravy, fronty), jadra + MEZERY V PROUDECH z indexu (zasek procesu,");

@@ -555,8 +555,28 @@ geometrie, plus protifakt bez zákazu geometrie), replay plánovače nad týmž 
 376/376 stavů), stáří hodnot buněk ze snapshotů, skoky pózy a korekce nevysvětlené rychlostí,
 globální navigace; `--frames` přehraje snímky kódem robota (kdy kamera buňku naposledy
 **viděla**), `--png=` nakreslí půdorys a snímky kamer v časech `--at=`, `--detail=t1,t2` řádkový
-výpis pózy, IMU, příkazů, motorů a měření koridoru. Časy jsou v sekundách od prvního
-`LocalPlanMsg` jako u `localplan`. **`perf`** — `PerfMsg` (fáze 4 [perf-monitoring.md](perf-monitoring.md)):
+výpis pózy, IMU, příkazů, motorů a měření koridoru. Od 1. 11. 2026 `--traj=<s>` přikreslí do
+půdorysu trajektorii za posledních `s` sekund **podle EKF** (bílá, póza, kterou se zapisoval grid)
+a **podle odometrie** (azurová; `OdomX` ze záznamu, u záznamů před 4. 10. 2026 integrál fúzovaných
+`v`, `ω` týmž `OdomPose.Integrate` jako ve fúzi), obě zarovnané na začátku okna, a vypíše, o kolik
+se jejich konce rozešly — tedy o kolik korekce posunuly robota proti gridu, který mezitím zapsal;
+`--vzad=<m>` prodlouží výřez za robotem (výchozí 3 m). Časy jsou v sekundách od prvního
+`LocalPlanMsg` jako u `localplan`. **`skok`** (od 1. 11. 2026) — ČÍM byl posun pózy způsoben,
+nad oknem `--from=` / `--to=` (tytéž sekundy jako `zasek`):
+- **blok 1:** korekce krok po kroku, tedy změna pózy mezi `RobotStateMsg` minus predikce
+  `OdomPose.Integrate` z průměru fúzovaných `v`, `ω`. Rozkládá se do rámce robotu a do rámce
+  hrany koridoru (podél / kolmo) a přiřazuje měřením, která v kroku přišla;
+- **blok 2:** odeslaná měření koridoru (strana, hrana a její azimut, kamera − mapa příčně
+  i v kurzu, χ²) a souhrn důvodů, proč se neměřilo;
+- **blok 3:** GPS proti póze;
+- **blok 4:** σ pózy z kovariance;
+- **blok 5:** kurz a mrtvý odhad z gyra, z kol a z VN100;
+- **blok 6:** směr posunu pózy a GPS proti kurzu fúze;
+- **blok 7:** `--useky=t1,t2,…` rozpočet kurzu po úsecích (fúze − gyro, fúze − VN100).
+
+Fúze je fixed-lag smoother, takže korekce se měří na výstupu, jak ji viděl grid, a přiřazuje se
+podle pořadí v indexu. Podíl `∫ω` a „korekce" v bloku 7 není čistý, protože měření kurzu mění
+přes kovarianci i `ω`; rozhoduje sloupec „fúze − gyro". **`perf`** — `PerfMsg` (fáze 4 [perf-monitoring.md](perf-monitoring.md)):
 rozložení, po minutách, nejhorší intervaly, stupně, mezery v proudech `T_in`/`T_out` z indexu
 a souběžné výpadky kamer (rozliší „stál proces" od „jen kamery"); od 13. 10. 2026 i **blok 7 —
 lokální navigace po plánech** z `LocalPlanMsg` (chvost `ComputeMs`, po probuzení / navazující,
