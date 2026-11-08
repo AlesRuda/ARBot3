@@ -32,6 +32,23 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
+  <!--
+    AUDIT KOMENTÁŘŮ (doc/plan-komentare-kodu.md, spouští ho tools/komentare.cs).
+
+    -p:ArbotDocAudit=true zapne GenerateDocumentationFile, takže kompilátor vypíše veřejné členy
+    bez XML dokumentace (CS1591) a vadné XML komentáře (CS1570–CS1574, CS1587, …). Jen na
+    vyžádání, stejně jako ArbotStamp: v běžném buildu by 3 365 varování (8. 11. 2026) přehlušilo
+    ta, na kterých záleží.
+    Projekt, který si GenerateDocumentationFile nastaví sám (ThirdParty/Intel.RealSense: false),
+    si ho nechá: csproj se vyhodnocuje až po tomhle souboru.
+    Výstupní složky se tu ZÁMĚRNĚ nepřesměrovávají. Projekty mají OutputPath v csproj natvrdo,
+    takže by to přebily. tools/komentare.cs proto předává OutputPath a IntermediateOutputPath
+    (bin/audit, obj/audit) globálně z příkazové řádky, aby audit nepřepsal běžné výstupy.
+  -->
+  <PropertyGroup Condition="'$(ArbotDocAudit)' == 'true'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
   <!-- Nerazítkovaný (vývojový) build: poctivé "nevím, odkud to je". -->
   <PropertyGroup Condition="'$(ArbotStamp)' != 'true'">
     <Version>0.0.0.0</Version>

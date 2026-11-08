@@ -39,6 +39,32 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-08
+
+- **Plán doplnění komentářů v `*.cs`** (pokyn autora; `nast-komentare-kodu`,
+  [plan-komentare-kodu.md](plan-komentare-kodu.md)). Změřeno audit buildem
+  (`-p:GenerateDocumentationFile=true`, x64): 3 365 veřejných členů bez XML dokumentace, z toho
+  1 612 v testech a 219 v `ParamRegistry` a cizím `clipper.cs`; po vyjmutí šumu ~1 500. Horší je
+  232 vadných XML komentářů (parametr, který metoda nemá, `cref` vedoucí nikam), protože lžou —
+  ty jdou první. Komentáře jsou z ~95 % česky, diakritiku má jen 10 %. Před začátkem rozhodne
+  autor o diakritice, rozsahu, testech, mrtvém kódu (`Storm32`, `ControlRegisterGPIO` nemají
+  žádný odkaz) a ratchetu v CI. V kódu se nic neměnilo.
+- **Fáze 0 hotová** (autor přijal návrhy; čeká jen rozhodnutí o `clipper.cs` a mrtvém kódu):
+  - Pravidla „Komentáře v kódu“ jsou v `CLAUDE.md`: „proč“ jen se zdrojem, diakritika podle
+    stylu souboru (nové soubory bez ní), XML dokumentace knihoven celá, UI a Analyze jen
+    hlavičky, testy bez ní.
+  - Přepínač `-p:ArbotDocAudit=true` (`Src/Directory.Build.props`).
+  - Nový nástroj `tools/komentare.cs`:
+    - Bez argumentu pustí audit build (~1 min, do `bin/audit`/`obj/audit`, protože csproj mají
+      `OutputPath` natvrdo; běžná `ARBot.Common.dll` zůstala nedotčená) a vyrobí
+      [komentare.md](komentare.md): 3 365 × CS1591, 232 vadných komentářů s odkazem na řádek,
+      31 dlouhých metod bez komentáře mimo testy a 16 typů bez odkazu.
+    - `--diff [ref]` porovná tokeny bez komentářů a chytí i `#if` a kód v neaktivní větvi.
+      Ověřeno na dočasných úpravách `Color.cs` a `Profile.cs`, vrácených zpět.
+  - První výčet typů bez odkazu měl dva falešné nálezy: použití uvnitř `#if IsX64` (pro parser
+    neaktivní text) a `[ModuleInitializer]`. Opraveno; zakomentovaný kód se za odkaz dál
+    nepočítá. Kód v `Src/` se nezměnil (`--diff` proti `HEAD`: OK).
+
 ## 2026-11-01
 
 - **Prezentace „Vývoj s AI jako spoluautorem" pro workshop Robotour** (na pokyn autora): 12 slajdů

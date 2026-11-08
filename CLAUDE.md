@@ -26,6 +26,25 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
     *Project lead*, ne Admin). Poučení k datům: klíč, který nikdy nepropadne, je horší než ten,
     jehož obnovu si musíš občas vynutit.
 - **Jazyk: čeština** — komunikace, komentáře v kódu i dokumentace jsou česky.
+- **Komentáře v kódu** (pravidla od 8. 11. 2026, plán [doc/plan-komentare-kodu.md](doc/plan-komentare-kodu.md),
+  stav [doc/komentare.md](doc/komentare.md)):
+  - **Co do komentáře patří:** to, co z kódu vidět není. Tedy proč je to takhle, jednotky,
+    soustava (ENU/FLU, radiány), časová základna, kdo volá a z jakého vlákna, kdo co vlastní,
+    invarianty, verze zprávy a na co se nesmí sáhnout. Nepřepisuj název metody do věty.
+  - **„Proč“ jen se zdrojem:** `decisions.md`, DevLog, registr, zpráva commitu nebo autor. Bez
+    zdroje napiš, že důvod zapsaný není. Vymyšlené zdůvodnění se pak čte jako fakt.
+  - **Čísla a stav:** naměřené číslo s datem a odkazem. Stav úkolu do komentáře nepatří, jen id
+    tématu v registru.
+  - **Diakritika:** drž styl souboru, nové soubory piš **bez diakritiky** (dnes ji má ~10 %
+    komentářů).
+  - **XML dokumentace podle druhu projektu:**
+    - knihovny (Common, HAL, Runtime, HALWindows, HALArmbian): celé veřejné rozhraní;
+    - UI a `ARBot.Analyze`: jen hlavičky tříd a veřejné vstupy;
+    - testy: bez XML u metod, hlavička třídy řekne, co hlídá, a odkáže na id v registru.
+  - **Dávka komentářů nemění kód.** Ověř ji `dotnet run tools/komentare.cs --diff` (porovná
+    tokeny bez komentářů proti `HEAD`, chytí i `#if` a neaktivní větve) a na konci dávky
+    přegeneruj `doc/komentare.md` (`dotnet run tools/komentare.cs`, audit build ~1 min do
+    `bin/audit`, běžné výstupy nepřepíše).
 - **Build vždy pro konkrétní platformu — NE `AnyCPU`.** Windows/vývoj/testy = `x64`,
   cílové zařízení (Armbian/ARM64) = `OrangePI`. Např.
   `dotnet test <proj> -p:Platform=x64`. Podrobnosti: [doc/build-and-platforms.md](doc/build-and-platforms.md).

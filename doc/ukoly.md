@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **276**: otevřeno **39** · v kódu, na HW neověřeno **42** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **277**: otevřeno **40** · v kódu, na HW neověřeno **42** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -51,6 +51,7 @@ Témat celkem **276**: otevřeno **39** · v kódu, na HW neověřeno **42** · 
 | otevřeno | Hardware a senzory | [Mezi 27. a 29. 9. 2026 se obě D435 sklopily vůči zemi o ~2,4° — díly z PLA zdeformované horkem v autě, předělají se](#hw-naklon-robotu-od-29-9) | 13. 10. 2026 |  |
 | otevřeno | Hardware a senzory | [Ladění VPE ve VN100 — kanál náklonu a bias gyra, ne magnetometr; nejdřív měřitelnost a dotaz na VectorNav](#hw-vn100-vpe-ladeni) | 14. 10. 2026 |  |
 | otevřeno | Web a dokumentace | [Články se vzorci po načtení přesazují vzorce (MathJax)](#web-mathjax-presazuje-vzorce) | 14. 10. 2026 |  |
+| otevřeno | Nástroje, záznam a analýza | [Doplnit komentáře v *.cs — nejdřív opravit lživé XML komentáře, pak veřejné rozhraní knihoven](#nast-komentare-kodu) | 8. 11. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Vidění | [Okluzní pravidlo zahazuje většinu barevných vzorků](#vid-inshadow-zahazuje-vzorky) | 14. 8. 2026 | [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Lokalizace z hran cesty místo z plochy](#lok-koridor-hranova-lokalizace) | 21. 8. 2026 | [lok-fuze-poza-pred-koly](#lok-fuze-poza-pred-koly) |
@@ -3205,6 +3206,25 @@ Nápad autora (25. 9. 2026): parametry jízdy (strop rychlosti, zrychlení, rych
 - [ ] Implementace (Tools → Limity jízdy), výpočet sdílený s plánovačem
 
 [path-following.md](path-following.md), [configuration.md](configuration.md) · DevLog [2026-09-25](devlog.md#2026-09-25)
+
+<a id="nast-komentare-kodu"></a>
+### ⬜ Doplnit komentáře v *.cs — nejdřív opravit lživé XML komentáře, pak veřejné rozhraní knihoven
+
+`nast-komentare-kodu` · záměr · **otevřeno** · nalezeno 8. 11. 2026
+
+Pokyn autora 8. 11. 2026: připravit plán, jak doplnit komentáře k `*.cs` souborům. Změřeno (`plan-komentare-kodu.md`): 3 365 veřejných členů bez XML dokumentace (CS1591), z toho 1 612 v testech, 115 v `ParamRegistry` (popis je v deklaraci) a 104 v cizí knihovně `clipper.cs`. Po vyjmutí šumu zbývá ~1 500, většina v ARBot.Common. Horší je 232 vadných XML komentářů (parametr, který metoda nemá, `cref` na neexistující typ), protože lžou. Komentáře jsou z ~95 % česky a jen 10 % s diakritikou; pravidlo pro diakritiku v kódu do té doby neexistovalo (od 8. 11. je v `CLAUDE.md`, „Komentáře v kódu“). Hlavní riziko: komentáře bude psát asistent, takže „proč“ se smí psát jen se zdrojem (decisions, DevLog, registr, commit, autor), jinak „důvod zapsaný není“.
+
+- [x] Změřit výchozí stav (audit build s `GenerateDocumentationFile`, hustota a jazyk komentářů) a sepsat plán `plan-komentare-kodu.md` (8. 11. 2026)
+- [x] Rozhodnutí autora (přijal návrhy): diakritika podle stylu souboru, nové soubory bez ní; XML dokumentace celé veřejné rozhraní knihoven, UI a Analyze jen hlavičky; testy mimo CS1591; ratchet v CI až po fázi 2 (8. 11. 2026)
+- [x] Fáze 0: pravidla do `CLAUDE.md` („Komentáře v kódu“), přepínač `-p:ArbotDocAudit=true` v `Src/Directory.Build.props`, `tools/komentare.cs` — audit build do `bin/audit`/`obj/audit` (~1 min, běžné výstupy nedotčené), výstup `doc/komentare.md`, `--diff [ref]` porovná tokeny bez komentářů (chytí i `#if` a neaktivní větve; ověřeno na dočasných úpravách) (8. 11. 2026)
+- [ ] Rozhodnout (autor): `clipper.cs` do `ThirdParty/` a mrtvý kód (16 kandidátů v `doc/komentare.md`: vyřadit, nebo nechat bez komentáře) — potřeba pro fázi 2
+- [ ] Fáze 1: opravit 232 vadných XML komentářů (CS1570–CS1574, CS1587, CS1711, CS1734)
+- [ ] Fáze 2: vyjmout šum z měření (testy, `ParamRegistry`, `clipper.cs`, mrtvý kód), potom ratchet v CI (počet CS1591 a vadných komentářů v knihovnách nesmí proti `doc/komentare.md` vzrůst)
+- [ ] Fáze 3: veřejné rozhraní knihoven po dávkách (rozhraní a `Message`, `*Msg`, fúze, konfigurace, occupancy, navigace, mise, HAL, Runtime)
+- [ ] Fáze 4: neveřejná logika — dlouhé metody bez komentáře na horké cestě a tam, kde se opakovaně hledalo; hlavička `BackProject.cs`
+- [ ] Fáze 5: angličtina v dotčených souborech, UI a `ARBot.Analyze` jen hlavičky
+
+[plan-komentare-kodu.md](plan-komentare-kodu.md), [komentare.md](komentare.md), [komentare.cs](../tools/komentare.cs) · DevLog [2026-11-08](devlog.md#2026-11-08)
 
 <a id="nast-profil-sceny"></a>
 ### 🧪 Profil scény před robotem — surové body hloubky a vysvětlení klasifikace buněk gridu

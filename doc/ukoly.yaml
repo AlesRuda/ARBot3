@@ -10823,3 +10823,50 @@ temata:
         cesta: deploy/vnrestore.sh
     devlog: [2026-10-14]
     ceka_na: []
+
+  - id: nast-komentare-kodu
+    oblast: nastroje
+    nazev: Doplnit komentáře v *.cs — nejdřív opravit lživé XML komentáře, pak veřejné rozhraní knihoven
+    druh: zamer
+    stav: otevreno
+    nalezeno: 2026-11-08
+    popis: >
+      Pokyn autora 8. 11. 2026: připravit plán, jak doplnit komentáře k `*.cs` souborům.
+      Změřeno (`plan-komentare-kodu.md`): 3 365 veřejných členů bez XML dokumentace (CS1591),
+      z toho 1 612 v testech, 115 v `ParamRegistry` (popis je v deklaraci) a 104 v cizí
+      knihovně `clipper.cs`. Po vyjmutí šumu zbývá ~1 500, většina v ARBot.Common. Horší je
+      232 vadných XML komentářů (parametr, který metoda nemá, `cref` na neexistující typ), protože
+      lžou. Komentáře jsou z ~95 % česky a jen 10 % s diakritikou; pravidlo pro diakritiku
+      v kódu do té doby neexistovalo (od 8. 11. je v `CLAUDE.md`, „Komentáře v kódu“). Hlavní riziko: komentáře bude psát asistent, takže „proč“ se smí psát jen
+      se zdrojem (decisions, DevLog, registr, commit, autor), jinak „důvod zapsaný není“.
+    kroky:
+      - co: "Změřit výchozí stav (audit build s `GenerateDocumentationFile`, hustota a jazyk komentářů) a sepsat plán `plan-komentare-kodu.md`"
+        stav: hotovo
+        kdy: 2026-11-08
+      - co: "Rozhodnutí autora (přijal návrhy): diakritika podle stylu souboru, nové soubory bez ní; XML dokumentace celé veřejné rozhraní knihoven, UI a Analyze jen hlavičky; testy mimo CS1591; ratchet v CI až po fázi 2"
+        stav: hotovo
+        kdy: 2026-11-08
+      - co: "Fáze 0: pravidla do `CLAUDE.md` („Komentáře v kódu“), přepínač `-p:ArbotDocAudit=true` v `Src/Directory.Build.props`, `tools/komentare.cs` — audit build do `bin/audit`/`obj/audit` (~1 min, běžné výstupy nedotčené), výstup `doc/komentare.md`, `--diff [ref]` porovná tokeny bez komentářů (chytí i `#if` a neaktivní větve; ověřeno na dočasných úpravách)"
+        stav: hotovo
+        kdy: 2026-11-08
+      - co: "Rozhodnout (autor): `clipper.cs` do `ThirdParty/` a mrtvý kód (16 kandidátů v `doc/komentare.md`: vyřadit, nebo nechat bez komentáře) — potřeba pro fázi 2"
+        stav: otevreno
+      - co: "Fáze 1: opravit 232 vadných XML komentářů (CS1570–CS1574, CS1587, CS1711, CS1734)"
+        stav: otevreno
+      - co: "Fáze 2: vyjmout šum z měření (testy, `ParamRegistry`, `clipper.cs`, mrtvý kód), potom ratchet v CI (počet CS1591 a vadných komentářů v knihovnách nesmí proti `doc/komentare.md` vzrůst)"
+        stav: otevreno
+      - co: "Fáze 3: veřejné rozhraní knihoven po dávkách (rozhraní a `Message`, `*Msg`, fúze, konfigurace, occupancy, navigace, mise, HAL, Runtime)"
+        stav: otevreno
+      - co: "Fáze 4: neveřejná logika — dlouhé metody bez komentáře na horké cestě a tam, kde se opakovaně hledalo; hlavička `BackProject.cs`"
+        stav: otevreno
+      - co: "Fáze 5: angličtina v dotčených souborech, UI a `ARBot.Analyze` jen hlavičky"
+        stav: otevreno
+    odkazy:
+      - text: plan-komentare-kodu.md
+        cesta: doc/plan-komentare-kodu.md
+      - text: komentare.md
+        cesta: doc/komentare.md
+      - text: komentare.cs
+        cesta: tools/komentare.cs
+    devlog: [2026-11-08]
+    ceka_na: []

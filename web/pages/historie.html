@@ -32,7 +32,7 @@
   <p class="lead">Co se kdy ukázalo jako problém, co se s tím udělalo a co ještě čeká. Každá položka vede
   do dokumentace v repozitáři, kde jsou čísla a měření.</p>
   <form class="filtr" id="filtr" onsubmit="return false" autocomplete="off">
-    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">39</span></label>
+    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">40</span></label>
     <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">42</span></label>
     <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">172</span></label>
     <label><input type="checkbox" name="stav" value="odlozeno" checked> <span class="stav stav-odlozeno">odloženo</span> <span class="mono">14</span></label>
@@ -482,6 +482,12 @@
       <li data-tema="hw-vn100-vpe-ladeni"><span class="mono">14. 10.</span> <span class="typ">začato</span> <a href="#hw-vn100-vpe-ladeni">Laděn&#237; VPE ve VN100 — kan&#225;l n&#225;klonu a bias gyra, ne magnetometr; nejdř&#237;v měřitelnost a dotaz na VectorNav</a></li>
       <li data-tema="web-mathjax-presazuje-vzorce"><span class="mono">14. 10.</span> <span class="typ">nalezeno</span> <a href="#web-mathjax-presazuje-vzorce">Čl&#225;nky se vzorci po načten&#237; přesazuj&#237; vzorce (MathJax)</a></li>
       <li data-tema="web-pisma-problikavaji"><span class="mono">14. 10.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#web-pisma-problikavaji">Web při obnoven&#237; str&#225;nky problik&#225;val — p&#237;sma z Google Fonts se dotahovala až po vykreslen&#237;</a></li>
+    </ul>
+  </div>
+  <div class="osa">
+    <h3>listopad 2026</h3>
+    <ul>
+      <li data-tema="nast-komentare-kodu"><span class="mono">8. 11.</span> <span class="typ">začato</span> <a href="#nast-komentare-kodu">Doplnit koment&#225;ře v *.cs — nejdř&#237;v opravit lživ&#233; XML koment&#225;ře, pak veřejn&#233; rozhran&#237; knihoven</a></li>
     </ul>
   </div>
 </section>
@@ -3141,6 +3147,23 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="otevreno">Implementace (Tools → Limity j&#237;zdy), v&#253;počet sd&#237;len&#253; s pl&#225;novačem</li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/path-following.md">path-following.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/configuration.md">configuration.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-25">2026-09-25</a></p>
+  </article>
+  <article class="tema" id="nast-komentare-kodu" data-stav="otevreno">
+    <h3>Doplnit koment&#225;ře v *.cs — nejdř&#237;v opravit lživ&#233; XML koment&#225;ře, pak veřejn&#233; rozhran&#237; knihoven</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>záměr</span> <span>nalezeno 8. 11. 2026</span></p>
+    <p>Pokyn autora 8. 11. 2026: připravit pl&#225;n, jak doplnit koment&#225;ře k <code>*.cs</code> souborům. Změřeno (<code>plan-komentare-kodu.md</code>): 3 365 veřejn&#253;ch členů bez XML dokumentace (CS1591), z toho 1 612 v testech, 115 v <code>ParamRegistry</code> (popis je v deklaraci) a 104 v ciz&#237; knihovně <code>clipper.cs</code>. Po vyjmut&#237; šumu zb&#253;v&#225; ~1 500, většina v ARBot.Common. Horš&#237; je 232 vadn&#253;ch XML koment&#225;řů (parametr, kter&#253; metoda nem&#225;, <code>cref</code> na neexistuj&#237;c&#237; typ), protože lžou. Koment&#225;ře jsou z ~95 % česky a jen 10 % s diakritikou; pravidlo pro diakritiku v k&#243;du do t&#233; doby neexistovalo (od 8. 11. je v <code>CLAUDE.md</code>, „Koment&#225;ře v k&#243;du“). Hlavn&#237; riziko: koment&#225;ře bude ps&#225;t asistent, takže „proč“ se sm&#237; ps&#225;t jen se zdrojem (decisions, DevLog, registr, commit, autor), jinak „důvod zapsan&#253; nen&#237;“.</p>
+    <ul class="kroky">
+      <li class="hotovo">Změřit v&#253;choz&#237; stav (audit build s <code>GenerateDocumentationFile</code>, hustota a jazyk koment&#225;řů) a sepsat pl&#225;n <code>plan-komentare-kodu.md</code> <span class="mono">8. 11. 2026</span></li>
+      <li class="hotovo">Rozhodnut&#237; autora (přijal n&#225;vrhy): diakritika podle stylu souboru, nov&#233; soubory bez n&#237;; XML dokumentace cel&#233; veřejn&#233; rozhran&#237; knihoven, UI a Analyze jen hlavičky; testy mimo CS1591; ratchet v CI až po f&#225;zi 2 <span class="mono">8. 11. 2026</span></li>
+      <li class="hotovo">F&#225;ze 0: pravidla do <code>CLAUDE.md</code> („Koment&#225;ře v k&#243;du“), přep&#237;nač <code>-p:ArbotDocAudit=true</code> v <code>Src/Directory.Build.props</code>, <code>tools/komentare.cs</code> — audit build do <code>bin/audit</code>/<code>obj/audit</code> (~1 min, běžn&#233; v&#253;stupy nedotčen&#233;), v&#253;stup <code>doc/komentare.md</code>, <code>--diff [ref]</code> porovn&#225; tokeny bez koment&#225;řů (chyt&#237; i <code>#if</code> a neaktivn&#237; větve; ověřeno na dočasn&#253;ch &#250;prav&#225;ch) <span class="mono">8. 11. 2026</span></li>
+      <li class="otevreno">Rozhodnout (autor): <code>clipper.cs</code> do <code>ThirdParty/</code> a mrtv&#253; k&#243;d (16 kandid&#225;tů v <code>doc/komentare.md</code>: vyřadit, nebo nechat bez koment&#225;ře) — potřeba pro f&#225;zi 2</li>
+      <li class="otevreno">F&#225;ze 1: opravit 232 vadn&#253;ch XML koment&#225;řů (CS1570–CS1574, CS1587, CS1711, CS1734)</li>
+      <li class="otevreno">F&#225;ze 2: vyjmout šum z měřen&#237; (testy, <code>ParamRegistry</code>, <code>clipper.cs</code>, mrtv&#253; k&#243;d), potom ratchet v CI (počet CS1591 a vadn&#253;ch koment&#225;řů v knihovn&#225;ch nesm&#237; proti <code>doc/komentare.md</code> vzrůst)</li>
+      <li class="otevreno">F&#225;ze 3: veřejn&#233; rozhran&#237; knihoven po d&#225;vk&#225;ch (rozhran&#237; a <code>Message</code>, <code>*Msg</code>, f&#250;ze, konfigurace, occupancy, navigace, mise, HAL, Runtime)</li>
+      <li class="otevreno">F&#225;ze 4: neveřejn&#225; logika — dlouh&#233; metody bez koment&#225;ře na hork&#233; cestě a tam, kde se opakovaně hledalo; hlavička <code>BackProject.cs</code></li>
+      <li class="otevreno">F&#225;ze 5: angličtina v dotčen&#253;ch souborech, UI a <code>ARBot.Analyze</code> jen hlavičky</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/plan-komentare-kodu.md">plan-komentare-kodu.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/komentare.md">komentare.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/tools/komentare.cs">komentare.cs</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-11-08">2026-11-08</a></p>
   </article>
   <article class="tema" id="nast-profil-sceny" data-stav="v-kodu">
     <h3>Profil sc&#233;ny před robotem — surov&#233; body hloubky a vysvětlen&#237; klasifikace buněk gridu</h3>
