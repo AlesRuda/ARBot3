@@ -38,6 +38,7 @@ namespace ARBot.Analyze
     {
         private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
+        /// <param name="rec">Otevreny zaznam.</param>
         /// <param name="fromArg">Zacatek okna: <c>HH:MM:SS</c> (hodiny ze zaznamu) nebo sekundy od zacatku; null = zacatek.</param>
         /// <param name="toArg">Konec okna, tytez formy; null = konec zaznamu.</param>
         /// <param name="top">Kolik nejhorsich sekund / mezer vypsat.</param>

@@ -213,7 +213,7 @@ namespace ARBot.Common.Logs
 //                        return System.Windows.Media.Color.FromArgb(255, b.Data[idx], b.Data[idx], b.Data[idx]);
 //                    };
 //                case Blob.BlobType.Gray16:
-///*                    int m = int.MinValue;
+// /*                    int m = int.MinValue;
 //                    for(int i=0;i<b.Data.Length;i+=2)
 //                        m=Math.Max(m, b.Data[i] + b.Data[i + 1] * 256);
 //                    return (x, y) =>

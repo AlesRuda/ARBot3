@@ -112,6 +112,7 @@ namespace ARBot.Common.Coordinates
         /// <summary>
         /// Nacte popis zapsany <see cref="Write"/>; null, kdyz nebyl k dispozici.
         /// </summary>
+        /// <param name="br">Ctenar dat; popis se cte od jeho aktualni pozice.</param>
         /// <param name="withColorExtras">Nese layout i barevnou intrinsiku a extrinsiky color↔depth
         /// (<c>CameraFrame</c> od verze 5)? U v4 zaznamu <c>false</c> - jinak by se cetlo za konec
         /// popisu.</param>

@@ -64,6 +64,22 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   - První výčet typů bez odkazu měl dva falešné nálezy: použití uvnitř `#if IsX64` (pro parser
     neaktivní text) a `[ModuleInitializer]`. Opraveno; zakomentovaný kód se za odkaz dál
     nepočítá. Kód v `Src/` se nezměnil (`--diff` proti `HEAD`: OK).
+- **Fáze 1: 232 vadných XML komentářů → 0** (x64 i OrangePi; detail v plánu):
+  - Workflow: čtyři opravné dávky (87 souborů) a za každou nezávislý kontrolor, který našel
+    a opravil 7 chyb. Ruční vzorek 15 souborů našel dvě další: `speedLimit` obou driverů
+    `SDC2160` se ořezává na ±, ne jen vpřed.
+  - Oprava neescapovaného `<=` v `CorrelationCovariance` odkryla 8 skrytých varování.
+  - Větev `#else` v `NativeComputeUnit` (OrangePi) audit x64 nevidí, opravena zvlášť
+    a ověřena auditem `ARBot.Headless` pro OrangePi.
+  - Dvě vady nástroje `tools/komentare.cs`, obě opravené:
+    - `--diff` parsoval bez symbolů a komentář pod `#if IsX64` hlásil jako změnu kódu. Teď
+      parsuje pod víc sadami symbolů a dál chytá změnu kódu pod `#if IsX64`, změnu direktivy
+      i kód ve vždy neaktivní větvi (ověřeno na dočasných úpravách).
+    - Audit build byl inkrementální, takže projekty, které se nepřekládaly, nevypsaly
+      varování. Druhý audit hlásil CS1591 jen 1 407, za Common a HAL. Teď `--no-incremental`.
+  - Testy prošly: Common 1 956, HAL 184, Runtime 175.
+  - Nálezy mimo rozsah (komentáře nesedící na kód, dokumentace u jiného členu, možná vada
+    `FTDISpi.GetToken`) jsou sepsané v plánu, neopravené.
 
 ## 2026-11-01
 

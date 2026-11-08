@@ -19,7 +19,7 @@ namespace ARBot.Common.Communication
     /// <para><b>Navigace (View):</b> je-li predan <see cref="IndexEntry"/> index, zdroj se
     /// chova jako stavovy automat <see cref="ReplayState.Playing"/> / <see cref="ReplayState.Paused"/>.
     /// Kurzor je poradove cislo <c>Seq</c>. <see cref="SeekTo"/> (jen v Paused) rekonstruuje
-    /// stav zpetnym pruchodem indexu od kurzoru (posledni &le; pozice pro kazdou dvojici
+    /// stav zpetnym pruchodem indexu od kurzoru (posledni ≤ pozice pro kazdou dvojici
     /// <c>(MsgName, Name)</c>) a emituje nalezene ramce nactene <b>nahodne z Offsetu</b>
     /// samostatnym ctenarem. <see cref="Play"/> pokracuje z ulozene <c>Seq</c>.</para>
     /// </summary>
@@ -206,7 +206,7 @@ namespace ARBot.Common.Communication
         /// <summary>
         /// Rekonstruuje stav v pozici <paramref name="seq"/> (jen index; jen v Paused): zpetny
         /// pruchod indexem od pozice, pro kazdou dosud nevidenou dvojici <c>(MsgName, Name)</c>
-        /// vezme prvni vyskyt (= posledni &le; pozice), precte ramec nahodne z Offsetu a emituje
+        /// vezme prvni vyskyt (= posledni ≤ pozice), precte ramec nahodne z Offsetu a emituje
         /// na vystup. Konci, kdyz ma vsechny klice, nebo dojde na zacatek. Kurzor se nastavi za
         /// pozici (dalsi Play pokracuje od <paramref name="seq"/>+1).
         /// </summary>

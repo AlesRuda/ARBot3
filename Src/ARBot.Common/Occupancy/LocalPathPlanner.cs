@@ -371,7 +371,7 @@ namespace ARBot.Common.Occupancy
 
         /// <summary>
         /// Robot stoji v blokovane bunce - najde nejkratsi cestu k nejblizsi bunce, odkud muze
-        /// pokracovat BEZNE planovani (neni blokovana a ma odstup &ge; <c>SafeDist</c>).
+        /// pokracovat BEZNE planovani (neni blokovana a ma odstup &gt;= <c>SafeDist</c>).
         ///
         /// <para><b>Delici cara je kanal, ne vzdalenost:</b> ven se smi pres bunky blokovane
         /// SEMANTIKOU (z travy zpatky na cestu), pres geometricky blokovane NIKDY. Vychozi bunka je
@@ -620,6 +620,8 @@ namespace ARBot.Common.Occupancy
         /// <para>Pri polomeru 0 je zona ta jedina cilova bunka, takze vysledek je presne tentyz
         /// jako pred 14. 9. 2026 (drzi to <c>CilJeBodDavaStejnyVysledekJakoDriv</c>).</para>
         /// </summary>
+        /// <param name="iG">Stred cilove zony - index <c>i</c> bunky v gridu (<c>idx = i + j * size</c>).</param>
+        /// <param name="jG">Stred cilove zony - index <c>j</c> bunky v gridu.</param>
         /// <param name="allBlocked">Vsechny bunky zony jsou <see cref="CellState.Blocked"/>.</param>
         /// <param name="allUnsafe">Neni <paramref name="allBlocked"/>, ale zadna bunka zony nema
         /// odstup aspon <see cref="LocalPlannerConfig.SafeDist"/> — stat se tam neda.</param>

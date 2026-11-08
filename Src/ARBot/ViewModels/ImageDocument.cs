@@ -18,8 +18,8 @@ using Dock.Model.Mvvm.Controls;
 namespace ARBot.ViewModels
 {
     /// <summary>
-    /// Dokovaci dokument pro zobrazeni obrazovych zprav (<see cref="Blob"/> i
-    /// <see cref="ARBot.HAL.CameraFrame"/>). Zpravy prijima jako <see cref="IMessageSink"/>,
+    /// Dokovaci dokument pro zobrazeni obrazovych zprav (<see cref="ImageMsg"/> i
+    /// <see cref="ARBot.Common.Devices.CameraFrame"/>). Zpravy prijima jako <see cref="IMessageSink"/>,
     /// rozklada je na pojmenovane vrstvy (<see cref="MessageImageLayers"/>) a nabizi je v
     /// combech pro sloty: levy zaklad, pravy zaklad a polopruhledny (sedivy) overlay.
     ///
@@ -549,6 +549,10 @@ namespace ARBot.ViewModels
             else LeftCursorInfo = "";
         }
 
+        /// <param name="baseName">Jmeno vrstvy v podkladu panelu (klic do <see cref="registry"/>); kdyz
+        /// z ni hodnota pixelu neni, vrati se prazdny retezec.</param>
+        /// <param name="overlayName">Jmeno vrstvy v prekryvu panelu; kdyz z ni hodnota neni, vypise se
+        /// jen podklad.</param>
         /// <param name="x">Bod ve SCENOVYCH souradnicich panelu [px].</param>
         /// <param name="y">Bod ve SCENOVYCH souradnicich panelu [px].</param>
         /// <param name="sceneW">Sirka scény panelu [px].</param>
@@ -569,6 +573,7 @@ namespace ARBot.ViewModels
         /// vykresluje (stejne jako <see cref="RenderFromRegistry"/> pri prepnuti comba). Grid
         /// sjizdnosti se rasterizuje zvlast a v registry neni - u nej se hodnota nehlasi.</para>
         /// </summary>
+        /// <param name="layerName">Jmeno vrstvy (klic do <see cref="registry"/>); prazdne = <c>null</c>.</param>
         /// <param name="x">Bod ve SCENOVYCH souradnicich [px], ne v pixelech vrstvy.</param>
         /// <param name="y">Bod ve SCENOVYCH souradnicich [px], ne v pixelech vrstvy.</param>
         /// <param name="sceneW">Sirka scény, ve ktere <paramref name="x"/> plati [px].</param>
@@ -643,6 +648,9 @@ namespace ARBot.ViewModels
             SetSlotImage(slot, bmp, info, sw, sh);
         }
 
+        /// <param name="slot">Slot panelu, do ktereho obraz patri.</param>
+        /// <param name="bmp">Obraz do slotu; <c>null</c> = slot vyprazdnit.</param>
+        /// <param name="info">Popisek slotu (jmeno vrstvy, rozmery, cas snimku).</param>
         /// <param name="sceneW">Scéna, kterou obraz pokryva [px]; ≤ 0 = rozmer bitmapy.</param>
         /// <param name="sceneH">Scéna, kterou obraz pokryva [px]; ≤ 0 = rozmer bitmapy.</param>
         private void SetSlotImage(Slot slot, WriteableBitmap bmp, string info,
@@ -715,6 +723,7 @@ namespace ARBot.ViewModels
 
         // --- render Image<T> -> WriteableBitmap (Bgra8888) ---
 
+        /// <param name="layer">Vrstva ke kresleni; u neznameho druhu vrstvy se vrati <c>null</c>.</param>
         /// <param name="overlay">
         /// Kresli se do PREKRYVNEHO slotu? Pravdepodobnost se pak nekresli jako sediva bitmapa,
         /// ale jako <b>maska</b> — viz <see cref="RenderProbabilityMask"/>.

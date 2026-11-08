@@ -5,8 +5,8 @@ namespace ARBot.Common.Regulators
     /// <summary>
     /// Lichoběžníkový (accel-limitovaný) kinematický profil diskrétního regulátoru — motory
     /// akcelerují konstantní hodnotou, zásah se mění v periodě <c>tSam</c>. Matematika je převzatá
-    /// z <see cref="Regulator.Dist2Speed2"/> (dokud ji nový kód nenahradí, zůstává i tam; shodu
-    /// hlídá paritní test <c>MotionProfileParityTests</c>). Viz <c>doc/path-following.md</c>.
+    /// z <c>Regulator.Dist2Speed2</c> (třída <c>Regulator</c> je smazaná; shodu s ní hlídají golden
+    /// hodnoty v testu <c>MotionProfileParityTests</c>, zachycené před jejím smazáním). Viz <c>doc/path-following.md</c>.
     /// </summary>
     public sealed class TrapezoidMotionProfile : IMotionProfile
     {
@@ -87,9 +87,9 @@ namespace ARBot.Common.Regulators
         }
 
         /// <summary>
-        /// Diskrétní lichoběžníkový profil. Bit-identická kopie <see cref="Regulator.Dist2Speed2"/>
-        /// (parita ověřena testem) — při změně nutno synchronizovat obě, dokud starý <c>Regulator</c>
-        /// nezmizí.
+        /// Diskrétní lichoběžníkový profil. Bit-identická kopie <c>Regulator.Dist2Speed2</c>
+        /// (parita ověřena testem). <c>Regulator</c> je smazaný, chování teď drží golden hodnoty
+        /// v <c>MotionProfileParityTests</c>.
         /// </summary>
         public static RegulatorResult Compute(double dist, double startSpeed, double endSpeed,
                                               double maxSpeed, double acceleration, double tSam)

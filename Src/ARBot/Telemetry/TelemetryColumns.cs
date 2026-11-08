@@ -491,7 +491,11 @@ namespace ARBot.Telemetry
         /// Ciselny sloupec z jedne zpravy. <c>MsgName</c> se bere z prototypu, aby se nazev typu
         /// nepsal jako retezec (a nerozesel se pri prejmenovani).
         /// </summary>
+        /// <param name="header">Zahlavi sloupce vcetne jednotky (<see cref="ColumnSpec.Header"/>).</param>
+        /// <param name="value">Hodnota z typovane zpravy; <c>null</c> = udaj v ni neni. Zpravy jineho
+        /// typu nez <typeparamref name="T"/> sloupec neplni.</param>
         /// <param name="description">Vysvetleni udaje do tooltipu (zahlavi je jen zkratka).</param>
+        /// <param name="format">Format cisla pro zobrazeni (<see cref="ColumnSpec.Format"/>).</param>
         private static ColumnSpec Num<T>(string header, Func<T, double?> value, string description,
                                          string format = "F2")
             where T : Message, new()

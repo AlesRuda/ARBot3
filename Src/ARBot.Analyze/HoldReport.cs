@@ -33,6 +33,9 @@ namespace ARBot.Analyze
             public bool Held, Estop;
         }
 
+        /// <param name="rec">Otevreny zaznam.</param>
+        /// <param name="beforeSec">Kolik sekund pred zacatkem epizody zahrnout do casove osy takt po taktu [s].</param>
+        /// <param name="afterSec">Okno po uvolneni [s]: rozbor rozjezdu a konec casove osy.</param>
         /// <param name="estop">Epizody NOUZOVEHO zastaveni (<c>DriveCommandMsg.EmergencyStop</c>)
         /// misto drzeneho — pro srovnani rozjezdu po uvolneni stopu (obsluha na stanovisti).</param>
         public static void Run(RecordFile rec, double beforeSec = 1.0, double afterSec = 3.0, bool estop = false)

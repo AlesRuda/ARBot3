@@ -316,6 +316,7 @@ namespace ARBot.Common.Algorithms.ML
         /// <param name="minCount">Minimalne potrebny pocet bodu</param>
         /// <param name="treshold">Hranice pro zarazeni do inliner</param>
         /// <param name="probability">Pravdepodobnost, ze zadny z vybranych bodu neni outliner</param>
+        /// <param name="seed">Seminko losovani vzorku; <c>null</c> = neseedovany <c>Random</c> (viz <see cref="RANSAC{TModel}.Seed"/>)</param>
         /// <returns></returns>
         public static Line2D LinearRegresion(List<Point2D> points, int minCount, double treshold, double probability,
                                              int? seed = DefaultSeed)
@@ -345,6 +346,7 @@ namespace ARBot.Common.Algorithms.ML
         /// <param name="probability">Pravdepodobnost, ze zadny z vybranych bodu neni outliner</param>
         /// <param name="getter">Ze vstupniho pole ziskava Point@d reprezentujici prokladany bod</param>
         /// <param name="marker">Ve vstupnim poli oznaci inliery</param>
+        /// <param name="seed">Seminko losovani vzorku; <c>null</c> = neseedovany <c>Random</c> (viz <see cref="RANSAC{TModel}.Seed"/>)</param>
         /// <returns></returns>
         public static Tuple<Line2D, RANSAC<Line2D>> LinearRegresion2<T>(List<T> points, int minCount, double treshold, double probability, Func<T, Point2D> getter, Action<T> marker,
                                                                          int? seed = DefaultSeed)
@@ -393,6 +395,7 @@ namespace ARBot.Common.Algorithms.ML
         /// <param name="probability">Pravdepodobnost, ze zadny z vybranych bodu neni outlier</param>
         /// <param name="getter">Ze vstupniho pole ziskava Point2D reprezentujici prokladany bod</param>
         /// <param name="marker">Ve vstupnim poli oznaci inliery</param>
+        /// <param name="seed">Seminko losovani vzorku; <c>null</c> = neseedovany <c>Random</c> (viz <see cref="RANSAC{TModel}.Seed"/>)</param>
         public static Line2D LinearRegresion<T>(List<T> points, int minCount,
                                                 Func<Point2D, double> treshold, double probability,
                                                 Func<T, Point2D> getter, Action<T> marker,
@@ -435,6 +438,7 @@ namespace ARBot.Common.Algorithms.ML
         /// <param name="probability">Pravdepodobnost, ze zadny z vybranych bodu neni outliner</param>
         /// <param name="getter">Ze vstupniho pole ziskava Point@d reprezentujici prokladany bod</param>
         /// <param name="marker">Ve vstupnim poli oznaci inliery</param>
+        /// <param name="seed">Seminko losovani vzorku; <c>null</c> = neseedovany <c>Random</c> (viz <see cref="RANSAC{TModel}.Seed"/>)</param>
         /// <returns></returns>
         public static Line2D LinearRegresion<T>(List<T> points, int minCount, double treshold, double probability, Func<T, Point2D> getter, Action<T> marker,
                                                 int? seed = DefaultSeed)

@@ -20,6 +20,7 @@ namespace ARBot.Analyze
     /// </summary>
     public static class LogReport
     {
+        /// <param name="rec">Otevřený záznam; čtou se z něj jen zprávy <see cref="Info"/>.</param>
         /// <param name="filter">Vypíše jen řádky obsahující tenhle podřetězec (bez ohledu na
         /// velikost písmen); <c>null</c> = vše.</param>
         /// <param name="limit">Nejvýš tolik řádků; 0 = bez omezení.</param>

@@ -118,7 +118,8 @@ namespace ARBot.Common.Algorithms.ComputeUnit
         /// <summary>
         /// Inizializuje pouzite agregacni itemy nastavenim Count na 0
         /// </summary>
-        /// <param name="uais">Pole offseru pouzitych AggregateItem</param>
+        /// <param name="ais">Pole agregacnich bodu</param>
+        /// <param name="uias">Pole offseru pouzitych AggregateItem</param>
         /// <param name="cnt">Pocet prvku v uias</param>
         [DllImport("NativeLib.dll", EntryPoint = "ClearAggregateImpl", SetLastError = false)]
         internal static extern void ClearAggregateImpl([In, Out] AggregateItem[] ais, Int32[] uias, Int32 cnt);
@@ -176,7 +177,7 @@ namespace ARBot.Common.Algorithms.ComputeUnit
         /// <summary>
         /// Resetuje agrgovane udaje ve vypoctu aproximace bodu rovinou
         /// </summary>
-        /// <param name="ptr">pointer na blok pameti, ktery ma byt ovolnen, puvodne vracena hodnota metodou Alloc</param>
+        /// <param name="pars">Struktura popisujici prolozeni rovinou; vynuluji se v ni soucty a pocty (rovnice roviny v zustava)</param>
         [DllImport("NativeLib.dll", EntryPoint = "ResetPlaneParams", SetLastError = false)]
         internal static extern void ResetPlaneParams([In, Out] ref PlaneParams pars);
 
@@ -365,7 +366,8 @@ namespace ARBot.Common.Algorithms.ComputeUnit
         /// <summary>
         /// Inizializuje pouzite agregacni itemy nastavenim Count na 0
         /// </summary>
-        /// <param name="uais">Pole offseru pouzitych AggregateItem</param>
+        /// <param name="ais">Pole agregacnich bodu</param>
+        /// <param name="uias">Pole offseru pouzitych AggregateItem</param>
         /// <param name="cnt">Pocet prvku v uias</param>
         [DllImport("NativeLib.dll", EntryPoint = "ClearAggregateImpl", SetLastError = false, CallingConvention = CallingConvention.Cdecl)]
         internal static extern void ClearAggregateImpl([In, Out] AggregateItem[] ais, Int32[] uias, Int32 cnt);
@@ -437,7 +439,7 @@ namespace ARBot.Common.Algorithms.ComputeUnit
         /// <summary>
         /// Resetuje agrgovane udaje ve vypoctu aproximace bodu rovinou
         /// </summary>
-        /// <param name="ptr">pointer na blok pameti, ktery ma byt ovolnen, puvodne vracena hodnota metodou Alloc</param>
+        /// <param name="pars">Struktura popisujici prolozeni rovinou; vynuluji se v ni soucty a pocty (rovnice roviny v zustava)</param>
         [DllImport("NativeLib.dll", EntryPoint = "ResetPlaneParams", SetLastError = false, CallingConvention = CallingConvention.Cdecl)]
         internal static extern void ResetPlaneParams([In, Out] ref PlaneParams pars);
 

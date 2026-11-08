@@ -28,6 +28,7 @@ namespace ARBot.Analyze
     /// </summary>
     public static class MissionReport
     {
+        /// <param name="rec">Otevřený záznam.</param>
         /// <param name="camera">Kamera, ze které se čte (<c>null</c> = výchozí skeneru, tj. pravá;
         /// prázdný řetězec = všechny).</param>
         /// <param name="png">Prefix cesty pro uložení snímků z oken; <c>null</c> = neukládat.</param>

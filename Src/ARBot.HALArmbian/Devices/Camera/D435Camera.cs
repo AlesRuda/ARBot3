@@ -586,7 +586,8 @@ namespace ARBot.HAL.Devices.Camera
         /// spustit, protoze jen on ji dokaze zkoordinovat se zastavenim robota.</para>
         ///
         /// <para>⚠️ <b>Volajici musi mit pred tim zbourane vsechny pipeline</b>
-        /// (<see cref="ReleaseForRecovery"/> na kazde kamere) — jinak je to nativni pad.</para>
+        /// (<see cref="RequestRelease"/> na kazde kamere a potvrzene <see cref="Released"/>) — jinak
+        /// je to nativni pad.</para>
         /// </summary>
         public static void RecycleSharedContext(string caller)
             => RealSenseShared.RecycleContext(caller);

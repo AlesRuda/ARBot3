@@ -26,7 +26,7 @@ namespace ARBot.Common.Occupancy
     /// zahodit (stara mapa je horsi nez zadna).</para>
     ///
     /// <para><b>Poza:</b> pro KAZDY snimek zvlast se vyzada
-    /// <see cref="AsyncFusionEngine.GetStateAt"/> v case <see cref="Message.TimeStamp"/> toho snimku -
+    /// <see cref="AsyncFusionEngine.GetStateAt"/> v case <see cref="SensorStateBase.TimeStamp"/> toho snimku -
     /// jen tak se snimky obou kamer (jine casy grabu) zarovnaji do gridu na spravne misto. Kdyz fuze
     /// vrati <c>null</c> (snimek je starsi nez okno historie), snimek se ZAHODI: zapsat ho se spatnou
     /// pozou otravi mapu hur, nez kdyz jeden chybi.</para>
@@ -242,10 +242,14 @@ namespace ARBot.Common.Occupancy
         /// Nastavi cil lokalniho planovani [m, world ENU]. Volatelne z jineho vlakna (UI).
         /// Cil dal nez grid se orizne na jeho hranici - jede se jeho smerem.
         /// </summary>
+        /// <param name="worldX">Cil, souradnice X (vychod) [m, world ENU].</param>
+        /// <param name="worldY">Cil, souradnice Y (sever) [m, world ENU].</param>
         /// <param name="corridorWidthM">
         /// Sirka koridoru cesty v miste cile [m]; zatim se jen prijima (test prurezu koridorem
         /// je faze 4b v doc/global-navigation-runtime.md). 0 = neresit.
         /// </param>
+        /// <param name="goalRadiusM">Polomer cilove zony pro tento cil [m]; <c>NaN</c> (vychozi) =
+        /// vzit vychozi z konfigurace planovace (<see cref="LocalPlannerConfig.GoalRadiusM"/>).</param>
         public void SetGoal(double worldX, double worldY, double corridorWidthM = 0,
                             double goalRadiusM = double.NaN)
         {

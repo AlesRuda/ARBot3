@@ -119,6 +119,13 @@ internal static class CorrelationTestScenes
     /// na q' = R(phi0)*(q - p) + p + (dx0, dy0). Do gridu se tedy zapise, co mapa rika o q'.
     /// Spravna odpoved korelace je pak presne (dx0, dy0, phi0).</para>
     /// </summary>
+    /// <param name="scene">Scena mapy, ze ktere se cte, kde je cesta (<see cref="RoadScene.IsRoad"/>).</param>
+    /// <param name="robotX">Odhadovana poloha robotu (p) [m, world ENU]; kolem ni se grid vycentruje
+    /// a kolem ni se otaci o <paramref name="phi0"/>.</param>
+    /// <param name="robotY">Odhadovana poloha robotu (p) [m, world ENU].</param>
+    /// <param name="dx0">Vnucena chyba pozy na vychod [m].</param>
+    /// <param name="dy0">Vnucena chyba pozy na sever [m].</param>
+    /// <param name="phi0">Vnucena chyba kurzu [rad], +CCW.</param>
     /// <param name="size">Bunek na stranu; vychozi <see cref="GridSize"/>.</param>
     /// <param name="resolution">Velikost bunky [m]; vychozi <see cref="Resolution"/>.
     /// <b>Nacpak parametr:</b> testy nezavislosti na rozliseni potrebuji TENTYZ vyrez sveta

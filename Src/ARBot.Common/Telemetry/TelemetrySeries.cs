@@ -104,7 +104,7 @@ namespace ARBot.Common.Telemetry
         }
 
         /// <summary>
-        /// Hodnota rady v danem case jako <b>schod</b>: posledni prichod &le; <paramref name="atTicks"/>.
+        /// Hodnota rady v danem case jako <b>schod</b>: posledni prichod &lt;= <paramref name="atTicks"/>.
         /// <c>null</c>, dokud prvni prichod nenastal. Pouziva to kurzor prehrávání v grafu (a je to
         /// tataz semantika jako drzeni hodnot v tabulce).
         /// </summary>

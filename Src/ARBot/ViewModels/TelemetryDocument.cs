@@ -236,6 +236,7 @@ namespace ARBot.ViewModels
         }
 
         /// <summary>Prevezme vysledek skenu (uz na UI vlakne).</summary>
+        /// <param name="task">Dokonceny sken zaznamu; zruseny nebo chybny se jen ohlasi ve stavu.</param>
         /// <param name="own">Token skenu, ktery vysledek prinesl - kdyz uz neni ten aktualni,
         /// mezitim se zacal skenovat jiny zaznam a tenhle vysledek se zahazuje.</param>
         private void Apply(Task<TelemetryTable> task, CancellationTokenSource own)
@@ -458,7 +459,7 @@ namespace ARBot.ViewModels
         }
 
         /// <summary>
-        /// Posledni radek se <c>Seq</c> &le; <paramref name="seq"/> (pulenim - radku jsou
+        /// Posledni radek se <c>Seq</c> ≤ <paramref name="seq"/> (pulenim - radku jsou
         /// desetitisice a hleda se 10x za sekundu). Null, kdyz je kurzor pred prvnim radkem.
         /// </summary>
         private TelemetryRow FindRowAt(long seq)
@@ -581,10 +582,9 @@ namespace ARBot.ViewModels
     /// ale stejnym chovanim, takze si zaslouzi jednu tridu.
     /// </summary>
     /// <summary>Zadost tabulky o vykresleni rad v grafu.</summary>
-    /// <param name="Series">Rady vyrobene z prave zaskrtnutych sloupcu (muze byt i prazdne).</param>
-    /// <param name="Open">Ma se dokument grafu otevrit/aktivovat? (Jen kdyz zmenu vyvolal uzivatel.)</param>
-    /// <param name="Series">Rady k vykresleni (uz v konvenci podle <paramref name="WorldAngles"/>).</param>
-    /// <param name="Open">Otevrit a aktivovat dokument grafu?</param>
+    /// <param name="Series">Rady k vykresleni vyrobene z prave zaskrtnutych sloupcu (muze byt i
+    /// prazdne), uz v konvenci podle <paramref name="WorldAngles"/>.</param>
+    /// <param name="Open">Ma se dokument grafu otevrit a aktivovat? (Jen kdyz zmenu vyvolal uzivatel.)</param>
     /// <param name="WorldAngles">Konvence uhlu, ve ktere rady jsou - graf podle ni srovna svuj prepinac.</param>
     public sealed record TelemetryChartRequest(IReadOnlyList<TelemetrySeries> Series, bool Open,
                                                bool WorldAngles);

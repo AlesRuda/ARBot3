@@ -40,7 +40,7 @@ namespace ARBot.ViewModels
 
         /// <summary>
         /// Inicializace layoutu. Nastavuje tvurce hostitelskeho okna, aby fungovala
-        /// plovouci okna - bez <see cref="DefaultHostWindowLocator"/> by se dockable po
+        /// plovouci okna - bez <see cref="Dock.Model.FactoryBase.DefaultHostWindowLocator"/> by se dockable po
         /// vytazeni mimo hlavni okno jen "ztratil" (Dock nema z ceho okno vytvorit).
         /// </summary>
         /// <summary>

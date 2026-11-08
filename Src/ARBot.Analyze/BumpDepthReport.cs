@@ -44,10 +44,15 @@ namespace ARBot.Analyze
             public int Count;          // kolik bodu bunku tvori
         }
 
+        /// <param name="rec">Otevreny zaznam; ctou se z nej snimky <see cref="CameraFrame"/> s gridem.</param>
         /// <param name="udalosti">Casy zakopnuti [s od zacatku zaznamu] a jejich ujeta draha.</param>
         /// <param name="drahaVCase">Prevod cas -> ujeta draha.</param>
+        /// <param name="odS">Zacatek okna [s, v teze ose jako <paramref name="udalosti"/>]; snimky se berou
+        /// uz o 12 s driv, kontrolni mista az od nej.</param>
+        /// <param name="doS">Konec okna [s, tamtez]; pozdejsi snimky se preskoci a kontrolni mista jsou nejvys do nej.</param>
         /// <param name="maxAhead">Jak daleko dopredu se jeste ptat [m].</param>
         /// <param name="lateral">Bocni tolerance pri hledani bunky [m].</param>
+        /// <param name="maxFrames">Nejvic snimku s gridem z okna, ktere se nactou; po dosazeni se cteni ukonci.</param>
         public static void Run(RecordFile rec, List<(double T, double S)> udalosti,
                                Func<double, double> drahaVCase, double odS, double doS,
                                double maxAhead, double lateral, int maxFrames)

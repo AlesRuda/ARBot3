@@ -27,6 +27,10 @@ namespace ARBot.Common.Coordinates
         /// </summary>
         /// <param name="intrinsics"></param>
         /// <param name="inverseIntrinsics"></param>
+        /// <param name="from">Transformace barevna → hloubkova kamera (u barevne projekce D435 z extrinsik,
+        /// jinak identita); projekce ji jen uklada do <see cref="Info"/>.</param>
+        /// <param name="to">Transformace hloubkova → barevna kamera (u barevne projekce D435 z extrinsik,
+        /// jinak identita); v <see cref="SetOrientation"/> se inverze orientace kamery nasobi touto matici zprava.</param>
         public CameraProjection(Intrinsics intrinsics, Intrinsics inverseIntrinsics, Matrix4x4 from, Matrix4x4 to)
         {
             this.from = from;

@@ -103,7 +103,7 @@ namespace ARBot.Common.Logs
         /// <summary>
         /// O kolik se smery obou hranic lisi [rad] - kontrola „je to koridor". Nad
         /// <c>CorridorConfig.MaxParallelErrorRad</c> (10 stupnu) se cyklus zahodi jako
-        /// <see cref="CorridorReason.NotParallel"/>.
+        /// <see cref="ARBot.Common.Localization.CorridorReason.NotParallel"/>.
         ///
         /// <para><b>Proc to je ve zprave</b> (doplneno 22. 8. 2026, verze 2): za jizdy propadalo
         /// <c>NotParallel</c> 132 z 174 sparovanych cyklu, zatimco u stojiciho robota ani jeden -

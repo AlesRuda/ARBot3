@@ -8,7 +8,7 @@ namespace ARBot.Common.Communication
 {
     /// <summary>
     /// Registr prototypu zprav (MsgName -&gt; prototyp) pro <see cref="MessageReader"/>.
-    /// Nahrazuje natvrdo zadany seznam v ctoru <see cref="MessageQueue"/>. Kazda vrstva
+    /// Nahrazuje natvrdo zadany seznam v ctoru <c>MessageQueue</c>. Kazda vrstva
     /// (Common / HAL / app) si pridava vlastni typy pres <see cref="Register(Message)"/>.
     /// </summary>
     public sealed class MessageCatalog

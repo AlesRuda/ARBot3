@@ -44,6 +44,7 @@ namespace ARBot.Robot
         /// není zapisovatelný) — důvod je v <paramref name="error"/> a patří na stderr.
         /// </summary>
         /// <param name="directory">Adresář zámku; obvykle datový adresář (<c>dataroot=</c>).</param>
+        /// <param name="error">Důvod, proč se zámek nepodařilo získat; <c>null</c>, když se získal.</param>
         public static SingleInstanceLock TryAcquire(string directory, out string error)
         {
             error = null;

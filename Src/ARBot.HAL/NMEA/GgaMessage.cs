@@ -10,7 +10,7 @@ namespace ARBot.HAL.NMEA
     public class GgaMessage : NmeaMessage
     {
         /// <summary>
-        /// Initializes a new instance of the <see cref="Gga"/> class.
+        /// Initializes a new instance of the <see cref="GgaMessage"/> class.
         /// </summary>
         /// <param name="type">The message type</param>
         /// <param name="message">The NMEA message values.</param>

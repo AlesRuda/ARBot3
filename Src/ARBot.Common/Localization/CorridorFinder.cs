@@ -40,6 +40,10 @@ namespace ARBot.Common.Localization
         /// Koridor z hranicnich bodu v ramci robotu. Vzdy vraci vysledek - kdyz koridor nevznikl,
         /// je duvod v <see cref="RoadCorridor.Reason"/>.
         /// </summary>
+        /// <param name="leftPoints">Body leve hranice cesty v ramci robotu [m]; null nebo malo bodu
+        /// = leva strana chybi.</param>
+        /// <param name="rightPoints">Body prave hranice cesty v ramci robotu [m]; null nebo malo bodu
+        /// = prava strana chybi.</param>
         /// <param name="probRows">Vyska pravdepodobnostniho obrazu, ze ktereho hranice vzesly
         /// (jedna dvojice hran na radek). Brany v poctu inlieru se podle ni preskaluji
         /// (<see cref="CorridorConfig.MinInliersPercent"/>); 0 = neznama, plati absolutni

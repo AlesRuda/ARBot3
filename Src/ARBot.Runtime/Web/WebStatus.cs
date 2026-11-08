@@ -57,7 +57,7 @@ namespace ARBot.Robot.Web
 
         /// <summary>
         /// Ujeta draha z odometricke pozy (ne z fuzovane — ta pri korekcich skace). Z ni se v hlavicce
-        /// pocita „ujeto v misi" a prumerna rychlost. Plni se pod <c>gate</c>, viz <see cref="Odometer"/>.
+        /// pocita „ujeto v misi" a prumerna rychlost. Plni se pod <c>gate</c>, viz <see cref="ARBot.Common.Diagnostics.Odometer"/>.
         /// </summary>
         private readonly ARBot.Common.Diagnostics.Odometer odometer = new ARBot.Common.Diagnostics.Odometer();
 
@@ -1186,7 +1186,7 @@ namespace ARBot.Robot.Web
         /// hledat ctenim kodu. Ted je videt druh fixu, pocet druzic, DOP, sigma, se kterou fuze
         /// polohu bere, a <b>duvod</b>, kdyz ji nebere vubec.
         ///
-        /// <para>Verdikt „bere / nebere" pocita <see cref="DefaultMeasurementMapper"/> — tatáz
+        /// <para>Verdikt „bere / nebere" pocita <see cref="ARBot.Common.Runtime.DefaultMeasurementMapper"/> — tatáz
         /// funkce, kterou se ridi fuze. Druhy vypocet na strance by se driv nebo pozdeji rozesel
         /// s tim, co se deje uvnitr.</para>
         /// </summary>

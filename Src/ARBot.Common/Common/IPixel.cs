@@ -16,9 +16,9 @@ namespace ARBot.Common.Common
     /// </summary>
     public interface IPixel
     {
-        /// <summary>
-        /// Format pixelu
-        /// </summary>
+        // <summary>
+        // Format pixelu
+        // </summary>
 //        PixelFormat Format { get; }
         /// <summary>
         /// Pocet byte na jeden pixel

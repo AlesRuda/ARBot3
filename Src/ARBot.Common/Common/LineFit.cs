@@ -119,6 +119,7 @@ namespace ARBot.Common.Common
         /// Ortogonalni regrese (TLS): smer primky je <b>hlavni osa</b> rozptylu bodu, tedy vlastni
         /// vektor rozptylove matice s vetsim vlastnim cislem. Primka prochazi teznistem.
         /// </summary>
+        /// <param name="points">Prokladane body.</param>
         /// <param name="w">Vahy bodu; null = vsechny stejne.</param>
         public static Line2D Orthogonal(IReadOnlyList<Point2D> points, double[] w)
         {
@@ -157,6 +158,13 @@ namespace ARBot.Common.Common
         /// IRLS (iterativne prevazovane nejmensi kvadraty) nad ortogonalni regresi: opakovane
         /// spocita kolma rezidua, z nich vahy a znovu prolozi.
         /// </summary>
+        /// <param name="points">Prokladane body.</param>
+        /// <param name="tolerance">Tolerance bodu, kterou se deli kolme reziduum; null = rezidua
+        /// zustanou v metrech a meritko se vezme z MAD rezidui.</param>
+        /// <param name="k">Nasobek meritka rezidui: u Hubera hranice, kde zacina potlaceni, u Tukeye
+        /// nasobek konstanty 4,685 (k &lt;= 0 se bere jako 1); u L1 se nepouziva.</param>
+        /// <param name="iterations">Kolik iteraci IRLS (aspon jedna).</param>
+        /// <param name="kind">Ktera vahova funkce.</param>
         /// <param name="start">Ze ktere primky startovat; null = z nevazeneho prolozeni.</param>
         private static Line2D Irls(IReadOnlyList<Point2D> points, Func<Point2D, double> tolerance,
                                    double k, int iterations, Weight kind, Line2D start = null)

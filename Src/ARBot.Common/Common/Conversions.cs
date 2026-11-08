@@ -13,7 +13,7 @@ namespace ARBot.Common.Common
         /// <summary>
         /// Konverze stupnu na radiany.
         /// </summary>
-        /// <param name="azimut"></param>
+        /// <param name="deg">Uhel ve stupnich</param>
         /// <returns></returns>
         public static double Deg2Rad(double deg)
         {
@@ -23,7 +23,7 @@ namespace ARBot.Common.Common
         /// <summary>
         /// Konverze radianu na stupne
         /// </summary>
-        /// <param name="azimut"></param>
+        /// <param name="rad">Uhel v radianech</param>
         /// <returns></returns>
         public static double Rad2Deg(double rad)
         {
@@ -218,14 +218,14 @@ namespace ARBot.Common.Common
             return mRotation * mTranslate;
         }
 
-        /// <summary>
-        /// Rotacni transformace ktera vektor from pootoci do smeru vektoru to.
-        /// </summary>
-        /// <param name="from"></param>
-        /// <param name="to"></param>
-        /// <remarks>
-        /// https://math.stackexchange.com/questions/180418/calculate-rotation-matrix-to-align-vector-a-to-vector-b-in-3d
-        /// </remarks>
+        // <summary>
+        // Rotacni transformace ktera vektor from pootoci do smeru vektoru to.
+        // </summary>
+        // <param name="from"></param>
+        // <param name="to"></param>
+        // <remarks>
+        // https://math.stackexchange.com/questions/180418/calculate-rotation-matrix-to-align-vector-a-to-vector-b-in-3d
+        // </remarks>
         //        public static Matrix3D VectoToVector(Vector3D from, Vector3D to)
         //        {
         //            from.Normalize();

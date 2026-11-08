@@ -45,6 +45,13 @@ namespace ARBot.Analyze
         /// <summary>Nejkratší použitelný segment stání [s].</summary>
         private const double DefaultMinStandS = 20.0;
 
+        /// <param name="rec">Otevreny zaznam.</param>
+        /// <param name="minStandS">Nejkratsi pouzitelny segment stani [s]; &lt;= 0 = <see cref="DefaultMinStandS"/>.</param>
+        /// <param name="gpsMaxDop">Prepis <c>gpsmaxdop</c>; &lt;= 0 = ze zaznamu.</param>
+        /// <param name="gpsMinSat">Prepis <c>gpsminsat</c> [pocet druzic]; &lt;= 0 = ze zaznamu.</param>
+        /// <param name="standTolM">Kolik smi ujet kolo, aby to jeste bylo stani [m]; &lt;= 0 = <see cref="DefaultStandTolM"/>.</param>
+        /// <param name="minJizdaS">Nejkratsi usek jizdy pro A2b [s] (i po rozdeleni na preruseni dat); &lt;= 0 = 60 s.</param>
+        /// <param name="minDrahaM">Nejkratsi draha kol useku jizdy, aby se v A2b pouzil [m]; &lt;= 0 = 20 m.</param>
         /// <param name="gpsPosStd">Prepis <c>gpsposstd</c> [m]; &lt;= 0 = ze zaznamu.</param>
         /// <param name="kurz">Hlavni referencni draha v A2b (<c>auto</c>, <c>gyro</c>, <c>gyroraw</c>,
         /// <c>fuze</c>, <c>kola</c>, <c>doppler</c>); null = <c>auto</c>.</param>
@@ -1869,7 +1876,7 @@ namespace ARBot.Analyze
 
         private static int Get(Dictionary<int, int> d, int k) => d.TryGetValue(k, out int v) ? v : 0;
 
-        /// <summary>Segmenty, kde se kola nepohnula o vic nez <see cref="StandTolM"/>.</summary>
+        /// <summary>Segmenty, kde se kola nepohnula o vic nez <paramref name="tol"/>.</summary>
         private static List<(double A, double B)> Stani(List<(double T, double S)> enc, double minS, double tol)
         {
             var outv = new List<(double, double)>();

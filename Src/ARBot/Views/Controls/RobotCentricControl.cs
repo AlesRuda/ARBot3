@@ -21,7 +21,7 @@ namespace ARBot.Views.Controls
     /// Vysece se diky sdilenym hranicim dokonale skladaji (zadny prekryv ani mezery) - drivejsi ctverec
     /// u teziste se u robota prekryval. Azimutove hranice grid neuklada, rekonstruuji se z lozisek bunek
     /// (<see cref="AzimuthBoundaries"/>). Vice kamer se kresli pres sebe (grid je per-kamera). Prekresli
-    /// se pri zmene vrstev (<see cref="AffectsRender{T}"/>).
+    /// se pri zmene vrstev (<see cref="Avalonia.Visual.AffectsRender{T}"/>).
     /// </summary>
     public class RobotCentricControl : Control
     {

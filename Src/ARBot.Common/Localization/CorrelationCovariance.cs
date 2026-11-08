@@ -186,11 +186,22 @@ namespace ARBot.Common.Localization
         ///
         /// <para><b>Sigmy jsou MARGINALNI, stejne jako v idealni ceste</b> - druha promenna se
         /// vzdy vymarginalizuje Schurovym doplnkem. Brat sigmu primo z bloku -H by dalo sigmu
-        /// PODMINENOU, a ta je systematicky MENSI nez marginalni (Schuruv doplnek je <= A_tt).
+        /// PODMINENOU, a ta je systematicky MENSI nez marginalni (Schuruv doplnek je &lt;= A_tt).
         /// Prilis mala sigma je nebezpecna: fuze by korelatoru verila vic, nez si zaslouzi. Navic
         /// by sigma pri prepnuti vetve skocila.</para>
         /// </summary>
-        /// <param name="axx">Prvky -H: translacni blok (axx, axy, ayy), kurz (app), vazba (axp, ayp).</param>
+        /// <param name="axx">Prvek -H, translacni blok xx [skore/m^2].</param>
+        /// <param name="axy">Prvek -H, translacni blok xy [skore/m^2].</param>
+        /// <param name="ayy">Prvek -H, translacni blok yy [skore/m^2].</param>
+        /// <param name="app">Prvek -H, kurz [skore/rad^2].</param>
+        /// <param name="axp">Prvek -H, vazba x-kurz [skore/(m*rad)].</param>
+        /// <param name="ayp">Prvek -H, vazba y-kurz [skore/(m*rad)].</param>
+        /// <param name="cfg">Stropy sigma, ze kterych vychazi prahy "plocho" (<c>SigmaCeilingM</c>,
+        /// <c>SigmaCeilingHeadingRad</c>), a podlahy sigma (<c>SigmaFloorM</c>, <c>SigmaFloorHeadingRad</c>).</param>
+        /// <param name="alpha">Ucinna kalibrace: <c>cfg.Alpha</c>, pri zapnutem skalovani nasobena
+        /// <c>ReferenceInformativeEvidence / eInf</c> (viz <see cref="Estimate"/>); sigma = sqrt(alpha / zakriveni).</param>
+        /// <param name="eInf">Informativni dukaz [m² * log-odds] z <see cref="CorrelationScorer.InformativeEvidence"/>;
+        /// jen se preda do vysledku.</param>
         private static CorrelationCovariance FromCurvature(double axx, double axy, double ayy,
                                                            double app, double axp, double ayp,
                                                            MapCorrelatorConfig cfg, double alpha, double eInf)

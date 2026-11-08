@@ -170,6 +170,7 @@ namespace ARBot.Common.Devices
         /// <summary>
         /// Nacte hranice cesty zapsane <see cref="WritePathEdges"/>; null, kdyz "ma hrany" == false.
         /// </summary>
+        /// <param name="br">Ctecka postavena na zacatku bloku hranic cesty.</param>
         /// <param name="withPoints">Nese layout i metricke body (verze &gt;= 5)?</param>
         private List<PathEdge> ReadPathEdges(BinaryReader br, bool withPoints)
         {

@@ -12,7 +12,7 @@ namespace ARBot.HAL
     public class CameraSettings
     {
         /// <summary>
-        /// Snimkova frekvence, kdyz se nezada [sn/s]. Hodnota je v <see cref="Profile.CameraFps"/>,
+        /// Snimkova frekvence, kdyz se nezada [sn/s]. Hodnota je v <see cref="ARBot.Common.Configuration.Profile.CameraFps"/>,
         /// aby ji videl i registr parametru (<c>Common</c> na <c>HAL</c> nereferencuje).
         /// </summary>
         public static int DefaultFps => ARBot.Common.Configuration.Profile.CameraFps;

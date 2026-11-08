@@ -104,9 +104,9 @@ namespace ARBot.Common.Common
                 index = value;
             }
         }
-        /// <summary>
-        /// Format pixelu
-        /// </summary>
+        // <summary>
+        // Format pixelu
+        // </summary>
         //public PixelFormat Format
         //{
         //    get

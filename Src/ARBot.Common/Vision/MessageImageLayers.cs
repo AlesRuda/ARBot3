@@ -8,7 +8,7 @@ namespace ARBot.Common.Vision
 {
     /// <summary>
     /// Rozklad zpravy na pojmenovane obrazove vrstvy (<see cref="ImageLayer"/>).
-    /// Sjednocuje <see cref="Blob"/> (1 vrstva dle jmena) a <see cref="CameraFrame"/>
+    /// Sjednocuje <see cref="ImageMsg"/> (1 vrstva dle jmena) a <see cref="CameraFrame"/>
     /// (vrstvy "&lt;Name&gt;/RGB", "&lt;Name&gt;/Probability", "&lt;Name&gt;/Depth").
     /// </summary>
     public static class MessageImageLayers

@@ -11,7 +11,7 @@ namespace ARBot.Common.Tests.Runtime
     /// <summary>
     /// Testy navigace <see cref="FileMessageSource.SeekTo"/> (bez UI). Synteticky zaznam +
     /// index podle prikladu v doc/record-replay.md: Blob "X" @Seq 0,5; IMU @Seq 1,2,3,4,6.
-    /// Seek na pozici vrati posledni &le; pozice pro kazdy stream (MsgName, Name).
+    /// Seek na pozici vrati posledni &lt;= pozice pro kazdy stream (MsgName, Name).
     /// </summary>
     public class FileSourceSeekTests
     {

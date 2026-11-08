@@ -209,7 +209,8 @@ namespace ARBot.Common
         /// Zjednodusena verze. Pripustne jsou pouze polynomy se 4 vrcholy.
         /// Prvni musi byt ten levy a druhy ten pravy. Vrcholy musi jit v poradi levy dolni, pravy dolni, pravy horni a levy horni
         /// </summary>
-        /// <param name="polys"></param>
+        /// <param name="left">Levy polygon (4 vrcholy)</param>
+        /// <param name="right">Pravy polygon (4 vrcholy)</param>
         /// <returns></returns>
         public static List<Point2D> PolyUnion(List<Point2D> left, List<Point2D> right)
         {

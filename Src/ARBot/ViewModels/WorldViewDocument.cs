@@ -1827,7 +1827,7 @@ namespace ARBot.ViewModels
         /// poloměru</b>. Aktivní (ta, ke které se právě jede) plnou čarou, zbytek čárkovaně, aby
         /// šlo na první pohled poznat, o kterou právě jde.
         ///
-        /// <para><b>Co se kreslí, rozhoduje <see cref="GoalZones"/></b> — tentýž výběr jako na
+        /// <para><b>Co se kreslí, rozhoduje <see cref="ARBot.Common.Rendering.GoalZones"/></b> — tentýž výběr jako na
         /// stránce náhledu, včetně pravidel „kreslí se místo PŘICHYCENÉ na síť" a „zdroje se
         /// nemíchají". Do World pohledu to přibylo 14. 9. 2026; půdorys stránky to uměl už
         /// od 12. 9., ale v Avalonii zóny vidět nebyly.</para>

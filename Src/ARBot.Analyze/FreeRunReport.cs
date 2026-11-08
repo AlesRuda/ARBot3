@@ -24,6 +24,7 @@ namespace ARBot.Analyze
     /// </summary>
     public static class FreeRunReport
     {
+        /// <param name="rec">Otevreny zaznam; ctou se z nej <c>FreeRunMsg</c> a <c>GroundTruthMsg</c>.</param>
         /// <param name="axisY">Skutecna osa cesty (primka <c>y = axisY</c>); NaN = neporovnavat.</param>
         /// <param name="trueWidth">Skutecna sirka cesty [m]; 0 = vzit sirku hlasenou misi.</param>
         public static void Run(RecordFile rec, double axisY, double trueWidth)

@@ -230,6 +230,8 @@ namespace ARBot.Robot.Web
         /// <para>Pri odmitnuti se vraci <b>409 a duvod</b>, ne 200 s tichym nic — obsluha u robota
         /// musi vedet, co ma udelat.</para>
         /// </summary>
+        /// <param name="s">Proud spojeni s klientem, do ktereho se pise odpoved.</param>
+        /// <param name="req">Rozebrany prvni radek pozadavku (projde jen metoda <c>POST</c>).</param>
         /// <param name="hardIronOnly">
         /// <c>true</c> = zapsat jen tvrde zelezo z prolozeni koule. Slabsi brana na KVALITU dat,
         /// ale <b>tataz brana na bezpecnost</b> (drzeny stop) — obe cesty ji ctou ze spolecne

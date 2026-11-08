@@ -78,7 +78,7 @@ public class SyntheticSceneTraversabilityTests
         return new RoadScene(builder.Build(), origin);
     }
 
-    /// <summary>Kamera s realnou montazi z <see cref="Configuration.Profile"/> (yaw 29°, pitch -20,2°).</summary>
+    /// <summary>Kamera s realnou montazi z <see cref="ARBot.Common.Configuration.Profile"/> (yaw 29°, pitch -20,2°).</summary>
     private static CameraProjection RealMountCamera()
     {
         float fx = (float)(W / 2.0 / Math.Tan(Conversions.Deg2Rad(87.0) / 2.0));

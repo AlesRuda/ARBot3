@@ -56,10 +56,7 @@ namespace ARBot.HAL.Devices.NeoPixel
         /// <summary>
         /// Konstruktor
         /// </summary>
-        /// <param name="spi"></param>
-        /// <param name="clockDivisor"></param>
         /// <param name="config"></param>
-        /// <param name="cs"></param>
         public SpiNeoPixelDriver(PulseConfig config)
         {
             this.config = config;

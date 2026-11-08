@@ -379,7 +379,14 @@ namespace ARBot.Common.Occupancy
         /// Je bod v dane vzdalenosti zakryty prekazkou daneho azimutu? (Tedy zem, kterou kamera
         /// nemuze videt - barva by tam patrila prekazce, ne zemi.) Bez hloubky se stin neurcuje.
         /// </summary>
+        /// <param name="azimuth">Azimutovy sektor polarniho gridu, do ktereho bod padne (-1 = mimo
+        /// zorne pole hloubky; pak stin neni).</param>
         /// <param name="rb">Radialni prstenec bodu (-1 = mimo dosah hloubky).</param>
+        /// <param name="polar">Polarni grid sjiznosti tehoz snimku, nad kterym je postaveny stin.</param>
+        /// <param name="range">Vodorovna vzdalenost bodu od robotu [m]; porovnava se s hranami
+        /// prstencu polarniho gridu.</param>
+        /// <param name="useDepth">Je k dispozici hloubka (polarni grid a projekce)? false = stin se
+        /// neurcuje.</param>
         private bool InShadow(int azimuth, int rb, PolarTraversabilityGrid polar, double range, bool useDepth)
         {
             if (!useDepth || azimuth < 0) return false;

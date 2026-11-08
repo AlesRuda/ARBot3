@@ -561,7 +561,7 @@ namespace ARBot.ViewModels
         ///
         /// <para>Do 5. 9. 2026 tady byla <b>vlastni kopie</b> hledani korene repa, takze tlacitka
         /// <i>Run + zaznam</i> a snimek telemetrie o datovem adresari nevedela a psala jinam nez
-        /// zbytek aplikace. Dnes deleguje na <see cref="RepoPaths"/> - jedno misto pro obe cesty.</para>
+        /// zbytek aplikace. Dnes deleguje na <see cref="ARBot.Common.Configuration.RepoPaths"/> - jedno misto pro obe cesty.</para>
         /// </summary>
         private static string RepoRootOrBase()
             => ARBot.Common.Configuration.RepoPaths.DataRootOrBase();
@@ -577,8 +577,8 @@ namespace ARBot.ViewModels
 
         /// <summary>
         /// Spusti runtime v rezimu View nad zvolenym zaznamem. Cestu vybere uzivatel pres
-        /// souborovy dialog (StorageProvider hlavniho okna); pri nedostupnem dialogu se
-        /// pouzije zadana <paramref name="file"/> (jinak se nic nestane).
+        /// souborovy dialog (StorageProvider hlavniho okna); kdyz dialog neni k dispozici
+        /// nebo uzivatel nic nevybere, nestane se nic.
         /// </summary>
         [RelayCommand(CanExecute = nameof(CanStart))]
         private async System.Threading.Tasks.Task ViewMode()

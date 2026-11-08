@@ -52,7 +52,7 @@ namespace ARBot.Common.Localization
         /// Od jake vzdalenosti od maxima se zacina hledat konkurencni maximum [m] - tedy zacatek
         /// sweepu podel osy (viz <see cref="CorrelationScorer.BestRivalAlongAxis"/>). Blizko maxima
         /// je skore skoro stejne u kazdeho kandidata, takze konkurent musi byt VZDALENY - jinak by
-        /// nejednoznacnost hlasil kazdy cyklus. Musi byt <= <see cref="SearchRangeM"/>.
+        /// nejednoznacnost hlasil kazdy cyklus. Musi byt &lt;= <see cref="SearchRangeM"/>.
         /// </summary>
         public double AmbiguitySeparationM = 1.0;
 

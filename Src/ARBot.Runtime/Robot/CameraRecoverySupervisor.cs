@@ -121,6 +121,8 @@ namespace ARBot.Robot
         /// <summary>Kolikrat uz zotaveni probehlo (diagnostika na stranku a do logu).</summary>
         public int Recoveries { get; private set; }
 
+        /// <param name="hw">Hardware robota: hlasi kamery, ktere zadaji o zotaveni, a zotaveni provadi
+        /// (<see cref="ARBotHW.RecoverCameras"/>). Nesmi byt <c>null</c>.</param>
         /// <param name="holdSource">Zdroj <see cref="IDriveHold"/> (ridici smycka). Smycka vznika
         /// az se spustenim mise a muze se vymenit, proto funkce, ne hodnota. <c>null</c> = zotaveni
         /// probehne BEZ zastaveni robota (a rekne to).</param>
@@ -265,6 +267,17 @@ namespace ARBot.Robot
         /// neposle snimek (nejdele <paramref name="snimekTimeout"/>). Pocitat snimky uz pred (4) by
         /// pustilo drzeni hned - zdrava kamera posila ze stareho kontextu az do sveho uvolneni.
         /// </summary>
+        /// <param name="hold">Ridici smycka, od ktere se po dobu zotaveni bere drzene zastaveni
+        /// (<see cref="IDriveHold.StopRequest"/>).</param>
+        /// <param name="duvod">Duvod drzeni, predava se do <see cref="IDriveHold.StopRequest"/>.</param>
+        /// <param name="kamery">Kamery, jejichz prvni snimek po zotaveni drzeni uvolni; zadna kamera
+        /// = na snimek se neceka.</param>
+        /// <param name="zotav">Vlastni zotaveni (v runtime <see cref="ARBotHW.RecoverCameras"/>);
+        /// vyjimka z nej se zaloguje do Trace a na snimek se ceka presto.</param>
+        /// <param name="konec">Signal konce behu; kdyz se nastavi, metoda skonci s <c>false</c>.</param>
+        /// <param name="staniTimeout">Nejdelsi cekani na zastaveni robota; po nem se zotavuje presto.</param>
+        /// <param name="snimekTimeout">Nejdelsi cekani na prvni snimek po zotaveni; po nem se drzeni
+        /// uvolni presto.</param>
         /// <returns><c>false</c> = preruseno (<paramref name="konec"/>); hold se v obou pripadech uvolni.</returns>
         /// <param name="snimekPrisel"><c>true</c> = po zotaveni prisel snimek nektere kamery.</param>
         public static bool ZotavPodDrzenim(IDriveHold hold, string duvod, IEnumerable<ARBot.HAL.ICamera> kamery,
@@ -330,5 +343,5 @@ namespace ARBot.Robot
             if (dobehlo) konec.Dispose();
         }
     }
-        /// <summary>Kamery, u kterych uz se zotaveni nezkousi (dokud se samy nechytnou).</summary>
+        // <summary>Kamery, u kterych uz se zotaveni nezkousi (dokud se samy nechytnou).</summary>
 }

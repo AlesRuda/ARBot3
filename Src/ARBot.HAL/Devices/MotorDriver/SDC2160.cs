@@ -28,6 +28,12 @@ namespace ARBot.HAL.Devices.MotorDrivers
         /// Construktor
         /// </summary>
         /// <param name="uart">UART used to comunication</param>
+        /// <param name="maxPossibleSpeed">Maximalni technicky dosazitelna rychlost kola [m/s]; odpovida
+        /// plnemu rozsahu prikazu jednotky (+-1000).</param>
+        /// <param name="speedLimit">Maximalni dovolena rychlost jizdy [m/s], vpred i vzad (prikaz se
+        /// orizne na +-speedLimit); sama se orizne na <paramref name="maxPossibleSpeed"/>.</param>
+        /// <param name="wheelCircumference">Obvod kola [m].</param>
+        /// <param name="enc2Rotation">Pocet pulzu enkoderu na jednu otacku kola.</param>
         public SDC2160(IUart uart, double maxPossibleSpeed, double speedLimit, double wheelCircumference, double enc2Rotation):base(uart)
         {
             this.maxPossibleSpeed = maxPossibleSpeed;

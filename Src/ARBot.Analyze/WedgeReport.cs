@@ -52,7 +52,11 @@ namespace ARBot.Analyze
         /// <summary>Kolik pásem na každou stranu od směru jízdy (±60°).</summary>
         private const int Bins = 12;
 
+        /// <param name="rec">Otevreny zaznam.</param>
+        /// <param name="limit">Kolik occupancy gridu nejvic rozebrat, rovnomerne po celem zaznamu; 0 = vsechny.</param>
         /// <param name="wedgeDeg">Sirka klinu pro simulaci lecby [st.]; NaN = <c>wedgefill=</c> ze zaznamu.</param>
+        /// <param name="wedgeConf">Duvera doplneneho vzorku 0..1 pro simulaci lecby (<c>confidence</c>
+        /// v <see cref="WedgeFiller"/>).</param>
         /// <param name="maxSpeed">Strop rychlosti pro VBrake [m/s]; NaN = <c>maxspeed=</c> ze zaznamu.</param>
         public static void Run(RecordFile rec, int limit, double wedgeDeg, double wedgeConf, double maxSpeed = double.NaN)
         {

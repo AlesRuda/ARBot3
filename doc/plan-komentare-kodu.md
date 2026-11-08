@@ -2,8 +2,9 @@
 
 **Stav:** autor 8. 11. 2026 přijal návrhy (sekce [Rozhodnutí](#rozhodnutí)). **Fáze 0 je
 hotová týž den:** pravidla jsou v `CLAUDE.md` („Komentáře v kódu“), měřidlo je
-`tools/komentare.cs` a aktuální stav [komentare.md](komentare.md). Dál je na řadě fáze 1.
-Otevřené zůstává rozhodnutí 4 (`clipper.cs`, mrtvý kód), které je potřeba až pro fázi 2.
+`tools/komentare.cs` a aktuální stav [komentare.md](komentare.md). **Fáze 1 je hotová
+v kódu týž den:** vadných XML komentářů je 0 na x64 i na OrangePi (z 232). Dál je na řadě
+fáze 2, ta potřebuje rozhodnutí 4 (`clipper.cs`, mrtvý kód).
 Registr: `nast-komentare-kodu`.
 
 ## Proč
@@ -96,7 +97,9 @@ Tahle pravidla jsou od 8. 11. 2026 zkrácená v `CLAUDE.md` („Komentáře v k�
   - Bez argumentu spustí audit build a vyrobí [komentare.md](komentare.md). Obsahuje tabulku po
     projektech, nejhorší soubory, seznam vadných XML komentářů s odkazem na řádek, dlouhé metody
     bez komentáře, typy bez odkazu a jazyk komentářů.
-    - Audit build trvá ~1 min a jde do **vlastních složek `bin/audit` a `obj/audit`**. Projekty
+    - Audit build trvá ~1 min, překládá **vždy celé řešení** (`--no-incremental`, jinak by
+      projekty bez změny nevypsaly varování) a jde do **vlastních složek `bin/audit`
+      a `obj/audit`**. Projekty
       mají `OutputPath` v csproj natvrdo, takže audit nad běžnými výstupy by vynutil úplný
       rebuild a se spuštěnou aplikací by spadl na zamčených DLL. Ověřeno: běžná
       `ARBot.Common.dll` zůstala nedotčená.
@@ -111,11 +114,72 @@ Tahle pravidla jsou od 8. 11. 2026 zkrácená v `CLAUDE.md` („Komentáře v k�
 - **Ratchet v CI se přesouvá až za fázi 2** (rozhodnutí 5). Hlídal by, že počet CS1591
   a vadných komentářů v knihovnách proti `komentare.md` neroste.
 
-### Fáze 1 — opravit vadné XML komentáře (232)
+### Fáze 1 — opravit vadné XML komentáře (232; hotovo v kódu 8. 11. 2026)
 
 Komentáře, které lžou, jsou nejdražší. Mechanicky se to opravit nedá: u každého CS1572/CS1574 se
 musí zjistit, jestli se parametr nebo typ přejmenoval (opravit odkaz), nebo zmizel (opravit text).
-CS1573 doplní chybějící `<param>`. Odhad: jedno sezení.
+CS1573 doplní chybějící `<param>`.
+
+**Jak to proběhlo:**
+- **Workflow s osmi agenty.** Čtyři opravovali po dávkách (87 souborů, dávky se
+  nepřekrývaly). Za každým šel nezávislý kontrolor, který diff ověřil proti kódu a našel
+  a opravil **7 chyb**. Typicky šlo o popis převzatý z jiného přetížení, který na dané
+  přetížení nesedí (`MagCalFit.TryFit`, `result`), nebo o text, který po opravě `cref` začal
+  tvrdit nepravdu (smazaný `Regulator`, `Blob`, `Collider`, `MainWindowViewModel.ViewMode`).
+- **Ruční vzorek 15 souborů** našel další dvě věcné chyby: `speedLimit` u `SDC2160`
+  a `SDC2160Ex` se ořezává na **±** limit, ne jen vpřed. K tomu jedna nejasná formulace
+  (`LineFit.Irls`, `k`).
+- **Oprava odkryla 8 nových varování.** Komentář `CorrelationCovariance.FromCurvature`
+  obsahoval neescapované `<=`, takže ho kompilátor nečetl. Po opravě XML začal hlásit
+  chybějící `<param>`.
+- **Audit běží jen pro x64,** takže vady ve větvi `#else` (OrangePi) v `NativeComputeUnit.cs`
+  neviděl. Opravené jsou stejně jako větev x64 a ověřené zvláštním auditem `ARBot.Headless`
+  pro OrangePi: 0 vadných komentářů.
+- **`tools/komentare.cs --diff` se přitom opravil.** Parsoval bez symbolů preprocesoru, takže
+  komentář pod `#if IsX64` hlásil jako změnu kódu. Teď parsuje pod víc sadami symbolů.
+
+**Výsledek:**
+- vadných XML komentářů **0** (x64 i OrangePi);
+- `--diff` proti `HEAD`: změnily se jen komentáře;
+- testy prošly: Common 1 956, HAL 184 (včetně testu kopie skriptu jednotky v `SDC2160Ex.cs`),
+  Runtime 175.
+
+#### Nálezy z fáze 1 mimo její rozsah (8. 11. 2026, neopraveno)
+
+Agenti fáze 1 měli zakázáno sahat na cokoli mimo seznam varování. Co cestou viděli, je tady.
+Kontroloři tvrzení ověřili proti kódu.
+
+- **Komentář tvrdí něco, co kód nedělá:**
+  - `Image.ForEach` (obě přetížení): „konvertuje každý pixel … do nového obrázku“. Nový obrázek
+    nevzniká, jen se volá `cnv(x, y, pixel)`. Navíc `<returns>` u metod, které vracejí `void`
+    (`ForEach`, `Resize`).
+  - `IDepthCameraProjection.GetPointCloud`: „body jsou transformovány do světových
+    souřadnic“. Implementace v `CameraProjection` vrací prostor kamery, transformace je
+    zakomentovaná.
+  - `BumpDepthReport.Run`: komentář nad `odFrames = odS - 12.0` počítá posun z
+    `maxAhead / 0,2 m/s`, kód má pevných 12 s.
+  - `BumpReport`, souhrn třídy, odstavec „Co tohle měřidlo NEUMÍ“: tvrdí, že drsnost gridu
+    v záznamu není. `BumpDepthReport` (blok 9, volaný z `BumpReport.Run`) říká opak.
+  - `LogReport.Run`, parametr `filter`: hledá se i v `Info.Area`, ne jen v textu řádku.
+  - Zastaralé zmínky o smazaném `Blob` (dnes `ImageMsg`): `ImageLayer.cs:50` a
+    `BackProjectProcessor.ResultName` / `SourceName` („blobu“).
+- **Dokumentace u jiného členu:**
+  - `DockFactory.rootLayout` nese i summary `InitLayout`.
+  - `WebPreviewServer.HandleMagCalWrite` nese i summary `HandleMission`.
+  - `TelemetryChartRequest` nese i summary `TelemetryToggle` (ten je bez komentáře).
+  - `SyntheticSceneTraversabilityTests.EastRoad` má dva `<summary>`.
+  - V `CameraRecoverySupervisor.cs` je za třídou osamělá kopie summary pole `vzdane`.
+- **Prázdné nebo nepřesné tagy:**
+  - prázdné `<param>`: `Transformation` (`back`), `SpiNeoPixelDriver` (`config`),
+    `FTDISpi.GetToken` (oba parametry);
+  - věta „Severní pól má 90 stupňů“ u parametru v radiánech (`Transformation`);
+  - konstruktor `CorridorLocalizer` bez `<summary>`;
+  - `MotionArc`: vztažný bod `startTime`/`endTime` neurčuje.
+- **Překlepy s cyrilicí:** `HeadingReferencesReport.cs` ř. 12 („referenceи“) a
+  `SigmaReport.cs` ř. ~76 („Bере“).
+- ⚠️ **Možná vada v kódu, ne v komentáři:** `FTDISpi.GetToken(bool hiSpeedClock, uint
+  clockDivisor)` předává dál vlastnost `HiSpeedClock` místo parametru, takže parametr ignoruje.
+  `FTDISpi` používá jen `FTDISpiNeoPixelDriver`, který je mezi typy bez odkazu (rozhodnutí 4).
 
 ### Fáze 2 — vyjmout šum z měření
 

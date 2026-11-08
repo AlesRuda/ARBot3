@@ -35,9 +35,13 @@ namespace ARBot.Analyze
     {
         private const double Floor = 0.0501;   // MinCostSpeed s rezervou na float
 
+        /// <param name="rec">Otevřený záznam.</param>
         /// <param name="binSeconds">Šířka časového okna pro časovou osu [s].</param>
         /// <param name="unreachM">Od jakého rozdílu požadovaný−dosažený cíl se mrkev bere jako
         /// nedosažitelná [m].</param>
+        /// <param name="detailFrom">Začátek okna detailu [s od prvního <c>LocalPlanMsg</c>]; NaN = 20 s před
+        /// posledním plánem.</param>
+        /// <param name="detailTo">Konec okna detailu [s, tamtéž]; NaN = do konce.</param>
         public static void Run(RecordFile rec, double binSeconds, double unreachM, double detailFrom, double detailTo)
         {
             var plans = rec.ReadAll<LocalPlanMsg>("LocalPlanMsg").OrderBy(p => p.TimeStamp).ToList();

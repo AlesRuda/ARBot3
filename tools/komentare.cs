@@ -19,11 +19,14 @@
 //
 // --diff porovnává tokeny bez trivia (Roslyn). Do porovnání ale PATŘÍ i to, co Roslyn drží
 // v trivia a co mění kód: direktivy preprocesoru (#if, #define, …), kód v neaktivní větvi #if
-// (DisabledText) a přeskočené tokeny po chybě parsování. Ignorují se jen mezery, konce řádků,
-// komentáře, XML dokumentace a #region. Změnu #pragma warning nástroj vypíše, ale za změnu
-// kódu ji nepočítá: mění jen varování kompilátoru (fáze 2 plánu je přidává záměrně).
-// Mez: neaktivní větev #if se porovnává jako text, takže i změna KOMENTÁŘE uvnitř ní se hlásí
-// jako změna kódu. Je to opatrná chyba (falešný poplach, ne propuštěná změna).
+// a přeskočené tokeny po chybě parsování. Ignorují se jen mezery, konce řádků, komentáře, XML
+// dokumentace a #region. Změnu #pragma warning nástroj vypíše, ale za změnu kódu ji nepočítá:
+// mění jen varování kompilátoru (fáze 2 plánu je přidává záměrně).
+// Větve #if: soubor se parsuje pod víc sadami symbolů (bez nich, každý symbol z jeho #if zvlášť,
+// všechny najednou), aby se kód pod #if IsX64 / IsARM64 porovnal jako tokeny. Do 8. 11. 2026 se
+// parsovalo jen bez symbolů a oprava <param> pod #if IsX64 (NativeComputeUnit.cs) vypadala jako
+// změna kódu. Jako text zůstává jen kód neaktivní ve všech sadách (#if false, #else za #if true);
+// tam se i změna komentáře hlásí jako změna kódu (opatrná chyba, falešný poplach).
 //
 // Výstup je bez časového razítka (stejně jako ukoly.cs), ať jde porovnat s commitem.
 
@@ -133,6 +136,11 @@ static class Nastroj
                  {
                      "build", "Src/ARBot.slnx", "-p:Platform=x64", "-p:ArbotDocAudit=true",
                      "-p:OutputPath=bin/audit/", "-p:IntermediateOutputPath=obj/audit/",
+                     // VŽDY celý překlad: varování vypíše jen projekt, který se opravdu kompiluje.
+                     // Změna komentáře nemění referenční assembly, takže závislé projekty by
+                     // inkrementálně přeskočily kompilaci a jejich varování by ve výsledku chyběla
+                     // (8. 11. 2026 tak vyšlo CS1591 1 407 místo 3 364, jen za Common a HAL).
+                     "--no-incremental",
                      "-nologo", "-v:q", "-clp:NoSummary;ErrorsOnly",
                      $"-flp:logfile={log};verbosity=quiet;warningsonly",
                  })
@@ -495,52 +503,117 @@ static class Nastroj
         return 1;
     }
 
-    /// <summary>Vrátí popis prvního rozdílu v kódu (nebo null) a zda se změnilo #pragma warning.</summary>
+    /// <summary>
+    /// Vrátí popis prvního rozdílu v kódu (nebo null) a zda se změnilo #pragma warning.
+    /// <para>Soubor se parsuje pod několika sadami symbolů preprocesoru: bez symbolů, s každým
+    /// symbolem z jeho #if zvlášť a se všemi najednou. V každé sadě se porovnají jen AKTIVNÍ
+    /// tokeny a direktivy, takže komentář pod #if IsX64 projde a změna kódu pod ním se chytí
+    /// v sadě s IsX64. Kód neaktivní ve VŠECH sadách (#if false, větev #else za #if true) se
+    /// porovná jako text se sjednocenými mezerami; tam se i změna komentáře hlásí jako změna
+    /// kódu (opatrná chyba).</para>
+    /// </summary>
     static (string? Rozdil, bool Pragmy) Porovnej(string stary, string novy)
     {
-        var pa = new List<string>();
-        var pb = new List<string>();
-        var a = Vyznamne(Strom(stary), pa);
-        var b = Vyznamne(Strom(novy), pb);
-        bool pragmy = !pa.SequenceEqual(pb);
+        stary = Normalizuj(stary);
+        novy = Normalizuj(novy);
+        var symboly = Symboly(stary).Union(Symboly(novy)).OrderBy(s => s, StringComparer.Ordinal).ToList();
+        var sady = new List<string[]> { Array.Empty<string>() };
+        sady.AddRange(symboly.Select(s => new[] { s }));
+        if (symboly.Count > 1) sady.Add(symboly.ToArray());
+
+        bool pragmy = false;
+        bool[]? vzdyNeaktivniA = null, vzdyNeaktivniB = null;
+        foreach (var sada in sady)
+        {
+            var volby = Parse.WithPreprocessorSymbols(sada);
+            var pa = new List<string>();
+            var pb = new List<string>();
+            var na = new bool[stary.Length];
+            var nb = new bool[novy.Length];
+            var a = Vyznamne(CSharpSyntaxTree.ParseText(stary, volby), pa, na);
+            var b = Vyznamne(CSharpSyntaxTree.ParseText(novy, volby), pb, nb);
+            pragmy |= !pa.SequenceEqual(pb);
+            string? rozdil = PrvniRozdil(a, b);
+            if (rozdil != null)
+                return (sada.Length == 0 ? rozdil : $"{rozdil} [symboly: {string.Join(", ", sada)}]", pragmy);
+            vzdyNeaktivniA = Prunik(vzdyNeaktivniA, na);
+            vzdyNeaktivniB = Prunik(vzdyNeaktivniB, nb);
+        }
+        string? zbytek = PrvniRozdil(Useky(stary, vzdyNeaktivniA!), Useky(novy, vzdyNeaktivniB!));
+        return (zbytek == null ? null : $"{zbytek} [kód neaktivní ve všech sadách symbolů]", pragmy);
+    }
+
+    static string? PrvniRozdil(List<Prvek> a, List<Prvek> b)
+    {
         int n = Math.Min(a.Count, b.Count);
         for (int i = 0; i < n; i++)
             if (a[i].Text != b[i].Text)
             {
-                // U dlouhého prvku (neaktivní větev #if) ukázat okolí prvního rozdílného znaku,
+                // U dlouhého prvku (neaktivní kód) ukázat okolí prvního rozdílného znaku,
                 // jinak by obě strany začínaly stejně a rozdíl by nebyl vidět.
                 int s = 0;
                 while (s < a[i].Text.Length && s < b[i].Text.Length && a[i].Text[s] == b[i].Text[s]) s++;
                 int od = Math.Max(0, s - 25);
                 string Okno(string t) => (od > 0 ? "…" : "") + Zkrat(t[Math.Min(od, t.Length)..]);
-                return ($"ř. {b[i].Radek} (dřív ř. {a[i].Radek}): `{Okno(a[i].Text)}` → `{Okno(b[i].Text)}`", pragmy);
+                return $"ř. {b[i].Radek} (dřív ř. {a[i].Radek}): `{Okno(a[i].Text)}` → `{Okno(b[i].Text)}`";
             }
-        if (a.Count != b.Count)
-            return a.Count > b.Count
-                ? ($"na konci zmizelo `{Zkrat(a[n].Text)}` (dřív ř. {a[n].Radek})", pragmy)
-                : ($"na konci přibylo `{Zkrat(b[n].Text)}` (ř. {b[n].Radek})", pragmy);
-        return (null, pragmy);
+        if (a.Count == b.Count) return null;
+        return a.Count > b.Count
+            ? $"na konci zmizelo `{Zkrat(a[n].Text)}` (dřív ř. {a[n].Radek})"
+            : $"na konci přibylo `{Zkrat(b[n].Text)}` (ř. {b[n].Radek})";
     }
 
-    static SyntaxTree Strom(string text) =>
-        // Konce řádků se sjednotí: blob v gitu má LF, pracovní kopie na Windows CRLF, a ve
-        // víceřádkovém řetězci by to vypadalo jako změna kódu.
-        CSharpSyntaxTree.ParseText(text.TrimStart('\uFEFF').Replace("\r\n", "\n"), Parse);
-
-    static List<Prvek> Vyznamne(SyntaxTree strom, List<string> pragmy)
+    static List<Prvek> Vyznamne(SyntaxTree strom, List<string> pragmy, bool[] neaktivni)
     {
         var vysl = new List<Prvek>();
         foreach (var token in strom.GetRoot().DescendantTokens(descendIntoTrivia: false))
         {
-            PridejTrivia(strom, token.LeadingTrivia, vysl, pragmy);
+            PridejTrivia(strom, token.LeadingTrivia, vysl, pragmy, neaktivni);
             if (!token.IsKind(SyntaxKind.EndOfFileToken))
                 vysl.Add(new Prvek(token.Text, Radek(strom, token.Span)));
-            PridejTrivia(strom, token.TrailingTrivia, vysl, pragmy);
+            PridejTrivia(strom, token.TrailingTrivia, vysl, pragmy, neaktivni);
         }
         return vysl;
     }
 
-    static void PridejTrivia(SyntaxTree strom, SyntaxTriviaList trivia, List<Prvek> vysl, List<string> pragmy)
+    // Konce řádků se sjednotí: blob v gitu má LF, pracovní kopie na Windows CRLF, a ve
+    // víceřádkovém řetězci by to vypadalo jako změna kódu.
+    static string Normalizuj(string text) => text.TrimStart('﻿').Replace("\r\n", "\n");
+
+    /// <summary>Jména symbolů, na která se ptají #if/#elif v souboru.</summary>
+    static IEnumerable<string> Symboly(string text) =>
+        CSharpSyntaxTree.ParseText(text, Parse).GetRoot()
+            .DescendantTrivia(descendIntoTrivia: true)
+            .Where(t => t.IsKind(SyntaxKind.IfDirectiveTrivia) || t.IsKind(SyntaxKind.ElifDirectiveTrivia))
+            .SelectMany(t => t.GetStructure()!.DescendantNodes().OfType<IdentifierNameSyntax>())
+            .Select(i => i.Identifier.ValueText)
+            .Distinct();
+
+    static bool[] Prunik(bool[]? dosud, bool[] nove)
+    {
+        if (dosud == null) return nove;
+        for (int i = 0; i < dosud.Length; i++) dosud[i] &= nove[i];
+        return dosud;
+    }
+
+    /// <summary>Souvislé úseky textu označené maskou, se sjednocenými mezerami.</summary>
+    static List<Prvek> Useky(string text, bool[] maska)
+    {
+        var vysl = new List<Prvek>();
+        int i = 0;
+        while (i < maska.Length)
+        {
+            if (!maska[i]) { i++; continue; }
+            int od = i;
+            while (i < maska.Length && maska[i]) i++;
+            string usek = Regex.Replace(text[od..i], @"\s+", " ").Trim();
+            if (usek.Length > 0)
+                vysl.Add(new Prvek(usek, text.AsSpan(0, od).Count('\n') + 1));
+        }
+        return vysl;
+    }
+
+    static void PridejTrivia(SyntaxTree strom, SyntaxTriviaList trivia, List<Prvek> vysl, List<string> pragmy, bool[] neaktivni)
     {
         foreach (var t in trivia)
         {
@@ -558,9 +631,14 @@ static class Nastroj
                 case SyntaxKind.PragmaWarningDirectiveTrivia:
                     pragmy.Add(TokenyStruktury(t));
                     break;
+                case SyntaxKind.DisabledTextTrivia:
+                    // Neaktivní kód v téhle sadě symbolů: jen se označí, porovná se buď v sadě,
+                    // kde je aktivní, nebo nakonec jako text, když je neaktivní ve všech.
+                    for (int i = t.Span.Start; i < t.Span.End; i++) neaktivni[i] = true;
+                    break;
                 default:
                     // Direktivy a přeskočené tokeny jako tokeny bez trivia (komentář za #endif
-                    // není změna kódu), neaktivní větev #if jako text se sjednocenými mezerami.
+                    // není změna kódu).
                     string text = t.HasStructure ? TokenyStruktury(t) : Regex.Replace(t.ToFullString(), @"\s+", " ").Trim();
                     vysl.Add(new Prvek($"[{t.Kind()}] {text}", Radek(strom, t.Span)));
                     break;

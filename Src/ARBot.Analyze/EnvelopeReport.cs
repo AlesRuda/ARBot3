@@ -51,6 +51,7 @@ namespace ARBot.Analyze
         /// <summary>Který člen obálky vázal rychlost.</summary>
         private enum Binder { None = 0, Along = 1, Closing = 2, Brake = 3 }
 
+        /// <param name="rec">Otevřený záznam.</param>
         /// <param name="binSeconds">Šířka okna časové osy [s].</param>
         /// <param name="maxLagSec">Nejvýš takové zpoždění mezi plánem a použitým gridem [s].</param>
         /// <param name="safeDist">Přepis <c>SafeDist</c> [m]; NaN = vzít z konfigurace v záznamu.</param>

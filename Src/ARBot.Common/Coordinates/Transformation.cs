@@ -27,8 +27,8 @@ namespace ARBot.Common.Coordinates
         /// <summary>
         /// Pootaci souradnicovy system
         /// </summary>
-        /// <param name="la">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
-        /// <param name="lo">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
+        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
+        /// <param name="longitude">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
         /// <param name="back"></param>
         public Transformation(double latitude, double longitude, bool back)
             : this()

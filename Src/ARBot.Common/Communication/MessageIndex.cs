@@ -146,6 +146,8 @@ namespace ARBot.Common.Communication
         /// <summary>
         /// Nacte vsechny CELE zaznamy indexu ze streamu.
         /// </summary>
+        /// <param name="s">Stream indexu (<c>.idx</c>); cte se od aktualni pozice do konce, stream zustane otevreny.</param>
+        /// <param name="encoding">Kodovani retezcu v polozkach indexu (<c>MsgName</c>, <c>Name</c>).</param>
         /// <param name="truncated">true, kdyz stream koncil uprostred polozky (useknuty zapis).</param>
         public static List<IndexEntry> Read(Stream s, Encoding encoding, out bool truncated)
         {
@@ -391,7 +393,12 @@ namespace ARBot.Common.Communication
         /// datum a kdyz ho bylo nutne opravit, <b>zapise opraveny sidecar</b> (puvodni prejmenuje
         /// na <c>.idx.bad</c>), aby se pri dalsim otevreni uz neskenovalo.
         /// </summary>
+        /// <param name="recPath">Cesta k datovemu souboru zaznamu (<c>.rec</c>); sidecar se hleda vedle nej.</param>
+        /// <param name="encoding">Kodovani zaznamu (pouzije se i pro zapis opraveneho sidecaru).</param>
+        /// <param name="prototypes">Prototypy zprav (<see cref="MessageCatalog.ToPrototypeMap"/>), viz
+        /// <see cref="Load(Stream, Stream, Encoding, IReadOnlyDictionary{string, Message}, out IndexLoadReport)"/>.</param>
         /// <param name="repairSidecar">Zapsat opraveny <c>.idx</c> na disk (jen kdyz byl vadny).</param>
+        /// <param name="report">Co se zjistilo a udelalo.</param>
         public static List<IndexEntry> LoadFile(string recPath, Encoding encoding,
                                                 IReadOnlyDictionary<string, Message> prototypes,
                                                 bool repairSidecar, out IndexLoadReport report)

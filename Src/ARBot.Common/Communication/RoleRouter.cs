@@ -5,11 +5,11 @@ namespace ARBot.Common.Communication
     /// <summary>
     /// Smerovac podle role zpravy (viz doc/record-replay.md, "Role zpravy").
     /// Napojuje se jako odberatel korenoveho zdroje. Kazdou zpravu posle na
-    /// <see cref="Stream"/> (surovy passthrough, aby ji videly zaznam/UI); zpravu s
+    /// <c>Stream</c> (surovy passthrough, aby ji videly zaznam/UI); zpravu s
     /// markerem <see cref="IPrimaryMessage"/> (surova senzorova mereni + externi prikazy)
-    /// navic posle do <see cref="Processing"/> (graf zpracovani: vize, fuze, rizeni).
+    /// navic posle do <c>Processing</c> (graf zpracovani: vize, fuze, rizeni).
     /// Odvozene zpravy (bez markeru, typicky prehravane ze souboru ve View/Simulate)
-    /// jdou jen na <see cref="Stream"/> a zpracovani minou.
+    /// jdou jen na <c>Stream</c> a zpracovani minou.
     ///
     /// <para>V rezimu Run senzory produkuji jen primarni zpravy, takze je router fakticky
     /// passthrough do obou vetvi; vetev "odvozene -&gt; jen Stream" se uplatni az v Simulate.</para>
@@ -19,7 +19,7 @@ namespace ARBot.Common.Communication
         private readonly IMessageSink stream;
         private readonly IMessageSink processing;
 
-        /// <param name="stream">Vystupni fan-out (raw &cup; derived) - dostane kazdou zpravu.</param>
+        /// <param name="stream">Vystupni fan-out (raw ∪ derived) - dostane kazdou zpravu.</param>
         /// <param name="processing">Vstup grafu zpracovani - dostane jen <see cref="IPrimaryMessage"/>.</param>
         public RoleRouter(IMessageSink stream, IMessageSink processing)
         {

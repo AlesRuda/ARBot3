@@ -257,7 +257,6 @@ namespace ARBot.Common.Common
         /// <summary>
         /// Konvertuje kazdy pixel pomoci funkce cnv do noveho obrazku.
         /// </summary>
-        /// <typeparam name="TDest"></typeparam>
         /// <param name="cnv"></param>
         /// <returns></returns>
         public void ForEach(Action<int, int, T> cnv)
@@ -280,7 +279,10 @@ namespace ARBot.Common.Common
         /// <summary>
         /// Konvertuje kazdy pixel pomoci funkce cnv do noveho obrazku.
         /// </summary>
-        /// <typeparam name="TDest"></typeparam>
+        /// <param name="x1">Pocatecni sloupec oblasti v pixelech (vcetne)</param>
+        /// <param name="y1">Pocatecni radek oblasti v pixelech (vcetne)</param>
+        /// <param name="x2">Koncovy sloupec oblasti v pixelech (bez nej)</param>
+        /// <param name="y2">Koncovy radek oblasti v pixelech (bez nej)</param>
         /// <param name="cnv"></param>
         /// <returns></returns>
         public void ForEach(int x1, int y1, int x2, int y2, Action<int, int, T> cnv)
@@ -366,10 +368,10 @@ namespace ARBot.Common.Common
         //    }
         //}
 
-        /// <summary>
-        /// Vraci masku pruhlednosti z probability 
-        /// </summary>
-        /// <returns></returns>
+        // <summary>
+        // Vraci masku pruhlednosti z probability
+        // </summary>
+        // <returns></returns>
         //public BitmapSource ToMask()
         //{
         //    if (this is Image<Gray>)
@@ -488,6 +490,7 @@ namespace ARBot.Common.Common
         /// 2d pravdepodobnostni index hrany
         /// </summary>
         /// <param name="i">integralni obraz pravdepodobnosti sjizdnosti</param>
+        /// <param name="r">strana ctvercovych oken v pixelech (ctyri kvadranty r x r kolem bodu), ve kterych se porovnava soucet pravdepodobnosti; pas sirky r u okraje obrazu se nepocita</param>
         /// <returns>P[x, y]=(x*y-I[x, y])+(I[w-1, h-1]+I[x, y]-I[w-1, y]-I[x, h-1])</returns>
         public static Image<Gray> Hrany(Image<Gray32> i, int r)
         {

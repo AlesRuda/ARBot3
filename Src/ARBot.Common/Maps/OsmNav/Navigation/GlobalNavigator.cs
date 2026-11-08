@@ -341,6 +341,7 @@ namespace ARBot.Common.Maps.OsmNav.Navigation
         /// vypadalo po 10 s jako zasek</b> a robot by zacal zavirat hrany kvuli tomu, ze cekal,
         /// az se mu spravi kamera. Viz doc/plan-drive-hold.md.
         /// </summary>
+        /// <param name="emergencyStopActive">Je aktivni nouzove zastaveni?</param>
         /// <param name="held">Drzi nekdo <c>StopHold</c>? Volitelne kvuli starsim zaznamum
         /// (<c>DriveCommandMsg</c> do verze 2 priznak nenese, takze zustava false).</param>
         public void OnDriveCommand(bool emergencyStopActive, bool held = false)

@@ -11,7 +11,7 @@ namespace ARBot.ViewModels
     /// <summary>
     /// Navigacni nastroj pro rezim View: ovlada <see cref="FileMessageSource"/> (Play/Pause,
     /// krokovani, seek na pozici). Timeline = poradove cislo zpravy (<c>Seq</c>) z indexu.
-    /// Seek rekonstruuje stav (posledni &le; pozice pro kazdy stream) a emituje na Stream,
+    /// Seek rekonstruuje stav (posledni ≤ pozice pro kazdy stream) a emituje na Stream,
     /// takze pripojene dokumenty (napr. <see cref="ImageDocument"/>) se aktualizuji.
     ///
     /// <para>Nastroj o indexu vi jen kvuli rozsahu/pozici; samotnou rekonstrukci resi

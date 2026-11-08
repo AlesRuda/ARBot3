@@ -9,8 +9,8 @@ namespace ARBot.Common.Vision
     /// <summary>
     /// Vypocetni stupen pipeline: na RGB snimek kamery (<see cref="CameraFrame.ImageRGB"/>)
     /// aplikuje <see cref="IBackProject"/> (barva -&gt; pravdepodobnost sjizdnosti) a vysledny
-    /// obraz posle jako <see cref="Blob"/> (Type=Probability) pres <see cref="MessageProcessor.Output"/>.
-    /// Volitelne posle i zdrojovy RGB snimek jako JPEG Blob (aby byl v zaznamu i vstup).
+    /// obraz posle jako <see cref="ImageMsg"/> (obraz <c>Gray</c>, jmeno <see cref="ResultName"/>) pres <see cref="MessageProcessor.Output"/>.
+    /// Volitelne posle i zdrojovy RGB snimek jako <see cref="ImageMsg"/> s kompresi JPEG (aby byl v zaznamu i vstup).
     /// </summary>
     public sealed class BackProjectProcessor : MessageProcessor
     {

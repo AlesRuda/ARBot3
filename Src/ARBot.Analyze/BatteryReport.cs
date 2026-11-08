@@ -26,6 +26,7 @@ namespace ARBot.Analyze
     {
         private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
+        /// <param name="rec">Otevreny zaznam; cte se z nej konfigurace a <see cref="MotorStateBase"/>.</param>
         /// <param name="batWarnArg">Prah varovani [V]; NaN = <c>batwarn=</c> ze zaznamu, jinak default z kodu.</param>
         public static void Run(RecordFile rec, double batWarnArg)
         {

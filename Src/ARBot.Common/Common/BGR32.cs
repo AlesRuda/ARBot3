@@ -126,9 +126,9 @@ namespace ARBot.Common.Common
             }
         }
 
-        /// <summary>
-        /// Format pixelu
-        /// </summary>
+        // <summary>
+        // Format pixelu
+        // </summary>
 /*        public PixelFormat Format
         {
             get

@@ -10851,7 +10851,12 @@ temata:
         kdy: 2026-11-08
       - co: "Rozhodnout (autor): `clipper.cs` do `ThirdParty/` a mrtvý kód (16 kandidátů v `doc/komentare.md`: vyřadit, nebo nechat bez komentáře) — potřeba pro fázi 2"
         stav: otevreno
-      - co: "Fáze 1: opravit 232 vadných XML komentářů (CS1570–CS1574, CS1587, CS1711, CS1734)"
+      - co: "Fáze 1: opravit 232 vadných XML komentářů (CS1570–CS1574, CS1587, CS1711, CS1734) — workflow 4 dávky + nezávislý kontrolor (7 chyb opraveno), ruční vzorek 15 souborů (2 věcné chyby: `speedLimit` ořezává ±), 8 varování odkrytých opravou XML (`CorrelationCovariance`), větev `#else` v `NativeComputeUnit`; vadných 0 na x64 i OrangePi, `--diff` jen komentáře, testy 1 956 / 184 / 175"
+        stav: hotovo
+        kdy: 2026-11-08
+      - co: "Opravit nálezy z fáze 1 mimo její rozsah (komentáře nesedící na kód, dokumentace u jiného členu, prázdné tagy, cyrilice; seznam v `plan-komentare-kodu.md`); ⚠️ `FTDISpi.GetToken` ignoruje parametr `hiSpeedClock` — možná vada kódu, patří k rozhodnutí o mrtvém kódu"
+        stav: otevreno
+      - co: "`tools/komentare.cs`: audit i pro OrangePi (dnes jen x64; kód pod `#else` / `#if IsARM64` kompilátor na x64 nevidí). 8. 11. 2026 ověřeno ručně nad `ARBot.Headless`: 0 vadných, CS1591 shodné s x64"
         stav: otevreno
       - co: "Fáze 2: vyjmout šum z měření (testy, `ParamRegistry`, `clipper.cs`, mrtvý kód), potom ratchet v CI (počet CS1591 a vadných komentářů v knihovnách nesmí proti `doc/komentare.md` vzrůst)"
         stav: otevreno

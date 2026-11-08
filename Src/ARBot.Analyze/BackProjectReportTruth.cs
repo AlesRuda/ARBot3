@@ -43,6 +43,11 @@ namespace ARBot.Analyze
         /// pravda "nikde neni cesta" a nesmyslna cisla. Proto je to prepinac
         /// (<c>--truththreshold=1</c>), ne konstanta.
         /// </param>
+        /// <param name="resizeCenter">
+        /// Pri zmenseni nejblizsim sousedem na rozmer site (vstup site, mapa histogramu i pravda)
+        /// vzorkovat STRED zdrojoveho bloku misto rohu (<c>--resizecenter</c>); <c>false</c> = roh,
+        /// jako <see cref="Image{T}.Resize"/>.
+        /// </param>
         public static void Truth(string dir, string modelPath, bool bgr, string png,
                                  byte truthThreshold = SegmentationMetrics.Threshold,
                                  bool resizeCenter = false)

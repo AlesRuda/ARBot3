@@ -31,6 +31,7 @@ namespace ARBot.Analyze
         /// <summary>Pod touto rychlosti je kurz z GPS sum, ne merenie [m/s].</summary>
         private const double MinSpeedMps = 0.3;
 
+        /// <param name="rec">Otevreny zaznam.</param>
         /// <param name="ignoreGroundTruth">
         /// Tvarit se, ze zaznam pravdu nenese — tedy jet <b>touz cestou jako na realnem HW</b>.
         ///
@@ -39,6 +40,9 @@ namespace ARBot.Analyze
         /// nad SIMULACNIM zaznamem, kde znama odpoved existuje — takze se da rict, jestli hlasi
         /// totez. Tentyz vzor, jakym se tady overuje vsechno ostatni: nejdriv proti znamé odpovedi.</para>
         /// </param>
+        /// <param name="csvPath">Cesta k CSV se sparovanymi vzorky IMU yaw / GPS kurz; <c>null</c> = neukladat.
+        /// Jen v ceste bez pravdy (zaznam bez <c>GroundTruthMsg</c> nebo <paramref name="ignoreGroundTruth"/>).</param>
+        /// <param name="binSec">Sirka kose casovych prehledu [s]; pod 1 s se bere 60 s. Jen v ceste bez pravdy.</param>
         public static void Run(RecordFile rec, bool ignoreGroundTruth = false, string csvPath = null,
                                double binSec = 60)
         {

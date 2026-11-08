@@ -90,8 +90,16 @@ namespace ARBot.Common.Vision
         /// Sestavi profil azimutu <paramref name="azimuth"/>. <paramref name="grid"/> muze byt null
         /// (pak jen surove body a rozdeleni sloupcu podle <paramref name="columnsPerCell"/>).
         /// </summary>
+        /// <param name="depth">Hloubkovy obraz (16 bit, hloubka v mm; 0 a 65535 = nezmereny pixel);
+        /// nesmi byt null.</param>
+        /// <param name="proj">Projekce hloubkove kamery - paprsky pixelu a transformace do ramce
+        /// robotu; nesmi byt null.</param>
+        /// <param name="grid">Polarni grid sjiznosti z tehoz snimku; null = jen surove body.</param>
+        /// <param name="azimuth">Index azimutove bunky; orizne se do rozsahu gridu.</param>
         /// <param name="cfg">Konfigurace, se kterou grid vznikl (prahy klasifikace). Runtime pouziva
         /// vychozi (<c>ARBotRuntime</c>), proto je default <c>new PolarGridConfig()</c>.</param>
+        /// <param name="columnsPerCell">Pocet sloupcu obrazu v jedne azimutove bunce; pouzije se jen
+        /// tehdy, kdyz ho neudava <paramref name="grid"/>.</param>
         public static SceneProfile Extract(Image<Gray16> depth, IDepthCameraProjection proj,
                                            PolarTraversabilityGrid grid, int azimuth,
                                            PolarGridConfig cfg = null, int columnsPerCell = 16)

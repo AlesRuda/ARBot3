@@ -33,6 +33,14 @@ namespace ARBot.Common.Occupancy
         /// podel rovne steny (odstupy po celych bunkach) se nemeni nic. Planovac by takovou drahu sam
         /// nenaplanoval (mimo start zada aspon SafeDist).</para>
         /// </summary>
+        /// <param name="grid">Aktualni occupancy grid (stav bunek, duvod blokovani).</param>
+        /// <param name="field">Pole odstupu od prekazek prepoctene z <paramref name="grid"/>.</param>
+        /// <param name="cfg">Nastaveni planovace - zrychleni pro brzdnou drahu a prah odstupu
+        /// (<see cref="LocalPlannerConfig.TightClearance"/>).</param>
+        /// <param name="path">Kontrolovana draha (lomena cara waypointu) v soustave gridu [m];
+        /// null nebo mene nez 2 body = bez kolize.</param>
+        /// <param name="robotX">Poloha robotu v soustave gridu [m].</param>
+        /// <param name="robotY">Poloha robotu v soustave gridu [m].</param>
         /// <param name="robotV">Rychlost robotu [m/s] (znamenko nehraje roli).</param>
         /// <param name="escapePath">Je draha UNIKEM z blokovane bunky? Pak se kolize posuzuje jen podle
         /// geometrie - viz doc/occupancy-and-local-planning.md.</param>

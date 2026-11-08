@@ -15,7 +15,7 @@ namespace ARBot.HAL.NMEA
     public class VtgMessage:NmeaMessage
     {
         /// <summary>
-        /// Initializes a new instance of the <see cref="Vtg"/> class.
+        /// Initializes a new instance of the <see cref="VtgMessage"/> class.
         /// </summary>
         /// <param name="type">The message type</param>
         /// <param name="message">The NMEA message values.</param>

@@ -764,6 +764,8 @@ namespace ARBot.HAL.Devices.Spis
         /// </summary>
         /// <param name="hiSpeedClock"></param>
         /// <param name="clockDivisor"></param>
+        /// <param name="timeOut">Jak dlouho cekat na token [ms]; predava se do
+        /// <c>ReaderWriterLock.AcquireWriterLock</c>.</param>
         /// <returns></returns>
         public FTDISpiToken GetToken(bool hiSpeedClock, uint clockDivisor, int timeOut)
         {

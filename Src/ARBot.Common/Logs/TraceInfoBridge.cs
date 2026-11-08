@@ -7,7 +7,7 @@ namespace ARBot.Common.Logs
 {
     /// <summary>
     /// Most z <see cref="Trace"/> do proudu zprav: kazdy radek zapsany pres <c>Debug.WriteLine</c>
-    /// / <c>Trace.WriteLine</c> se zabali do <see cref="Info"/> a posle na <see cref="Output"/>.
+    /// / <c>Trace.WriteLine</c> se zabali do <see cref="Info"/> a posle na <see cref="MessageProcessor.Output"/>.
     /// Odtud jde do zaznamu, takze <b>debugovaci vystup je soucasti nahravky</b> a da se precist
     /// zpetne - i z behu na zarizeni, kde k oknu Debug output nikdo nesedi.
     /// Viz doc/record-replay.md.
@@ -15,9 +15,9 @@ namespace ARBot.Common.Logs
     /// <para><b>Neblokuje producenta.</b> Zapis do logu se jen vlozi do fronty
     /// (<see cref="OverflowPolicy.DropOldest"/>) a odesle se z vlastniho vlakna. Logovat muze
     /// i ridici smycka nebo vlakno kamery a ty se nesmi zdrzet; pri zahlceni se radeji zahodi
-    /// nejstarsi (pocitadlo <see cref="Dropped"/>).</para>
+    /// nejstarsi (pocitadlo <see cref="ARBot.Common.Diagnostics.StageSnapshot.Dropped"/>).</para>
     ///
-    /// <para><b>Nezacykli se.</b> Odberatele <see cref="Output"/> (zaznam, UI) samy loguji - bez
+    /// <para><b>Nezacykli se.</b> Odberatele <see cref="MessageProcessor.Output"/> (zaznam, UI) samy loguji - bez
     /// ochrany vznikne smycka log -&gt; Info -&gt; odberatel -&gt; log. Brani se dvema zpusoby:
     /// <list type="number">
     /// <item>po dobu rozesilani je sber na tomtez vlakne potlaceny - to pokryva odberatele, kteri

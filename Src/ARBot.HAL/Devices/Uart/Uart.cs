@@ -88,6 +88,7 @@ namespace ARBot.HAL.Devices.Uart
         /// <summary>
         /// konstruktor
         /// </summary>
+        /// <param name="name">Jmeno portu pro hlaseni chyb (napr. <c>UartMotor</c>)</param>
         /// <param name="device">Zarizeni napr. /dev/ttyS0</param>
         /// <param name="baudRate">prenosova rychlost</param>
         /// <param name="newLine">Odradkovani</param>

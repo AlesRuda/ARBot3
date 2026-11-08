@@ -121,7 +121,7 @@ namespace ARBot.Common.Coordinates
         /// Vrati seznam 3d bodu na zaklade hloubkoveho obrazu.
         /// Body jsou tranformovany do svetovych souradnic.
         /// </summary>
-        /// <param name="image">Obrazek</param>
+        /// <param name="depth">Hloubkovy obrazek</param>
         List<Common.Point4D> GetPointCloud(Image<Gray16> depth);
         /// <summary>
         /// Transformace spoctena metodou SetOrientation

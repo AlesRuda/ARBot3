@@ -85,6 +85,8 @@ namespace ARBot.Analyze
             public double VPre;         // rychlost PRED udalosti [m/s] - draha imunni vuci prokluzu
         }
 
+        /// <param name="rec">Otevreny zaznam; ctou se z nej <c>IMUState</c>, <c>MotorStateBase</c>
+        /// a <c>DriveCommandMsg</c> (a pro blok 9 snimky kamer).</param>
         /// <param name="dsM">Krok rovnomerne mrizky v draze pro autokorelaci [m].</param>
         /// <param name="minSpeed">Pod touto rychlosti se vzorky neberou (stani) [m/s].</param>
         /// <param name="maxLagM">Nejvetsi zkoumane zpozdeni v draze [m].</param>
@@ -776,7 +778,13 @@ namespace ARBot.Analyze
                                        bool vDraze, out double peak, out double maxv)
             => Profil(s, silne, krok, maxLag, vDraze ? 0 : 1, out peak, out maxv);
 
+        /// <param name="s">Vzorky IMU (cas, draha, <c>Hp</c>); bezna energie je prumer <c>Hp²</c> pres vzorky s <c>V &gt; 0</c>.</param>
+        /// <param name="silne">Spicky, za kterymi se energie prumeruje.</param>
+        /// <param name="krok">Sirka kose profilu: [m] v rezimu 0 a 2, [s] v rezimu 1.</param>
+        /// <param name="maxLag">Nejvetsi odstup za spickou, ve stejnych jednotkach jako <paramref name="krok"/>.</param>
         /// <param name="rezim">0 = draha z odometrie, 1 = cas, 2 = draha z rychlosti PRED udalosti.</param>
+        /// <param name="peak">Poloha maxima profilu od 0,15 dal (v jednotkach <paramref name="krok"/>); NaN = zadne.</param>
+        /// <param name="maxv">Hodnota toho maxima v nasobcich bezne energie; 0 = zadne.</param>
         private static double[] Profil(List<Sample> s, List<Spike> silne, double krok, double maxLag,
                                        int rezim, out double peak, out double maxv)
         {

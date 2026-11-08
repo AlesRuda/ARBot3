@@ -40,7 +40,7 @@ namespace ARBot.Robot
     /// <summary>
     /// Behove jadro aplikace (obdoba <see cref="ARBotHW"/> jako singleton <see cref="Current"/>).
     /// Drzi kořenovy zdroj zprav, graf zpracovani a scheduler; navenek vystavuje jediny
-    /// <see cref="Stream"/> (verejny fan-out, raw &cup; derived), na ktery se pripojuji
+    /// <see cref="Stream"/> (verejny fan-out, raw ∪ derived), na ktery se pripojuji
     /// odberatele (UI dokumenty, telemetrie, zaznam).
     ///
     /// <para><b>Run:</b> koreny = <see cref="SensorMessageSource{TState}"/> nad senzory z
@@ -122,7 +122,7 @@ namespace ARBot.Robot
         /// </summary>
         public int SessionId { get; private set; }
 
-        /// <summary>Verejny fan-out proud (raw &cup; derived). Odberatele: <c>Stream.Connect(sink)</c>.</summary>
+        /// <summary>Verejny fan-out proud (raw ∪ derived). Odberatele: <c>Stream.Connect(sink)</c>.</summary>
         public MessageSource Stream => stream;
 
         // LOGOVANI: co ma prezit Release, jde pres Trace.WriteLine - TraceInfoBridge je

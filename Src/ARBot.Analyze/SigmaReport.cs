@@ -27,6 +27,10 @@ namespace ARBot.Analyze
     /// </summary>
     public static class SigmaReport
     {
+        /// <param name="rec">Otevreny zaznam.</param>
+        /// <param name="trueDx">Znamy posun, ktery ma korelator najit, na vychod [m] (srovnava se
+        /// s <see cref="MapCorrelationMsg.Dx"/>); NaN = poctivost sigmy neoverovat.</param>
+        /// <param name="trueDy">Totez na sever [m] (<see cref="MapCorrelationMsg.Dy"/>); NaN = neoverovat.</param>
         /// <param name="skipSeconds">Zahodit prvnich N sekund korelaci. <b>Rozjezd je transient</b>
         /// (namereno 25. 8. 2026: chyba odeznivala z 0,50 na 0,05 m po ~25 s), takze bez odriznuti
         /// se "rozptyl" meri na prechodovem jevu, ne na sumu.</param>

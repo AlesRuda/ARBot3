@@ -145,6 +145,15 @@ namespace ARBot.Common.Localization
         /// <para>Stropy sigma se posuzuji PER OSU, takze bezny cyklus na prime ceste posle jen
         /// pricnou korekci a podelnou vynecha.</para>
         /// </summary>
+        /// <param name="t">Cas, ke kteremu vysledek plati (cas snapshotu gridu); jde do
+        /// <see cref="TimeStamp"/>.</param>
+        /// <param name="scan">Vysledek skenu kandidatu - nalezeny posun, kurz a skore maxima; nesmi
+        /// byt null.</param>
+        /// <param name="cov">Kovariance z okoli maxima - sigmy obou os, kurzu a priznak
+        /// <see cref="CorrelationCovariance.HasPeak"/>.</param>
+        /// <param name="evidenceCells">Kolik bunek gridu vstoupilo do korelace; pod
+        /// <see cref="MapCorrelatorConfig.MinEvidenceCells"/> je vysledek
+        /// <see cref="MapCorrelationReason.TooFewEvidence"/>.</param>
         /// <param name="rivalAlongTight">Skore nejlepsiho konkurenta posunuteho PODEL URCENE osy
         /// (<see cref="CorrelationScorer.BestRivalAlongAxis"/>). Blizky konkurent tady znamena, ze
         /// registrace muze sedet na JINE ceste - potlaci se cely cyklus. Bez maxima predej
@@ -153,6 +162,8 @@ namespace ARBot.Common.Localization
         /// tady znamena jen to, ze TA JEDNA osa je nespolehliva - potlaci se pouze ona, zbytek
         /// cyklu jde dal. Kdyz se volna osa neposila (sigma nad stropem), muze byt
         /// <c>double.NegativeInfinity</c>.</param>
+        /// <param name="cfg">Prahy pravidel (dukaz, skore, posun, nejednoznacnost, stropy sigma);
+        /// nesmi byt null.</param>
         public static MapCorrelationResult From(DateTime t, ScanResult scan, CorrelationCovariance cov,
                                                 int evidenceCells, double rivalAlongTight,
                                                 double rivalAlongLoose, MapCorrelatorConfig cfg)

@@ -337,6 +337,12 @@ end while
         /// Construktor
         /// </summary>
         /// <param name="uart">UART used to comunication</param>
+        /// <param name="maxPossibleSpeed">Maximalni technicky dosazitelna rychlost [m/s]; odpovida plnemu
+        /// rozsahu prikazu skriptu (+-1000) a z ni se pocitaji i jednotky ramp.</param>
+        /// <param name="speedLimit">Maximalni dovolena rychlost jizdy [m/s], vpred i vzad (prikaz se
+        /// orizne na +-speedLimit); sama se orizne na <paramref name="maxPossibleSpeed"/>.</param>
+        /// <param name="wheelCircumference">Obvod kola [m].</param>
+        /// <param name="enc2Rotation">Pocet pulzu enkoderu na jednu otacku kola.</param>
         public SDC2160Ex(IUart uart, double maxPossibleSpeed, double speedLimit, double wheelCircumference, double enc2Rotation):base(uart)
         {
             this.maxPossibleSpeed = maxPossibleSpeed;
@@ -383,15 +389,12 @@ end while
         }
 
         /// <summary>
-        /// Sets motor driver acceleration/deceleration
-        /// </summary>
-        /// <param name="acceleration"></param>
-        /// <summary>
         /// Rampy zvlast (skript 2.2): <c>VAR 1/2</c> bezna jizda (rozjezd i brzdeni, dopredna
         /// i rotacni slozka), <c>VAR 9</c> nouzove zastaveni a watchdog — v jednotkach skriptu
         /// (<see cref="MotorAcceleration.ToScriptUnits"/>). Stary skript <c>VAR 9</c> ignoruje
         /// a brzdi vsude beznou rampou; ohlasi se to do Trace (<see cref="ReportEmergencyRampOnce"/>).
         /// </summary>
+        /// <param name="ramps">Rampa bezne jizdy (<c>VAR 1/2</c>) a nouzoveho zastaveni (<c>VAR 9</c>) [m/s²].</param>
         public void SetRamps(MotorRamps ramps)
         {
             SetAcceleration(ramps.Acceleration);
@@ -432,6 +435,10 @@ end while
             }
         }
 
+        /// <summary>
+        /// Sets motor driver acceleration/deceleration
+        /// </summary>
+        /// <param name="acceleration">Zrychleni i zpomaleni bezne jizdy [m/s²] (<c>VAR 1/2</c> skriptu).</param>
         public void SetAcceleration(double acceleration)
         {
             // Jednotky SKRIPTU (tisiciny plneho rozsahu za s), ne nativniho !AC - do 5. 10. 2026 tu

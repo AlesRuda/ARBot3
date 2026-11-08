@@ -109,7 +109,17 @@ namespace ARBot.Common.Calibration
         /// spadla. Presne to chybelo u ranniho vyjezdu 10. 9. 2026: podminenost 80 pod prahem,
         /// prolozeni pres to neurcene, a ze to bylo nekladne vlastni cislo, se jen odvozovalo.</para>
         /// </summary>
+        /// <param name="mag">Surova mereni pole [G].</param>
+        /// <param name="bRefG">Referencni velikost pole [G] z registru 21.</param>
+        /// <param name="result">Vysledek; <c>null</c>, kdyz se neprolozilo (kterakoli brana, proc rika <paramref name="duvod"/>).</param>
+        /// <param name="condition">Podminenost navrhove matice — <b>vzdy vyplnena</b>.</param>
         /// <param name="duvod">Prazdny retezec pri uspechu, jinak ktera brana a s jakymi cisly.</param>
+        /// <param name="acc">
+        /// Mereni akcelerometru ve stejnem poradi jako <paramref name="mag"/>, kvuli
+        /// <see cref="MagCalResult.SdInclinationDeg"/>. Bez nich zustane sklon
+        /// <see cref="double.NaN"/> — viz jeho dokumentace.
+        /// </param>
+        /// <param name="maxCondition">Nad touhle podminenosti se povazuje soustava za neurcenou.</param>
         public static bool TryFit(IReadOnlyList<Vector3> mag, double bRefG,
                                   out MagCalResult result, out double condition, out string duvod,
                                   IReadOnlyList<Vector3> acc = null,

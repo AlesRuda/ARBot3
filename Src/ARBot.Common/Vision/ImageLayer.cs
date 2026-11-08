@@ -15,7 +15,7 @@ namespace ARBot.Common.Vision
     }
 
     /// <summary>
-    /// Pojmenovana obrazova vrstva - spolecny model pro <see cref="ARBot.Common.Logs.Blob"/> i
+    /// Pojmenovana obrazova vrstva - spolecny model pro <see cref="ARBot.Common.Logs.ImageMsg"/> i
     /// <see cref="ARBot.Common.Devices.CameraFrame"/>. Podle <see cref="Kind"/> je vyplneno prave
     /// jedno z pol <see cref="Color"/> / <see cref="Gray"/> / <see cref="Depth"/>.
     /// </summary>

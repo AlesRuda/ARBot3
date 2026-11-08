@@ -205,9 +205,9 @@ namespace ARBot.Common.Configuration
         /// Pootoceni stereoskopicke kamery oproti primemu smeru v radianech
         /// </summary>
         public static double CameraYaw = Conversions.Deg2Rad(29.0);
-        /// <summary>
-        /// Skloneni stereoskopicke kamery oproti horizontu v radianech, - je smerem dolu
-        /// </summary>
+        // <summary>
+        // Skloneni stereoskopicke kamery oproti horizontu v radianech, - je smerem dolu
+        // </summary>
 //        public static double CameraPitch = Conversions.Deg2Rad(-23.5);
 
 

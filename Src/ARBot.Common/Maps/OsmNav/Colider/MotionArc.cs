@@ -72,8 +72,15 @@ public readonly struct MotionArc
             startDistance, startTime, endTime, startSigma, endSigma, default, 0, 0);
     }
 
+    /// <param name="start">Počáteční bod úseku [m].</param>
+    /// <param name="startHeading">Heading na začátku úseku [rad], matematická orientace (0 = +X, +CCW).</param>
     /// <param name="radiusSigned">Poloměr se znaménkem = v/ω; kladné → střed vlevo (zatáčka CCW).</param>
     /// <param name="sweepAngle">Změna headingu podél úseku [rad] = ω·Δt.</param>
+    /// <param name="startDistance">Kumulativní vzdálenost podél dráhy na začátku úseku [m].</param>
+    /// <param name="startTime">Čas na začátku úseku [s].</param>
+    /// <param name="endTime">Čas na konci úseku [s]; čas v úseku se lineárně interpoluje mezi oběma.</param>
+    /// <param name="startSigma">Poziční nejistota (1σ) na začátku úseku [m].</param>
+    /// <param name="endSigma">Poziční nejistota (1σ) na konci úseku [m]; mezi oběma se lineárně interpoluje.</param>
     public static MotionArc Curved(Point2D start, double startHeading, double radiusSigned, double sweepAngle,
         double startDistance, double startTime, double endTime, double startSigma, double endSigma)
     {

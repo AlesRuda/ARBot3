@@ -244,7 +244,7 @@ namespace ARBot.ViewModels
 
         /// <summary>
         /// Virtuální, aby ho odvozený dokument (<see cref="VirtualCameraDocument"/>) mohl rozšířit —
-        /// v <see cref="OpenSensorDocument"/> se volá přes <see cref="IDisposable"/>, takže bez
+        /// v <c>MainWindowViewModel.OpenSensorDocument</c> se volá přes <see cref="IDisposable"/>, takže bez
         /// virtuality by úklid potomka utekl.
         /// </summary>
         public virtual void Dispose()

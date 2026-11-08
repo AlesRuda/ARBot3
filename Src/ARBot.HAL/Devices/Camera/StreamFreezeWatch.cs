@@ -40,6 +40,8 @@ namespace ARBot.HAL.Devices.Camera
         private double posledniBarva, posledniHloubka;
         private DateTime barvaZmenaAt, hloubkaZmenaAt;
 
+        /// <param name="limitSec">Práh, po kterém se stojící razítko považuje za zásek [s]; viz
+        /// <see cref="LimitSec"/>.</param>
         /// <param name="clock">Zdroj času; <c>null</c> = <see cref="TimeBase.Now"/> (testy si ho
         /// podvrhnou, aby nemusely čekat pět sekund).</param>
         public StreamFreezeWatch(double limitSec = DefaultLimitSec, Func<DateTime> clock = null)

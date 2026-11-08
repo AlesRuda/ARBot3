@@ -4,7 +4,8 @@ using System.Linq;
 namespace ARBot.Common.Maps.OsmNav.Colider;
 
 /// <summary>
-/// Rozměry obalu robota (kapsle): délka a poloměry vzadu/vpředu (mapuje na <see cref="Collider"/>).
+/// Rozměry obalu robota (kapsle): délka a poloměry vzadu/vpředu (mapovalo se na <c>Collider</c>,
+/// ten je smazaný; dnes obal bere <see cref="ObstacleCollisionDetector"/>).
 /// </summary>
 public readonly record struct RobotFootprint(double Length, double RearRadius, double FrontRadius)
 {

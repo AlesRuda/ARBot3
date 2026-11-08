@@ -28,6 +28,9 @@ namespace ARBot.Analyze
     /// </summary>
     public static class CameraFramesReport
     {
+        /// <param name="rec">Otevreny zaznam; ctou se z nej snimky <see cref="CameraFrame"/>.</param>
+        /// <param name="limit">Kolik snimku <see cref="CameraFrame"/> nejvic precist (vsech kamer dohromady,
+        /// po preskoceni <paramref name="skip"/>); 0 = vsechny.</param>
         /// <param name="skip">Kolik snimku na zacatku preskocit — s <paramref name="limit"/> se tim
         /// da podivat i na KONEC dlouheho zaznamu ("zamrzlo to hned, nebo az za pul hodiny?").</param>
         /// <param name="png">Prefix cesty pro ulozeni prvniho snimku kazde kamery jako PNG;

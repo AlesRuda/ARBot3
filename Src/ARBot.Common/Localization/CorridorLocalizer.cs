@@ -104,6 +104,14 @@ namespace ARBot.Common.Localization
         /// <summary>Mapove nezavisly zdroj koridoru — parovani kamer, kompenzace, prolozeni.</summary>
         private readonly CorridorSource source;
 
+        /// <param name="engine">Fuze - zdroj pozy v case snimku a cil merenii (pricna poloha, kurz);
+        /// nesmi byt null.</param>
+        /// <param name="network">Silnicni sit, ke ktere se koridor prirazuje (vyber hrany, mapova
+        /// osa); nesmi byt null.</param>
+        /// <param name="origin">Pocatek lokalni ENU roviny, ve ktere je poza i sit v metrech;
+        /// nesmi byt null.</param>
+        /// <param name="config">Nastaveni lokalizatoru; null = vychozi
+        /// <see cref="CorridorLocalizerConfig"/>.</param>
         /// <param name="queueCapacity">Vstupni fronta snimku; <c>DropOldest</c> - kdyz stupen
         /// nestiha, je lepsi pracovat s nejnovejsim snimkem nez se zpozdovat.</param>
         public CorridorLocalizer(AsyncFusionEngine engine, RoadNetwork network, GeoReference origin,
