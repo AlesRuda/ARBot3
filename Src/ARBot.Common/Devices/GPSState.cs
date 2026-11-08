@@ -130,7 +130,7 @@ namespace ARBot.Common.Devices
         /// stejne spadla (uvizla v armovani, protoze rozptyl fixu vysel astronomicky).
         /// Rozhodnuti autora: zmenit jednotku tak, aby nejprirozenejsi zapis byl <b>spravny</b>.</para>
         ///
-        /// <para><b>Prevod je na okrajich:</b> drivery (NMEA, u-blox) parsuji stupne a prevadeji je
+        /// <para><b>Prevod je na okrajich:</b> driver (<c>uBloxGps</c>) parsuje stupne a prevadi je
         /// sem, UI a telemetrie prevadeji zpatky na stupne pro zobrazeni.</para>
         /// </summary>
         public double Latitude { get; set; }

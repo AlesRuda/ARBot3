@@ -360,7 +360,7 @@ namespace ARBot.HAL.Devices.Uart
             try
             {
                 // Zbytek ve vnitrnim bufferu ma prednost (viz komentar u rx). Bezne je prazdny
-                // - motor ani VN100 ASCII Read(int) nepouzivaji - a pak se chova jako drive.
+                // - motor (SDC2160Ex) Read(int) nepouziva - a pak se chova jako drive.
                 string pending = DrainRxAsText();
                 if (pending != null)
                 {

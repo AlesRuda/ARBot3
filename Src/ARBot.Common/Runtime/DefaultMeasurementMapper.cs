@@ -351,7 +351,8 @@ namespace ARBot.Common.Runtime
         /// </list>
         ///
         /// <para><b>Jizda vzad je vylouceny stav.</b> Kurz nad zemi je pri jizde vzad o 180 stupnu
-        /// jinde nez kurz vozidla, a rychlost z NMEA je BEZ ZNAMENKA, takze to z fixu nejde poznat.
+        /// jinde nez kurz vozidla, a rychlost nad zemi (u-blox <c>GroundSpeed</c>) je BEZ ZNAMENKA,
+        /// takze to z fixu nejde poznat.
         /// Proto se pozaduje kladna rychlost nad prahem: radeji zadne merenie nez merenie 180 stupnu
         /// vedle. (Kdyby robot jezdil vzad delsi dobu, musel by znamenko dodat stav fuze.)</para>
         /// </summary>

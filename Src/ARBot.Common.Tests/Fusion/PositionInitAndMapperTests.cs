@@ -447,7 +447,7 @@ namespace ARBot.Common.Tests.Fusion
         // Fuze mela do teto zmeny JEDINOU absolutni referenci kurzu (IMU/heading z magnetometru),
         // takze bias kompasu nemela proti cemu zmerit: namereno, ze pri imubias=3 zustane chyba
         // kurzu na 3,0 stupne a odhad sedi na IMU na 100 % — kompas kurz DEFINUJE, ne vazi.
-        // GPS kurz pritom zna (NmeaGps z VTG, uBloxGps jako atan2 z vektoru rychlosti) a namereno,
+        // GPS kurz pritom zna (uBloxGps jako atan2 z vektoru rychlosti) a namereno,
         // ze je NEVYCHYLENY (+0,20 deg proti pravde pri sumu 5,02 deg). Viz
         // doc/map-correlation-localization.md a doc/ekf-fusion.md.
 
@@ -525,7 +525,7 @@ namespace ARBot.Common.Tests.Fusion
             Assert.That(slow.Any(x => x.Source == "GPS/heading"), Is.False);
 
             // A ZAPORNA rychlost taky ne: kurz nad zemi je pri jizde vzad o 180 stupnu jinde
-            // a NMEA rychlost je bez znamenka, takze to nejde poznat. Radeji nic nez 180 stupnu vedle.
+            // a rychlost nad zemi je bez znamenka, takze to nejde poznat. Radeji nic nez 180 stupnu vedle.
             var reverse = mapper.ToMeasurements(Gps(LatDeg, LonDeg, T0, speed: -1.2, course: 0.7)).ToList();
             Assert.That(reverse.Any(x => x.Source == "GPS/heading"), Is.False);
         }

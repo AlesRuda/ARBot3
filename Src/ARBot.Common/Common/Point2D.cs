@@ -1,5 +1,4 @@
 ﻿using ARBot.Common.Common;
-using ClipperLib;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -204,59 +203,6 @@ namespace ARBot.Common
             }
             return wn;
         }
-        /// <summary>
-        /// Dela union dvou polygomu.
-        /// Zjednodusena verze. Pripustne jsou pouze polynomy se 4 vrcholy.
-        /// Prvni musi byt ten levy a druhy ten pravy. Vrcholy musi jit v poradi levy dolni, pravy dolni, pravy horni a levy horni
-        /// </summary>
-        /// <param name="left">Levy polygon (4 vrcholy)</param>
-        /// <param name="right">Pravy polygon (4 vrcholy)</param>
-        /// <returns></returns>
-        public static List<Point2D> PolyUnion(List<Point2D> left, List<Point2D> right)
-        {
-            if (left == null)
-                throw new ArgumentNullException("left");
-            if (right == null)
-                throw new ArgumentNullException("right");
-
-            if (left.Count == 4 && right.Count == 4)
-            {
-                List<Point2D> l = new List<Point2D>();
-                l.Add(left[0]);
-                l.Add(left[1]);
-                l.Add(right[0]);
-                l.Add(right[1]);
-                l.Add(right[2]);
-                l.Add(right[3]);
-                l.Add(left[2]);
-                l.Add(left[3]);
-                return l;
-            }
-            else
-            {
-                Debug.WriteLine(string.Format("left.Count=={0} ale je pozadovano 4", left.Count));
-                Debug.WriteLine(string.Format("right.Count=={0} ale je pozadovano 4", right.Count));
-                return (left.Count > right.Count) ? left : right;
-            }
-        }
-
-        /// <summary>
-        /// Sjednocení více polygonů přes ClipperLib. <paramref name="resolution"/> = velikost
-        /// kroku [m] pro převod na celočíselné souřadnice Clipperu (menší = přesnější, pomalejší).
-        /// </summary>
-        public static List<Point2D> PolyUnion(IEnumerable<List<Point2D>> polys, double resolution)
-        {
-            Clipper c = new Clipper();
-            var subs = new List<List<IntPoint>>();
-            c.AddPaths(polys.Select(pol => pol.Select(p => new IntPoint(p.X / resolution, p.Y / resolution)).ToList()).ToList(), PolyType.ptSubject, true);
-            c.AddPaths(polys.Select(pol => pol.Select(p => new IntPoint(p.X / resolution, p.Y / resolution)).ToList()).ToList(), PolyType.ptClip, true);
-            var solution = new List<List<IntPoint>>();
-            bool succeeded = c.Execute(ClipType.ctUnion, solution, PolyFillType.pftNonZero, PolyFillType.pftNonZero);
-            if(succeeded)
-                return solution[0].Select(p => new Point2D(p.X * resolution, p.Y * resolution)).ToList();
-            return new List<Point2D>();
-        }
-
         /// <summary>
         /// Porovnani podle hodnoty - dva body jsou shodne, pokud maji stejne X i Y.
         /// </summary>

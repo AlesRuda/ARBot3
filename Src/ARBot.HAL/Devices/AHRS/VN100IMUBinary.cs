@@ -15,7 +15,8 @@ using VectorNav.Devices;
 namespace ARBot.HAL.Devices.AHRS
 {
     /// <summary>
-    /// VN-100 přes BINÁRNÍ výstup. Oproti ASCII <see cref="VN100IMU"/> umí navíc přečíst
+    /// VN-100 přes BINÁRNÍ výstup. Oproti ASCII výstupu (driver <c>VN100IMU</c>, smazán
+    /// 8. 11. 2026 jako nepoužívaný) umí navíc přečíst
     /// odhad nejistoty orientace (YprU = attitude uncertainty, 1σ), který se uloží do
     /// <see cref="IMUState.OrientationUncertainty"/> a slouží jako zdroj kovariance měření R
     /// pro fúzní filtr.
@@ -91,7 +92,7 @@ namespace ARBot.HAL.Devices.AHRS
         /// <inheritdoc/>
         /// <remarks>
         /// <para>Tady to dosud <b>vubec nebylo</b> — metoda existovala jen v ASCII verzi
-        /// driveru, zatimco na robotu bezi tahle. Sestaveni prikazu je proto ve spolecnem
+        /// driveru (<c>VN100IMU</c>, smazan 8. 11. 2026), zatimco na robotu bezi tahle. Sestaveni prikazu je proto ve spolecnem
         /// <see cref="VnCommands"/>; duvody a opravene chyby viz tam.</para>
         ///
         /// <para><b>Konstruktor to nevola zamerne.</b> Model pole potrebuje POLOHU, a tu driver
@@ -103,7 +104,7 @@ namespace ARBot.HAL.Devices.AHRS
             WriteCommand(VnCommands.ReferenceVectorConfig(lla, TimeBase.Now));
         }
 
-        /// <summary>Poste prikaz oramovany do <c>$telo*XX</c> (spolecne s ASCII driverem).</summary>
+        /// <summary>Poste prikaz oramovany do <c>$telo*XX</c> (<see cref="VnCommands.Frame"/>).</summary>
         private void WriteCommand(string body) => uart.WriteLine(VnCommands.Frame(body));
 
         // --- Cteni a zapis registru (kalibrace magnetometru) --------------------------------

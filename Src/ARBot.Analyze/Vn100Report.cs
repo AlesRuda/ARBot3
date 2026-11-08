@@ -268,7 +268,7 @@ namespace ARBot.Analyze
                 }
             if (yawU.Count == 0)
             {
-                Console.WriteLine("  Zaznam YprU nenese (ASCII driver ho neposila).");
+                Console.WriteLine("  Zaznam YprU nenese (napr. zaznam z drivejsiho ASCII driveru, ten ho neposilal).");
                 Console.WriteLine();
                 return;
             }

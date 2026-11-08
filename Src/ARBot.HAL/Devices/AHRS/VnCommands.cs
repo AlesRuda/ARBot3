@@ -8,8 +8,9 @@ using ARBot.Common.Coordinates;
 namespace ARBot.HAL.Devices.AHRS
 {
     /// <summary>
-    /// <b>Sestavování příkazů pro VectorNav VN-100</b> — jedno místo pro obě verze driveru
-    /// (ASCII <see cref="VN100IMU"/> i binární <see cref="VN100IMUBinary"/>).
+    /// <b>Sestavování příkazů pro VectorNav VN-100</b> — jedno místo pro driver
+    /// <see cref="VN100IMUBinary"/> a pro testy bez hardwaru (do 8. 11. 2026 ho sdílel
+    /// i nepoužívaný ASCII driver <c>VN100IMU</c>, ten byl smazán).
     ///
     /// <para><b>Nač to je.</b> Oba drivery si dosud rámovaly příkazy samy a měly vlastní kopii
     /// kontrolního součtu. Když pak vznikne příkaz jen v jednom z nich, druhý ho nemá — přesně

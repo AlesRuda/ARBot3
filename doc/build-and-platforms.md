@@ -146,8 +146,8 @@ bez nich se nesestaví:
 - **`VectorNav.dll`** (VN100 IMU) — `vndotnetlib-0.4/VectorNav.dll`, referováno
   z `ARBot.HAL.csproj` (HintPath `..\..\vndotnetlib-0.4\VectorNav.dll`). SDK i
   `vectornav-sdk-1-2-0/` jsou v rootu repa.
-- **`FTD2XX_NET.dll`** (FTDI USB-UART) — `ARBot.HALWindows/FTD2XX_NET.dll`, referováno
-  z `ARBot.Runtime.csproj` (jen `x64`; do 4. 9. 2026 z `ARBot.csproj`, používá ho `ARBotHW`).
+- **`FTD2XX_NET.dll`** (FTDI, NeoPixel přes FT4232H na Windows) byl 8. 11. 2026 odstraněn
+  spolu s nepoužitými FTDI drivery — build ho už nepotřebuje.
 - **`NativeLib` / `libNativeLib.so`** — vlastní nativní knihovna (`NativeFuncs`),
   viz výše.
 > **ONNX Runtime je z NuGetu a nativní assety si nese sám.** `Microsoft.ML.OnnxRuntime`

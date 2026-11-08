@@ -167,7 +167,7 @@ public class VirtualGpsImuTest
     /// <summary>
     /// <b>Kurz z GPS je DRUHA absolutni reference kurzu</b>, nezavisla na magnetometru — a bez ni
     /// nema fuze proti cemu zmerit bias kompasu. Simulace ho do 25. 8. 2026 nehlasila vubec, i kdyz
-    /// skutecny prijimac ano (<c>NmeaGps</c> z VTG, <c>uBloxGps</c> jako atan2 z vektoru rychlosti).
+    /// skutecny prijimac ano (<c>uBloxGps</c> jako atan2 z vektoru rychlosti).
     /// </summary>
     [Test]
     public void Gps_HlasiKurzNadZemi_KdyzRobotJede()

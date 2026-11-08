@@ -193,7 +193,7 @@ Poznámky ke konkrétním sloupcům:
 - **`fi`** (cost-to-goal) má **3 desetinná místa**: mezi takty se mění o zlomky sekundy a na jednom
   desetinném místě vypadalo zamrzle.
 - **`HDOP` je ve starších záznamech ze simulace nula** — `VirtualGps` ho do 17. 8. 2026 nevyplňoval
-  (viz [virtual-hw.md](virtual-hw.md)). Na reálném HW je namapovaný (uBlox `PVT.pDOP`, NMEA `GGA[7]`).
+  (viz [virtual-hw.md](virtual-hw.md)). Na reálném HW je namapovaný (uBlox `PVT.pDOP`).
 - **`Graphable`** dnes nikdo nečte (všechny sloupce ho mají implicitně `true`) — je to příprava
   na fázi 2.
 - **`Name`** (rozlišení instance, např. levá/pravá kamera) zatím **žádný sloupec nepoužívá**; kód

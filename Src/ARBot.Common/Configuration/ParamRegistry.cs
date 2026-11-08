@@ -218,8 +218,8 @@ namespace ARBot.Common.Configuration
               + "Je to fyzikalni minimum pro reseni, ne kriterium kvality - to dela gpsmaxdop= "
               + "a hlavne skalovani sigmy. Prijimac, ktery pocet druzic nehlasi, branou projde.");
         public static readonly DoubleParam GpsMaxDop = Num("gpsmaxdop", Fmt(new FusionConfig().GpsMaxDop), K_FUZE,
-              "Nejvyssi pripustny DOP fixu; 0 = nekontrolovat. NMEA plni HDOP (vodorovny), u-blox "
-              + "PDOP (prostorovy, vzdy vetsi), takze proti u-bloxu je prah prisnejsi.");
+              "Nejvyssi pripustny DOP fixu; 0 = nekontrolovat. U-blox plni PDOP (prostorovy, "
+              + "vzdy vetsi nez HDOP), takze prah je prisnejsi, nez by byl proti HDOP.");
         public static readonly DoubleParam GpsPosStd = Num("gpsposstd", Fmt(new FusionConfig().GpsPosStd), K_FUZE,
               "Sigma polohy z GPS na JEDEN fix [m] (dal se nasobi DOP, viz gpsdopsigma). "
               + "⚠️ Neni to presnost fixu, ale kolik informace se z nej smi vzit: chyba GPS je "

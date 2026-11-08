@@ -63,8 +63,8 @@
   </ItemGroup>
 
   <!-- Ridici runtime (ARBotRuntime, ARBotHW, CrashLog, RuntimeBootstrap) je v ARBot.Runtime,
-       ktery si sam vybira platformni HAL (OrangePI -> HALArmbian, jinak HALWindows) a nese
-       i referenci FTD2XX_NET. UI vidi Common/HAL tranzitivne. Viz doc/architecture.md. -->
+       ktery si sam vybira platformni HAL (OrangePI -> HALArmbian, jinak HALWindows). UI vidi
+       Common/HAL tranzitivne. Viz doc/architecture.md. -->
   <ItemGroup>
     <ProjectReference Include="..\ARBot.Runtime\ARBot.Runtime.csproj" />
   </ItemGroup>

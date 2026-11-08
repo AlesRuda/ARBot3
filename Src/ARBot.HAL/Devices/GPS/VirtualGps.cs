@@ -4,7 +4,6 @@ using ARBot.Common.Common;
 using ARBot.Common.Coordinates;
 using ARBot.Common.Devices;
 using ARBot.Common.Simulation;
-using ARBot.HAL.NMEA;
 
 namespace ARBot.HAL.Devices.GPSs
 {
@@ -91,8 +90,8 @@ namespace ARBot.HAL.Devices.GPSs
         /// tady vubec je (doplneno 25. 8. 2026). Bez ni ma fuze jedinou absolutni referenci
         /// (<c>IMU/heading</c>), takze bias kompasu nema proti cemu zmerit: namereno, ze pri
         /// <c>imubias=3</c> zustane chyba kurzu na 3,0 stupne bez ohledu na to, co dela korelace
-        /// s mapou. Skutecny prijimac to hlasi (<c>NmeaGps</c> z VTG, <c>uBloxGps</c> jako
-        /// <c>atan2</c> z vektoru rychlosti), simulace to dosud NEhlasila.</para>
+        /// s mapou. Skutecny prijimac to hlasi (<c>uBloxGps</c> jako <c>atan2</c> z vektoru
+        /// rychlosti), simulace to dosud NEhlasila.</para>
         ///
         /// <para><b>Model sumu je fyzikalni, ne dohodnuty:</b> kurz se pocita z vektoru rychlosti,
         /// takze se zasumi PRICNA slozka rychlosti a uhel z ni vyjde sam. Nejistota tedy klesa

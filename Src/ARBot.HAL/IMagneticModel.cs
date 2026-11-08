@@ -7,12 +7,13 @@ namespace ARBot.HAL
     ///
     /// <para><b>Proč vlastní rozhraní a ne <see cref="IIMU"/>.</b> <c>IIMU</c> implementuje
     /// i T265, která magnetometr vůbec nemá — model pole je pro ni nesmysl. Zároveň runtime
-    /// nemá vědět, jestli je zrovna připojená ASCII nebo binární verze VN100 driveru; obě
-    /// tohle rozhraní implementují, takže stačí <c>(hw.IMU as IMagneticModel)?.SetModelParams(lla)</c>.</para>
+    /// nemá vědět, který konkrétní IMU driver je připojený (dnes to implementuje
+    /// <see cref="Devices.AHRS.VN100IMUBinary"/>), takže stačí
+    /// <c>(hw.IMU as IMagneticModel)?.SetModelParams(lla)</c>.</para>
     ///
-    /// <para><b>Zatím to nikdo nevolá</b> — je to připravené na chvíli, kdy se bude řešit
-    /// deklinace (viz doc/imu-and-frames.md). Volat to má smysl teprve tehdy, až je známá
-    /// poloha robota, tedy po prvním kvalitním fixu GPS, ne při startu.</para>
+    /// <para>Volá to <c>MagModelInit</c> (runtime, <c>magmodel=</c>) jednorázově po prvním
+    /// kvalitním fixu GPS, protože teprve tehdy je známá poloha robota; viz
+    /// doc/imu-and-frames.md.</para>
     /// </summary>
     public interface IMagneticModel
     {

@@ -61,9 +61,9 @@ Stav a data vede [registr úkolů](ukoly.md); tady je jen seznam, co se téhle o
 
 ## VN100 (VectorNav)
 
-Dva drivery v `ARBot.HAL/Devices/AHRS/`:
+Driver je jeden, v `ARBot.HAL/Devices/AHRS/` (ASCII driver `VN100IMU` se nepoužíval a byl
+8. 11. 2026 smazán):
 
-- **`VN100IMU`** — ASCII výstup.
 - **`VN100IMUBinary`** — binární výstup; navíc čte **attitude uncertainty (YprU)** →
   `IMUState.OrientationUncertainty`. Bere VN **Ypr** (yaw = azimut z magnetometru),
   převádí na ENU math (`Azimut2Orientation`) a surové gyro/accel/mag **FRD→FLU**
@@ -339,9 +339,9 @@ dané místo a datum dá WMM kalkulátor).
 
 #### Připraveno: `IMagneticModel.SetModelParams(LLA)`
 
-Zapnout model v senzoru umí obě verze driveru — `VN100IMU` i `VN100IMUBinary` implementují
-`IMagneticModel` a sestavení příkazu (registr 83) je ve **společném `VnCommands`**, aby se ty
-dva drivery nerozešly. Kryje to **9 testů** (`VnCommandsTest`), které porovnávají výsledný
+Zapnout model v senzoru umí driver `VN100IMUBinary` (implementuje `IMagneticModel`); sestavení
+příkazu (registr 83) zůstává ve **společném `VnCommands`** (do 8. 11. 2026 ho sdílel i ASCII
+driver `VN100IMU`). Kryje to **9 testů** (`VnCommandsTest`), které porovnávají výsledný
 řetězec znak po znaku — bez UARTu a bez hardwaru.
 
 ⚠️ **Původní `SetModelParams` v ASCII driveru NIKDY NEMOHL FUNGOVAT** a nikdo si toho nevšiml,

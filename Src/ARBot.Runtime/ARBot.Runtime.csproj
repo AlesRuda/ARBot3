@@ -47,13 +47,6 @@
     <None Include="..\..\OSM\*.osm" LinkBase="OSM" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- FTDI USB-UART (NeoPixel pres FT4232H) - pouziva ARBotHW (dnes zakomentovane), jen x64. -->
-  <ItemGroup>
-    <Reference Include="FTD2XX_NET" Condition="'$(Platform)' == 'x64'">
-      <HintPath>..\ARBot.HALWindows\FTD2XX_NET.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
   <!-- Platform-dedikovany HAL: OrangePI -> HALArmbian (RealSense 2.53),
        jinak (x64/x86) -> HALWindows (RealSense 2.47). -->
   <ItemGroup Condition="'$(Platform)' == 'OrangePI'">

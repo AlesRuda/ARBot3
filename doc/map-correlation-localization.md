@@ -240,8 +240,8 @@ Správná odpověď tedy není podélnou složku vynechat, ale odhadnout ji a ne
 moc jí věřit. Vedlejší přínos: bez rámu cesty nepotřebuje korelátor žádnou referenční osu, takže
 z návrhu vypadl celý pojem „rám cesty" a s ním i závislost na vybrané hraně.
 
-**Do fúze jdou dvě skalární osová měření, ne `PositionMeasurement`.** `PositionMeasurement` i
-`PoseMeasurement` mají `R` jen diagonální (v osách světa), takže anizotropní kovarianci otočenou do
+**Do fúze jdou dvě skalární osová měření, ne `PositionMeasurement`.** `PositionMeasurement`
+má `R` jen diagonální (v osách světa), takže anizotropní kovarianci otočenou do
 rámce cesty tam nedostaneš. Skalární měření podél vlastních os korelační plochy to řeší exaktně a
 bez maticové `R`.
 

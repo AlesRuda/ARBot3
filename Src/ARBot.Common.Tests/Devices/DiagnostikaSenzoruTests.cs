@@ -79,8 +79,8 @@ namespace ARBot.Common.Tests.Devices
         [Test]
         public void OvladaceKamerHlasiStavDoTrace()
         {
-            // Presna jmena, ne StartsWith: T265TrackingCameraNative.cs je zakomentovana varianta
-            // (ARBotHW ji nevytvari) a nema diagnostiku vubec - hlidat u ni hlasky nema smysl.
+            // Presna jmena, ne StartsWith: hlidaji se drivery kamer, ktere ARBotHW zaklada nebo umi
+            // zalozit (do 8. 11. 2026 tu byla i nepouzivana varianta T265TrackingCameraNative.cs).
             var hlidane = new[] { "D435Camera.cs", "T265TrackingCamera.cs" };
             var zdrojaky = Zdrojaky().Where(f => hlidane.Contains(Path.GetFileName(f))).ToList();
             if (zdrojaky.Count == 0)

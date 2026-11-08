@@ -140,7 +140,7 @@ namespace ARBot.Common.Calibration
         /// <para>⚠️ <b>Invariantni kultura je tu nutna, ne kosmeticka:</b> v ceskem prostredi by
         /// se desetinna CARKA dostala doprostred prikazu oddeleneho carkami a senzor by dostal
         /// dvakrat tolik parametru. Tataz past uz jednou kousla u registru 83
-        /// (<c>{0:N3}</c> vkladalo oddelovac tisicu, viz VN100IMU.SetModelParams).</para>
+        /// (<c>{0:N3}</c> vkladalo oddelovac tisicu, viz <c>VnCommands.ReferenceVectorConfig</c>).</para>
         /// </summary>
         public string ToVnwrg23()
         {

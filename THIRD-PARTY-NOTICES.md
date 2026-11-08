@@ -23,7 +23,6 @@ souboru), takže je nutné je potvrdit u dodavatele dřív, než se z repozitá�
 | **Intel RealSense .NET wrapper** (zdroje) | `Src/ThirdParty/Intel.RealSense/` | Intel `librealsense2` | Apache License 2.0 |
 | **Rockchip RKNPU runtime** — `librknnrt.so` | `Src/ThirdParty/RKNN/` | 2.3.2 (`429f97ae6b@2025-04-09`), [airockchip/rknn-toolkit2](https://github.com/airockchip/rknn-toolkit2) | proprietární, Rockchip — **(ověřit podmínky redistribuce)** |
 | **VectorNav .NET Library** — `VectorNav.dll` + `.chm` | `vndotnetlib-0.4/` | VectorNav Technologies, v0.4 | proprietární, VectorNav — **(ověřit)** |
-| **FTDI D2XX .NET wrapper** — `FTD2XX_NET.dll` | `Src/ARBot.HALWindows/` | Future Technology Devices International | proprietární, FTDI — **(ověřit)** |
 
 ⚠️ **Dokumentace VectorNav (TN002, TN004, ICD, manuál, datasheet) v repozitáři NENÍ a nesmí být** —
 je označená *Proprietary & Confidential* a tenhle repozitář je veřejný. Leží jen lokálně
@@ -86,7 +85,7 @@ auditu, nesouvisí s licencí.
 
 ## Co z toho zbývá udělat
 
-1. Potvrdit podmínky redistribuce u tří proprietárních binárek **(ověřit)** výše — nebo je
+1. Potvrdit podmínky redistribuce u dvou proprietárních binárek **(ověřit)** výše — nebo je
    z veřejného repozitáře vyndat a stahovat je až při nasazení.
 2. Doplnit poznámku o změně do upravených souborů `Src/ThirdParty/Intel.RealSense`
    (požadavek Apache 2.0, čl. 4b).

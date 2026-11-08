@@ -11,7 +11,7 @@ Kód: **`ARBot.Common/Fusion/`**. Podrobný rozbor: [`doc/EKF_fuze_dokumentace.d
   **`[X, Y, θ, v, ω]`**, near-constant-velocity predikce, `Q(dt)` škáluje s časem.
   `v` i `ω` jsou **stavy** (fúze z více senzorů → robustnost vůči smyku).
 - **Měřicí modely** (`IMeasurement`, `Measurements.cs`): poloha, orientace (wrap),
-  rychlost, úhlová rychlost, póza. Každé měření nese čas pořízení, `h/H/R` a residuum.
+  rychlost, úhlová rychlost, poloha podél jedné osy (`AxisOffsetMeasurement`). Každé měření nese čas pořízení, `h/H/R` a residuum.
 - **`AsyncFusionEngine`** — asynchronní zpracování dle času **pořízení** (capture):
   buffer uzlů `{měření, x, P}` + `dirtyFrom` (líný přepočet ocasu), out-of-sequence
   (opožděná měření z kamery) přes replay, okno historie ~1 s, `GetStateAt(t)`
@@ -403,14 +403,14 @@ které nejsou totéž:
 - `GPSState.Orientation` = skutečný **kurz vozidla** (dvouantenový přijímač, `uBlox HeadVeh`).
   Platí i při stání, σ konstantní (`GpsHeadingStd`). Má přednost.
 - `GPSState.DynamicOrientation` = **kurz nad zemí** (course over ground) z vektoru rychlosti
-  (`NmeaGps` z VTG, `uBloxGps` jako `atan2`). Jen nad `GpsMinSpeed`.
+  (`uBloxGps` jako `atan2`). Jen nad `GpsMinSpeed`.
 
 **σ se počítá, nezadává:** `σ = max(GpsHeadingStd, atan2(GpsCrossTrackStd, v))`. Kurz nad zemí není
 měřená veličina, je to `atan2` z vektoru rychlosti, takže jeho nejistota **závisí na rychlosti** —
 při 0,5 m/s je to 31°, při 3 m/s 5,7°. Konstantní σ by tu závislost zahodila a při pomalé jízdě by
 filtr věřil něčemu skoro náhodnému. `GpsHeadingStd` je **podlaha** (fyzický strop přijímače).
 
-**Jízda vzad je vyloučený stav:** kurz nad zemí je při ní o 180° jinde a rychlost z NMEA je bez
+**Jízda vzad je vyloučený stav:** kurz nad zemí je při ní o 180° jinde a rychlost nad zemí je bez
 znaménka, takže to z fixu nejde poznat. Vyžaduje se kladná rychlost nad prahem — lepší žádné měření
 než měření 180° vedle.
 

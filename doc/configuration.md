@@ -408,8 +408,8 @@ váhu sám od sebe. Brána má odstranit nesmysl, ne vybírat dobré fixy; **zah
 než jí dát malou váhu**, proto jsou prahy volné. ⚠️ **Neznámá hodnota není špatná hodnota:**
 přijímač, který počet družic nebo DOP nehlásí (nula), branou projde.
 
-Pozor na to, co v „DOP" je: NMEA plní **HDOP** (vodorovný), u-blox **PDOP** (prostorový, vždy ≥
-HDOP), takže proti u-bloxu je týž práh přísnější. Proč to vzniklo a co to řeší:
+Pozor na to, co v „DOP" je: u-blox (`uBloxGps`) plní do `Hdop` **PDOP** (prostorový, vždy ≥
+HDOP), takže práh je přísnější, než by byl proti HDOP. Proč to vzniklo a co to řeší:
 [ekf-fusion.md](ekf-fusion.md#kvalita-gps-fixu-brána-a-sigma-podle-dop-2026-09-06).
 
 ## Vypnutí zařízení ze stránky (`poweroffcmd=`)

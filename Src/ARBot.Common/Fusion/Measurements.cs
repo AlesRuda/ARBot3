@@ -131,53 +131,6 @@ namespace ARBot.Common.Fusion
     }
 
     /// <summary>
-    /// Sdruzene merenie pozy [X, Y, theta] (napr. z kamery), zachovava korelaci mezi slozkami.
-    /// Reziduum orientace je zabaleno do +-pi.
-    /// </summary>
-    public class PoseMeasurement : IMeasurement
-    {
-        private readonly Vector<double> z;
-        private readonly Matrix<double> r;
-        public DateTime TimeStamp { get; }
-        public string Source { get; }
-        public double? GateThreshold { get; set; }
-        public GateMode GateMode { get; set; } = GateMode.Reject;
-        public double? MaxStep { get; set; }
-        public double? MaxPositionStep { get; set; }
-
-        public PoseMeasurement(double x, double y, double theta, double stdX, double stdY, double stdTheta, DateTime t, string source)
-        {
-            z = Vector<double>.Build.DenseOfArray(new[] { x, y, Conversions.NormalizeOrientation(theta) });
-            r = Matrix<double>.Build.DenseOfDiagonalArray(new[] { stdX * stdX, stdY * stdY, stdTheta * stdTheta });
-            TimeStamp = t;
-            Source = source;
-        }
-
-        public Vector<double> Value => z;
-        public Matrix<double> NoiseCovariance => r;
-
-        public Vector<double> Predict(Vector<double> x)
-            => Vector<double>.Build.DenseOfArray(new[] { x[EKFModel.IX], x[EKFModel.IY], x[EKFModel.ITh] });
-
-        public Matrix<double> Jacobian(Vector<double> x)
-        {
-            var H = Matrix<double>.Build.Dense(3, x.Count);
-            H[0, EKFModel.IX] = 1;
-            H[1, EKFModel.IY] = 1;
-            H[2, EKFModel.ITh] = 1;
-            return H;
-        }
-
-        public Vector<double> Residual(Vector<double> z, Vector<double> hx)
-            => Vector<double>.Build.DenseOfArray(new[]
-            {
-                z[0] - hx[0],
-                z[1] - hx[1],
-                Conversions.NormalizeOrientation(z[2] - hx[2])
-            });
-    }
-
-    /// <summary>
     /// Merenie polohy PODEL JEDNE OSY: <c>h(x) = u . p</c>, kde <c>u</c> je jednotkovy vektor osy
     /// a <c>p = (X, Y)</c>. Viz doc/map-correlation-localization.md.
     ///

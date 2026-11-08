@@ -57,7 +57,7 @@ namespace ARBot.Robot
         /// <summary>Jak casto nejvys se hlasi, ze se na dobry fix jeste ceka [s].</summary>
         private const double HlaskaPeriodaSec = 30;
 
-        /// <param name="imu">VN100 (ASCII i binarni driver); <c>null</c> = nic se nedeje.</param>
+        /// <param name="imu">VN100 (<c>VN100IMUBinary</c>); <c>null</c> = nic se nedeje.</param>
         /// <param name="cfg">Prahy brany kvality fixu (tytez, jake pouziva fuze).</param>
         public MagModelInit(IMagneticModel imu, FusionConfig cfg)
         {

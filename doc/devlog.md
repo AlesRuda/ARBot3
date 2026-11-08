@@ -80,6 +80,25 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   - Testy prošly: Common 1 956, HAL 184, Runtime 175.
   - Nálezy mimo rozsah (komentáře nesedící na kód, dokumentace u jiného členu, možná vada
     `FTDISpi.GetToken`) jsou sepsané v plánu, neopravené.
+- **Smazán mrtvý kód, 32 souborů** (autor: „Clipper reálně není potřeba, ty nepoužité také
+  odstraň“; rozhodnutí 4 plánu komentářů):
+  - Smazáno všech 16 typů bez odkazu z výčtu `tools/komentare.cs` a ClipperLib s jediným
+    nevolaným `Point2D.PolyUnion`.
+  - Smazána i kaskáda, kterou mazaný kód jediný držel: vrstva FPGA ZBoardu z ARBot2
+    (`RegisterFile`, `IMMR`, `IGPIO`, `IBus`, `GPIOEdge`, `ISonar`, `II2C`), `ServoBase`
+    a `ServoDriverBase`, složka `HAL/NMEA` a `FTDISpi` + `FTDISpiToken`. S nimi reference
+    a proprietární binárka `FTD2XX_NET.dll`.
+  - Nepoužití předem nezávisle ověřili čtyři agenti (reflexe, konfigurace, nasazovací skripty,
+    jiné platformy). Našli také dvě místa, která by bez úpravy spadla: `using ARBot.HAL.NMEA`
+    by rozbil build a test `DokumentaceOdkazy` by spadl na odkazech v `komentare.md`.
+  - Zmínky, které o smazaných driverech mluvily jako o živých, jsou upravené v kódu
+    (`cref` na `VN100IMU`, popis `gpsmaxdop` v panelu Konfigurace, texty reportů) i v `doc/`.
+    `world-view.md` přitom tvrdil, že souřadnice v `GPSState` jsou ve stupních, a to už od
+    26. 8. neplatí.
+  - Zakomentovaný kód se nemazal (`ARBotHW`: FTDI NeoPixel, `T265TrackingCameraNative`,
+    `SndGenerator`; celý `MD23.cs`).
+  - Ověřeno: build x64 i OrangePi, testy, druhé kolo výčtu 0 typů bez odkazu, 0 vadných
+    komentářů, CS1591 3 364 → 3 025.
 
 ## 2026-11-01
 

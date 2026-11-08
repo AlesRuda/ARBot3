@@ -3,8 +3,9 @@
 **Stav:** autor 8. 11. 2026 přijal návrhy (sekce [Rozhodnutí](#rozhodnutí)). **Fáze 0 je
 hotová týž den:** pravidla jsou v `CLAUDE.md` („Komentáře v kódu“), měřidlo je
 `tools/komentare.cs` a aktuální stav [komentare.md](komentare.md). **Fáze 1 je hotová
-v kódu týž den:** vadných XML komentářů je 0 na x64 i na OrangePi (z 232). Dál je na řadě
-fáze 2, ta potřebuje rozhodnutí 4 (`clipper.cs`, mrtvý kód).
+v kódu týž den:** vadných XML komentářů je 0 na x64 i na OrangePi (z 232). **Rozhodnutí 4
+padlo týž den:** mrtvý kód se maže, `clipper.cs` taky. Smazaný je (32 souborů; část fáze 2),
+zbytek fáze 2 (testy mimo CS1591, pragma v `ParamRegistry`, ratchet) je na řadě.
 Registr: `nast-komentare-kodu`.
 
 ## Proč
@@ -46,7 +47,7 @@ z buildu `dotnet build Src/ARBot.slnx -p:Platform=x64 -p:GenerateDocumentationFi
   - `clipper.cs` (104): cizí knihovna, Angus Johnson, Boost License;
   - `FTDISpi.cs` (85), `Measurements.cs` (59) a `Storm32.cs` (57);
   - `NativeComputeUnit.cs` (51) a `Message.cs` (46).
-- **Bez odkazu z jiného souboru:** 16 typů, mezi nimi `Storm32`, `ControlRegisterGPIO`,
+- **Bez odkazu z jiného souboru** (smazáno 8. 11. 2026, viz fáze 2): 16 typů, mezi nimi `Storm32`, `ControlRegisterGPIO`,
   `VN100IMU` a `NmeaGps`. Jsou to kandidáti na mrtvý kód z ARBot2. Výčet je
   v [komentare.md](komentare.md); počítá i neaktivní větve `#if` a jména v řetězcích, ne
   zakomentovaný kód.
@@ -170,16 +171,14 @@ Kontroloři tvrzení ověřili proti kódu.
   - `SyntheticSceneTraversabilityTests.EastRoad` má dva `<summary>`.
   - V `CameraRecoverySupervisor.cs` je za třídou osamělá kopie summary pole `vzdane`.
 - **Prázdné nebo nepřesné tagy:**
-  - prázdné `<param>`: `Transformation` (`back`), `SpiNeoPixelDriver` (`config`),
-    `FTDISpi.GetToken` (oba parametry);
+  - prázdné `<param>`: `Transformation` (`back`), `SpiNeoPixelDriver` (`config`);
   - věta „Severní pól má 90 stupňů“ u parametru v radiánech (`Transformation`);
   - konstruktor `CorridorLocalizer` bez `<summary>`;
   - `MotionArc`: vztažný bod `startTime`/`endTime` neurčuje.
 - **Překlepy s cyrilicí:** `HeadingReferencesReport.cs` ř. 12 („referenceи“) a
   `SigmaReport.cs` ř. ~76 („Bере“).
-- ⚠️ **Možná vada v kódu, ne v komentáři:** `FTDISpi.GetToken(bool hiSpeedClock, uint
-  clockDivisor)` předává dál vlastnost `HiSpeedClock` místo parametru, takže parametr ignoruje.
-  `FTDISpi` používá jen `FTDISpiNeoPixelDriver`, který je mezi typy bez odkazu (rozhodnutí 4).
+- ~~Možná vada v kódu: `FTDISpi.GetToken` ignoroval parametr `hiSpeedClock`.~~ Odpadá:
+  `FTDISpi` byl mrtvý kód a 8. 11. 2026 se smazal (fáze 2).
 
 ### Fáze 2 — vyjmout šum z měření
 
@@ -187,15 +186,34 @@ Kontroloři tvrzení ověřili proti kódu.
   a hlavičkou třídy (co hlídá, odkaz na registr), ne XML u každé metody.
 - **`ParamRegistry.cs` (115):** `#pragma warning disable CS1591` s větou proč. Popis parametru
   je v deklaraci a ukazuje ho panel *Konfigurace*. Druhá kopie v XML by se rozešla.
-- **`clipper.cs` (104):** cizí knihovna. Přesunout do `ThirdParty/` (rozhodnutí 4), jinak
-  pragma s odkazem na licenci.
-- **Mrtvý kód** (16 kandidátů v [komentare.md](komentare.md), mezi nimi `Storm32`
-  a `ControlRegisterGPIO`) se nekomentuje. Jestli se vyřadí, rozhodne autor zvlášť
-  (rozhodnutí 4).
+- ✅ **`clipper.cs` a mrtvý kód smazány 8. 11. 2026** (rozhodnutí 4). Smazalo se **32 souborů**:
+  - **Common:** `clipper.cs` (ClipperLib), `PathEdge2`, `MoveScale2DTransformation`,
+    `PoseMeasurement` (jen třída, zbytek `Measurements.cs` zůstává) a obě nevolaná přetížení
+    `Point2D.PolyUnion` (to druhé jediné volalo Clipper).
+  - **HAL z ARBot2:** `Storm32`, `SSC32ServoDriver` + `ServoBase`/`ServoDriverBase`, `SRF08`,
+    `ControlRegisterGPIO`, `GPIOBus`, `ISndGenerator`. Spolu s nimi osiřelá vrstva FPGA ZBoardu:
+    `RegisterFile`, `IMMR`, `IGPIO`, `IBus`, `GPIOEdge`, `ISonar` a `II2C`.
+  - **Senzory:** ASCII `VN100IMU` (živý je `VN100IMUBinary`), `NmeaGps` a celá složka
+    `HAL/NMEA` (živý je `uBloxGps`).
+  - **Platformové HAL:** `UartNative`, `T265TrackingCameraNative`, `FTD2xxNeoPixelDriver`,
+    `FTDISpiNeoPixelDriver` a s nimi `FTDISpi` + `FTDISpiToken`, reference `FTD2XX_NET` ve dvou
+    csproj a binárka `FTD2XX_NET.dll` (+ `.XML`).
+
+  **Ověření a co zůstalo:**
+  - Že nic z toho nikdo nepoužívá, ověřili nezávisle čtyři agenti (reflexe, konfigurace,
+    skripty, jiné platformy). Pak překlad x64 i OrangePi, testy a druhé kolo výčtu: 0 typů bez
+    odkazu.
+  - **Zakomentovaný kód se nemazal** (pravidlo `CLAUDE.md`), takže zůstávají odkazy na
+    smazané typy: blok `/* */` s FTDI NeoPixelem a řádek `T265TrackingCameraNative`
+    v `ARBotHW`, vlastnost `SndGenerator` v `ARBotHW` a celý zakomentovaný `MD23.cs`
+    (používal `II2C`).
+  - Člen živého rozhraní `IUart.ReadAsync` dnes nikdo nevolá (volal ho jen `SSC32ServoDriver`).
+    Zůstal, protože ho implementují `Uart` a testovací náhrady.
 - Potom **ratchet v CI** (rozhodnutí 5).
 
-Po téhle fázi zbývá zhruba **1 500** položek: Common ~900, HAL ~235, UI 221, Analyze 75,
-Runtime 28 a platformové HAL 21.
+Po téhle fázi (po vyjmutí testů a `ParamRegistry`) zbývá zhruba **1 300** položek, měřeno
+8. 11. 2026 po smazání mrtvého kódu: knihovny 1 117 − 115 (`ParamRegistry`), UI 221,
+Analyze 75.
 
 ### Fáze 3 — veřejné rozhraní knihoven
 
@@ -208,7 +226,7 @@ Dávky po namespace. Smluvní typy jdou první, protože podle nich píše kód 
 3. **Fúze** (`Measurements.cs` a další), **konfigurace**, **occupancy a lokální plánování**,
    **globální navigace**, **mise**.
 4. **HAL drivery:** protokol, jednotky na drátě, chování při výpadku a z jakého vlákna jde
-   callback. `FTDISpi` jen pokud se ukáže jako živý.
+   callback.
 5. **Runtime** a platformové HAL.
 
 Dávka má ~100–200 členů. Pro každou dávku platí build x64, testy a `tools/komentare.cs --diff`.
@@ -234,7 +252,7 @@ Sem patří i hlavička `BackProject.cs` (co je tabulka, jak se indexuje a odkud
 
 ## Rozhodnutí
 
-Autor 8. 11. 2026 přijal návrhy 1, 2, 3 a 5.
+Autor 8. 11. 2026 přijal návrhy 1, 2, 3 a 5 a týž den rozhodl i bod 4.
 
 1. **Diakritika v komentářích kódu:** drží se styl souboru, nové soubory se píšou bez
    diakritiky. Dnes ji má 10 % komentářů, takže většina je bez ní. Hromadný převod jedním nebo
@@ -242,8 +260,8 @@ Autor 8. 11. 2026 přijal návrhy 1, 2, 3 a 5.
 2. **Rozsah XML dokumentace:** knihovny (Common, HAL, Runtime, platformové HAL) celé, UI
    a Analyze jen hlavičky tříd a veřejné vstupy.
 3. **Testy:** vyjmout z CS1591.
-4. **Otevřené:** `clipper.cs` do `ThirdParty/` a mrtvý kód (vyřadit, nebo nechat bez komentáře).
-   Je potřeba až pro fázi 2.
+4. **Mrtvý kód se maže, `clipper.cs` taky** (autor 8. 11. 2026: „Clipper reálně není potřeba,
+   ty nepoužité také odstraň“). Provedeno týž den, viz fáze 2.
 5. **Ratchet v CI:** ano, až po fázi 2. Dřív by hlídal i šum.
 
 ## Co se nedělá

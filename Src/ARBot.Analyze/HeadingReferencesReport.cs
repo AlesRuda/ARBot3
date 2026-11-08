@@ -14,8 +14,8 @@ namespace ARBot.Analyze
     /// <para><b>Nacpak.</b> Fuze ma dnes JEDINOU absolutni referenci kurzu (<c>IMU/heading</c>
     /// z magnetometru), takze bias kompasu nema proti cemu zmerit: namereno 25. 8. 2026, ze pri
     /// <c>imubias=3</c> zustane chyba kurzu na 3,0 stupne bez ohledu na to, co dela korelace
-    /// s mapou. GPS ale <b>kurz nad zemi taky zna</b> (<c>DynamicOrientation</c>, u NMEA z VTG,
-    /// u uBloxu jako <c>atan2</c> z vektoru rychlosti) — jen se dosud nikam nepouzival a virtualni
+    /// s mapou. GPS ale <b>kurz nad zemi taky zna</b> (<c>DynamicOrientation</c>, u uBloxu jako
+    /// <c>atan2</c> z vektoru rychlosti) — jen se dosud nikam nepouzival a virtualni
     /// GPS ho vubec nehlasila.</para>
     ///
     /// <para>Tenhle report da tri absolutni kurzy vedle sebe proti <b>pravde</b>: IMU, GPS a odhad
@@ -273,8 +273,7 @@ namespace ARBot.Analyze
             if (gps.Count == 0 || imu.Count == 0)
             {
                 Console.WriteLine("  Chybi jedna z referenci (IMU atituda nebo GPS kurz) - neni co porovnat.");
-                Console.WriteLine("  GPS kurz hlasi jen jedouci prijimac; u NMEA je to VTG, u uBloxu");
-                Console.WriteLine("  atan2 z vektoru rychlosti.");
+                Console.WriteLine("  GPS kurz hlasi jen jedouci prijimac (u-blox: atan2 z vektoru rychlosti).");
                 return;
             }
 

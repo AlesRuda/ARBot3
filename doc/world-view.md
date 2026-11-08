@@ -299,8 +299,11 @@ z georeferencovaného rastru) — hromadné stahování z OSM není pro velké r
 
 ## Souřadnice a zarovnání rámců
 
-- **Poloha/trajektorie**: `GPSState.Latitude/Longitude` jsou **desetinné stupně** (NMEA i uBlox) →
-  přímo `SphericalMercator.FromLonLat(lon, lat)`. Robustní, globální — nevyžaduje žádný počátek.
+- **Poloha/trajektorie** se kreslí z fúzované pózy přes `BuildGeoReference()` (lokální ENU → `LLA`
+  → stupně → Mercator), viz „Jeden rámec pro všechna lokální data" výše.
+- **Surové GPS**: `GPSState.Latitude/Longitude` jsou od 26. 8. 2026 v **radiánech** (dřív desetinné
+  stupně), Mapsui chce stupně → `Rad2Deg` a teprve pak `SphericalMercator.FromLonLat(lon, lat)`.
+  Nevyžaduje žádný počátek.
 - **Kurz robota**: preferuje se `RobotStateMsg.Theta` (fúzovaný, matematický úhel: 0 = východ, +CCW),
   fallback `GPSState.DynamicOrientation`.
 - **Tvar robota**: robot se kreslí jako svůj **skutečný půdorys** — sdílený obrys

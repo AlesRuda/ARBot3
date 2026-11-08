@@ -107,8 +107,8 @@ public class KompasSigmaTests
     [Test]
     public void BezYprU_SeVezmeCompassHeadingStd_APodlahaPlatiTAKY()
     {
-        // ASCII driver YprU neposila. I tam se ale musi podlaha uplatnit - jinak by stacilo
-        // prepnout driver a tise se vratit ke stare slepe duvere.
+        // Bez YprU (stare zaznamy z drivejsiho ASCII driveru, vypadek pole) se musi podlaha
+        // uplatnit taky - jinak by se pri chybejicim YprU tise vratila stara slepa duvera.
         var cfg = new FusionConfig { CompassHeadingStd = 0.05, CompassHeadingStdFloor = 0.087 };
 
         double std = SigmaKurzu(Vn100(null), cfg);
