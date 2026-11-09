@@ -190,7 +190,7 @@ namespace ARBot.Common.Vision.Synthetic
             double cos = Math.Cos(pose.Theta), sin = Math.Sin(pose.Theta);
 
             // Lezi trava v rovine vozovky? Pak nema co zaclonit a staci jedna rovina. Drsnost
-            // travu zvedа i pri nulove vysce, takze se musi brat v potaz taky.
+            // travu zveda i pri nulove vysce, takze se musi brat v potaz taky.
             bool flatGrass = options.GrassHeightM <= 0 && options.GrassRoughnessM <= 0;
 
             // Svisle desky (QR kody). Snimek se bere JEDNOU na snimek, ne na pixel: seznam meni UI

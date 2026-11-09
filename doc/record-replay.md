@@ -352,7 +352,10 @@ i po změně obsahu zprávy.
    třídy. Potomci `SensorStateBase` to mají **vynucené** — `SensorStateBase(int verze)` verzi
    vyžaduje (nemá bezparametrický ctor), takže každý senzorový stav musí předat svou konstantu
    (konvence: `public const int FormatVersion = N;` → `base(FormatVersion)`).
-2. `ToData` zapisuje **vždy aktuální** (nejnovější) layout.
+2. `ToData` zapisuje **vždy aktuální** (nejnovější) layout. ⚠️ **Šest tříd to porušuje**
+   (`DriveCommandMsg`, `FreeRunMsg`, `GraphNavigationMsg`, `LocalPlanMsg`, `OccupancyGridMsg`,
+   `RobotStateMsg`, ověřeno 9. 11. 2026): jejich `ToData` větví podle `Verze`, takže zpráva
+   načtená ze starého záznamu by se zapsala ve starém layoutu. Viz poznámka o povýšení níž.
 3. `FromData` **větví podle `this.Verze`**: pro starší verze načte starý layout a namapuje ho do
    aktuálního objektového modelu (nová pole doplní rozumným defaultem, přejmenovaná/změněná pole
    dopočítá). Pro aktuální verzi čte přímo.
@@ -375,9 +378,17 @@ proto **dopočítané vlastnosti**, ne uložená data: dvě čísla o téže vě
 rozejít.
 
 Pozn.: `Build()` vytvoří instanci s *aktuální* verzí z konstruktoru, ale `MessageReader` ji před
-`FromData` přepíše uloženou verzí — po deserializaci proto objekt nese verzi, ze které byl načten
-(pro čtení to stačí; případné „povýšení" na aktuální verzi je věc dalšího zápisu, který `ToData`
-udělá už v novém formátu).
+`FromData` přepíše uloženou verzí — po deserializaci proto objekt nese verzi, ze které byl načten.
+Pro čtení to stačí. ⚠️ **K „povýšení“ na aktuální verzi dalším zápisem ale NEDOJDE** (ověřeno
+čtením kódu 9. 11. 2026; do té doby tu stálo opak). `MessageWriter` dává do hlavičky rámce
+`msg.Verze`, tedy starou verzi:
+- třída s `ToData` v aktuálním layoutu by zapsala hlavičku nesedící na data (`IMUState` v1 by se
+  příště četl posunutě, `GPSState` v1 by se podruhé „převedl ze stupňů“);
+- šest tříd z pravidla 2 by zapsalo starý layout, tedy konzistentně, ale bez povýšení.
+
+Dnes načtené zprávy nic znovu nezapisuje: `RecordingTarget` vzniká jen v Run a v `ARBot.Record`
+nad živými senzory. První nástroj na ořez, kopii nebo sloučení záznamů to ale musí vyřešit
+(registr: `nast-prepis-nactene-zpravy-verze`).
 
 ### Změna JEDNOTKY je zvlášť zrádná — `GPSState` verze 2 (26. 8. 2026)
 

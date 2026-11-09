@@ -6,8 +6,9 @@ hotová týž den:** pravidla jsou v `CLAUDE.md` („Komentáře v kódu“), m�
 v kódu týž den:** vadných XML komentářů je 0 na x64 i na OrangePi (z 232). **Rozhodnutí 4
 padlo týž den:** mrtvý kód se maže, `clipper.cs` taky. Smazaný je (32 souborů; část fáze 2).
 **Fáze 2 je hotová 9. 11. 2026:** testy jsou mimo CS1591, `ParamRegistry` má `#pragma`, audit
-překládá i OrangePi a CI má ratchet (job `komentare`). Zbývá **1 301** položek CS1591: knihovny
-1 005, UI 221, Analyze 75. Na řadě je fáze 3. Registr: `nast-komentare-kodu`.
+překládá i OrangePi a CI má ratchet (job `komentare`). Zbývalo **1 301** položek CS1591: knihovny
+1 005, UI 221, Analyze 75. **9. 11. 2026 jsou hotové i nálezy z fáze 1 a dávka 1 fáze 3**
+(základ zpráv, senzorů a regulátorů), viz níž. Registr: `nast-komentare-kodu`.
 
 ## Proč
 
@@ -146,10 +147,19 @@ CS1573 doplní chybějící `<param>`.
 - testy prošly: Common 1 956, HAL 184 (včetně testu kopie skriptu jednotky v `SDC2160Ex.cs`),
   Runtime 175.
 
-#### Nálezy z fáze 1 mimo její rozsah (8. 11. 2026, neopraveno)
+#### Nálezy z fáze 1 mimo její rozsah (8. 11. 2026, opraveno 9. 11. 2026)
 
 Agenti fáze 1 měli zakázáno sahat na cokoli mimo seznam varování. Co cestou viděli, je tady.
 Kontroloři tvrzení ověřili proti kódu.
+
+✅ **Opraveno 9. 11. 2026, všech 17 se potvrdilo** (workflow: zápis + nezávislá kontrola, ta
+opravila 5 nepřesností; `--diff` jen komentáře). Opravou se navíc ukázalo:
+- **`Transformation.Rotate(…, back)`:** popis platil obráceně. Text „Y jako x a Z jako y pro
+  kreslení“ patřil k `false`, ne k `true`.
+- **`BumpDepthReport`:** pevných 12 s nevzniklo z `maxAhead / 0,2`. Při 4 m by to dalo 20 s
+  a důvod zapsaný není.
+- **`SyntheticSceneTraversabilityTests`:** druhý summary u `EastRoad` obsahově patří k testu
+  vysoké trávy, tak se přesunul tam.
 
 - **Komentář tvrdí něco, co kód nedělá:**
   - `Image.ForEach` (obě přetížení): „konvertuje každý pixel … do nového obrázku“. Nový obrázek
@@ -317,6 +327,47 @@ Dávky po namespace. Smluvní typy jdou první, protože podle nich píše kód 
 Dávka má ~100–200 členů. Pro každou dávku platí build x64, testy a `tools/komentare.cs --diff`.
 Na konci dávky se přegeneruje `komentare.md`, takže laťka ratchetu klesne a dávka se už
 nedá potichu vrátit.
+
+#### Dávka 1 — základ zpráv, senzorů a regulátorů (hotovo 9. 11. 2026)
+
+Rozhraní z bodu 1 (`IRegulator`, `IPathPlanner`, `IMotionProfile`, `IMotorControl`,
+`IBackProject`, `IMeasurement`, `IRecoverableCamera`) už dokumentaci měla celá. Dávka proto vzala
+jejich nejbližší základ, **107 členů v 17 souborech**:
+- **zprávy:** `Message` (46: binární layout pomocníků `Write`/`Read*`, verzování, kdo co volá),
+  `INamedMessage`, `Extensions`, `Info`, `ImageMsg`;
+- **senzory:** `SensorBase` (pole pro potomky: kdo píše, pod jakým zámkem, z jakého vlákna),
+  `MotorStateBase`, `CameraFrame`, `GPSState`, `MissionSeams`;
+- **regulátory:** `RegulatorWayPoint` (soustava lokální vrstvy, ne nutně ENU), `PathSegment`,
+  profily pohybu (`<inheritdoc/>` a jen rozdíly), `PointRegulator`, `RegulatorResult`.
+
+**Jak to proběhlo:**
+- Workflow se čtyřmi zapisovateli na oddělených souborech. Za každým šel nezávislý kontrolor
+  a opravil celkem **16 chyb v nových komentářích** (regulátory 4, senzory 9, zprávy 3).
+  Typicky šlo o tvrzení širší než kód
+  („volá ho jen Process“, testy ho volají taky), o „proč“ bez zdroje (původ čtyřky
+  u `LatencyMotionProfile`) a o věcnou chybu převzatou z `CLAUDE.md`: driver převádí ze stupňů,
+  ne na stupně.
+- **Druhé kolo** opravilo další komentáře, které lžou:
+  - `FrameReceivePeriod` je `TimeSpan`, ne „v s“;
+  - `GPSState.Orientation` je `HeadVeh` z UBX-NAV-PVT, ne „dvě antény“;
+  - hlavička `IRouteProbe` tvrdila potvrzování obsluhou, zrušené 26. 8.;
+  - „dráha ve world ENU“ v `path-following.md` a `LocalPathPlanner` neplatí od `localframe=odom`;
+  - `Dispose` kamer „počká na smyčku“, přitom čekání po 3 s vzdá;
+  - cyrilice ve 13 souborech, vždy v komentáři;
+  - `Message.Verze` a `record-replay.md` tvrdily „povýšení dalším zápisem“, které nenastane;
+  - indexer `Image<T>` prý „alokuje nový pixel“, ve skutečnosti vrací sdílenou instanci;
+  - „u Partial se nezastavuje“: poslední uzel má rychlost 0 vždy.
+- **Tři vyšetřovatelé** prošli 15 podezření na vady kódu, která agenti cestou nahlásili.
+  Kód se neměnil:
+  - potvrzeno a zapsáno jako nová témata v registru: `nast-cteni-zaznamu-tiche-chyby`,
+    `nast-prepis-nactene-zpravy-verze`, `nast-telemetrie-drop-neni-ztrata`,
+    `prov-sensorbase-zivotni-cyklus`, `hw-kamera-dispose-po-timeoutu-stop`,
+    `vid-gray16-values-orez`, `nast-prahy-cas-expozice-z-kotvy`. Žádná z vad se neprojevuje
+    na robotu: týkají se nástrojů nebo UI, nebo jsou latentní;
+  - vyvráceno: přetečení `short` u matic (jediná je 5×5), záporný `RegulationTime` a zastavení
+    na průjezdní mrkvi;
+  - mrtvý kód uvnitř živých typů (operátory `ECEF`, `Write(string[])`, `lastFrameNum`) je
+    v registru jako krok k rozhodnutí autora. Výčet typů bez odkazu takové členy nevidí.
 Odhad: 6–10 sezení.
 
 ### Fáze 4 — neveřejná logika

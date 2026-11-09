@@ -257,7 +257,7 @@ namespace ARBot.Robot
             sim.LeftWheelSlip = opt.LeftWheelSlip;
             sim.RightWheelSlip = opt.RightWheelSlip;
             // Otaceni rukou drzi taky SimulatedRobot, ne nastaveni - bez prenosu by panel
-            // nastavil hodnotu, kterou nikdo nectе.
+            // nastavil hodnotu, kterou nikdo necte.
             sim.HandSpinRadPerSec = opt.HandSpinRadPerSec;
         }
 
@@ -273,7 +273,7 @@ namespace ARBot.Robot
         }
 
         /// <summary>
-        /// Hlasi nektera kamera, ze se ze sveho vypadku sama nedostane? Ctе to supervizor zotaveni.
+        /// Hlasi nektera kamera, ze se ze sveho vypadku sama nedostane? Cte to supervizor zotaveni.
         /// </summary>
         public bool CameraRecoveryNeeded()
         {

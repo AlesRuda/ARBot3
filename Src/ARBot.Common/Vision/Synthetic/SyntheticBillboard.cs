@@ -19,7 +19,7 @@ namespace ARBot.Common.Vision.Synthetic
     /// prekazka je).</para>
     ///
     /// <para><b>Geometrie:</b> stred <c>(CenterX, CenterY, CenterZ)</c> ve svete [m, ENU],
-    /// <see cref="YawRad"/> je smer <b>normaly</b> (kam deska „koukа"), takze deska sama lezi ve
+    /// <see cref="YawRad"/> je smer <b>normaly</b> (kam deska „kouka"), takze deska sama lezi ve
     /// svisle rovine na nej kolmé.</para>
     /// </summary>
     public sealed class SyntheticBillboard
@@ -27,7 +27,7 @@ namespace ARBot.Common.Vision.Synthetic
         /// <summary>Stred desky ve svete [m, ENU]; <c>CenterZ</c> je vyska nad vozovkou.</summary>
         public double CenterX, CenterY, CenterZ;
 
-        /// <summary>Smer <b>normaly</b> desky [rad, matematicky] — kam deska koukа.</summary>
+        /// <summary>Smer <b>normaly</b> desky [rad, matematicky] — kam deska kouka.</summary>
         public double YawRad;
 
         /// <summary>Rozmery desky [m].</summary>

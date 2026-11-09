@@ -9,7 +9,7 @@ using ARBot.Common.Devices;
 namespace ARBot.Analyze
 {
     /// <summary>
-    /// <b>Nesedí absolutní referenceи kurzu — a jde to poznat i bez mapy?</b>
+    /// <b>Nesedí absolutní reference kurzu — a jde to poznat i bez mapy?</b>
     ///
     /// <para><b>Nacpak.</b> Fuze ma dnes JEDINOU absolutni referenci kurzu (<c>IMU/heading</c>
     /// z magnetometru), takze bias kompasu nema proti cemu zmerit: namereno 25. 8. 2026, ze pri

@@ -36,6 +36,11 @@ namespace ARBot.Common.Logs
         /// <summary>Verze formátu serializace (viz doc/record-replay.md → Verzování zpráv).</summary>
         public const int FormatVersion = 1;
 
+        /// <summary>
+        /// Prázdná zpráva v aktuální verzi <see cref="FormatVersion"/>. Slouží jako prototyp v katalogu
+        /// zpráv (<c>MessageCatalog.CommonDefaults</c>); volá ho i <see cref="Build()"/>, který
+        /// z prototypu vyrábí novou instanci.
+        /// </summary>
         public ImageMsg() : base("ImageMsg", FormatVersion)
         {
         }
@@ -64,6 +69,7 @@ namespace ARBot.Common.Logs
         /// <inheritdoc/>
         DateTime IHasCaptureTime.CaptureTime => TimeStamp;
 
+        /// <inheritdoc/>
         public override Message Build() => new ImageMsg();
 
         /// <inheritdoc/>
@@ -91,6 +97,9 @@ namespace ARBot.Common.Logs
             }
         }
 
+        /// <summary>Vrátí „<see cref="Name"/> - <see cref="Common.Image.PixelTypeName"/>“; bez obrazu
+        /// zůstane za pomlčkou prázdno.</summary>
+        /// <returns>Popis zprávy.</returns>
         public override string ToString() => $"{Name} - {Image?.PixelTypeName}";
 
         // ---------- Statická (de)serializace Image s kompresí ----------

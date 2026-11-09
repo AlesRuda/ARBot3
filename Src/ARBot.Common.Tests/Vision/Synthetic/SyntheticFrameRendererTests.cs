@@ -313,7 +313,7 @@ public class SyntheticFrameRendererTests
     /// zadny efekt a hranice cesty se kreslila i tam, kde ji ve skutecnosti videt neni.</para>
     ///
     /// <para><b>Geometrie musi byt takova, aby trava LEZELA MEZI kamerou a vozovkou.</b> Na rovne
-    /// ceste, po ktere se robot koukа podel osy, vysoka trava zaclonit nemuze — paprsek podel cesty
+    /// ceste, po ktere se robot kouka podel osy, vysoka trava zaclonit nemuze — paprsek podel cesty
     /// travu nikdy nemine. Proto tu robot stoji <b>4 m vedle</b> 2m cesty a kouka na ni pres pas
     /// travy. Aby paprsek rovinu travy vubec protnul, musi byt trava POD urovni kamery (jinak
     /// vychazi zaporny parametr - viz <c>HitsPlane</c> a limit popsany

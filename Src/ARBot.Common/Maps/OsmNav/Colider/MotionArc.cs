@@ -6,7 +6,7 @@ namespace ARBot.Common.Maps.OsmNav.Colider;
 /// <summary>Výsledek promítnutí bodu na osu úseku dráhy.</summary>
 /// <param name="Lateral">Kolmá (radiální) vzdálenost bodu k ose úseku [m].</param>
 /// <param name="ArcLength">Kumulativní vzdálenost podél dráhy v nejbližším bodě [m].</param>
-/// <param name="Time">Čas v nejbližším bodě [s].</param>
+/// <param name="Time">Čas v nejbližším bodě [s], táž základna jako <see cref="MotionArc.StartTime"/>.</param>
 /// <param name="Sigma">Poziční nejistota (1σ) v nejbližším bodě [m].</param>
 public readonly record struct ArcProjection(double Lateral, double ArcLength, double Time, double Sigma);
 
@@ -26,20 +26,38 @@ public readonly struct MotionArc
 {
     private const double Eps = 1e-9;
 
+    /// <summary><c>true</c> = rovný úsek (kapsle), <c>false</c> = kruhový oblouk.</summary>
     public bool IsStraight { get; }
+    /// <summary>Počáteční bod úseku [m].</summary>
     public Point2D Start { get; }
+    /// <summary>Heading na začátku úseku [rad], matematická orientace (0 = +X, +CCW).</summary>
     public double StartHeading { get; }
+    /// <summary>Koncový bod úseku [m].</summary>
     public Point2D End { get; }
+    /// <summary>Heading na konci úseku [rad]; u oblouku <c>StartHeading + sweep</c> (nenormalizuje se).</summary>
     public double EndHeading { get; }
+    /// <summary>Délka osy úseku [m].</summary>
     public double Length { get; }
+    /// <summary>Kumulativní vzdálenost podél dráhy na začátku úseku [m].</summary>
     public double StartDistance { get; }
+    /// <summary>
+    /// Čas na začátku úseku [s]. Vztažný bod si volí volající, úsek ho jen nese a lineárně
+    /// interpoluje do <see cref="ArcProjection.Time"/>. <see cref="TrajectoryPredictor"/> měří od
+    /// okamžiku predikce (0 = stav předaný do <c>Predict</c>), takže to je čas OD TEĎ, ne
+    /// razítko <c>TimeBase</c>; <see cref="ObstacleCollisionDetector"/> ho tak čte jako čas do kolize.
+    /// </summary>
     public double StartTime { get; }
+    /// <summary>Čas na konci úseku [s], táž základna jako <see cref="StartTime"/>.</summary>
     public double EndTime { get; }
+    /// <summary>Poziční nejistota (1σ) na začátku úseku [m].</summary>
     public double StartSigma { get; }
+    /// <summary>Poziční nejistota (1σ) na konci úseku [m]; mezi oběma se lineárně interpoluje.</summary>
     public double EndSigma { get; }
 
     // jen pro oblouk
+    /// <summary>Střed oblouku [m]; u rovného úseku <c>default</c>.</summary>
     public Point2D Center { get; }
+    /// <summary>Poloměr oblouku [m] (bez znaménka); u rovného úseku 0.</summary>
     public double Radius { get; }
     private readonly double _sweep;
 
@@ -63,6 +81,15 @@ public readonly struct MotionArc
         _sweep = sweep;
     }
 
+    /// <summary>Rovný úsek dráhy (kapsle) ze startu ve směru <paramref name="heading"/>.</summary>
+    /// <param name="start">Počáteční bod úseku [m].</param>
+    /// <param name="heading">Heading úseku [rad], matematická orientace (0 = +X, +CCW).</param>
+    /// <param name="length">Délka úseku [m].</param>
+    /// <param name="startDistance">Kumulativní vzdálenost podél dráhy na začátku úseku [m].</param>
+    /// <param name="startTime">Čas na začátku úseku [s]; vztažný bod viz <see cref="StartTime"/>.</param>
+    /// <param name="endTime">Čas na konci úseku [s], táž základna; čas v úseku se lineárně interpoluje mezi oběma.</param>
+    /// <param name="startSigma">Poziční nejistota (1σ) na začátku úseku [m].</param>
+    /// <param name="endSigma">Poziční nejistota (1σ) na konci úseku [m]; mezi oběma se lineárně interpoluje.</param>
     public static MotionArc Straight(Point2D start, double heading, double length,
         double startDistance, double startTime, double endTime, double startSigma, double endSigma)
     {
@@ -72,13 +99,18 @@ public readonly struct MotionArc
             startDistance, startTime, endTime, startSigma, endSigma, default, 0, 0);
     }
 
+    /// <summary>
+    /// Kruhový oblouk dráhy ze startu: střed leží na levé normále <paramref name="startHeading"/>
+    /// ve vzdálenosti <paramref name="radiusSigned"/>, konec je start otočený kolem středu
+    /// o <paramref name="sweepAngle"/>.
+    /// </summary>
     /// <param name="start">Počáteční bod úseku [m].</param>
     /// <param name="startHeading">Heading na začátku úseku [rad], matematická orientace (0 = +X, +CCW).</param>
     /// <param name="radiusSigned">Poloměr se znaménkem = v/ω; kladné → střed vlevo (zatáčka CCW).</param>
     /// <param name="sweepAngle">Změna headingu podél úseku [rad] = ω·Δt.</param>
     /// <param name="startDistance">Kumulativní vzdálenost podél dráhy na začátku úseku [m].</param>
-    /// <param name="startTime">Čas na začátku úseku [s].</param>
-    /// <param name="endTime">Čas na konci úseku [s]; čas v úseku se lineárně interpoluje mezi oběma.</param>
+    /// <param name="startTime">Čas na začátku úseku [s]; vztažný bod viz <see cref="StartTime"/>.</param>
+    /// <param name="endTime">Čas na konci úseku [s], táž základna; čas v úseku se lineárně interpoluje mezi oběma.</param>
     /// <param name="startSigma">Poziční nejistota (1σ) na začátku úseku [m].</param>
     /// <param name="endSigma">Poziční nejistota (1σ) na konci úseku [m]; mezi oběma se lineárně interpoluje.</param>
     public static MotionArc Curved(Point2D start, double startHeading, double radiusSigned, double sweepAngle,

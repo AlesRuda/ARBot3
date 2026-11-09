@@ -21,6 +21,16 @@ namespace ARBot.Common.Regulators
         private readonly IMotionProfile profile;
         private readonly RegulatorWayPoint target;
 
+        /// <summary>Regulátor na pevný cíl <paramref name="target"/>.</summary>
+        /// <param name="profile">Kinematický profil (limity a zásahy).</param>
+        /// <param name="target">Cíl. Instance drží odkaz, nekopíruje ho, takže se po předání nesmí
+        /// měnit. Čte se <see cref="RegulatorWayPoint.X"/>, <see cref="RegulatorWayPoint.Y"/> [m]
+        /// (v soustavě pózy předávané do <see cref="Control"/>), <see cref="RegulatorWayPoint.MaxPositionError"/>
+        /// (poloměr dojezdu [m]) a <see cref="RegulatorWayPoint.Speed"/> (rychlost v cíli [m/s];
+        /// &gt; 0 = průjezd a cíl se pak nikdy neohlásí jako dosažený). Orientace a tolerance
+        /// rychlosti a orientace se nečtou.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="profile"/> nebo
+        /// <paramref name="target"/> je null.</exception>
         public PointRegulator(IMotionProfile profile, RegulatorWayPoint target)
         {
             this.profile = profile ?? throw new ArgumentNullException(nameof(profile));

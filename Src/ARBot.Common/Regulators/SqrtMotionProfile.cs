@@ -21,8 +21,16 @@ namespace ARBot.Common.Regulators
         private readonly double rozchod2;
         private readonly double stability;
 
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>maxSpeed</c> konstruktoru. Runtime tenhle profil nevytváří
+        /// (<c>motionprofile=</c> zná jen <c>latency</c> a <c>trapezoid</c>), zakládají ho jen testy.</remarks>
         public double MaxSpeed => maxSpeed;
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>maxOrientationSpeed</c> konstruktoru.</remarks>
         public double MaxRotationSpeed => maxOrientationSpeed;
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>acceleration</c> konstruktoru. Rotace ho bere jako zrychlení kola
+        /// na rameni <c>rozchod/2</c> (viz <see cref="Rot2RotSpeed"/>).</remarks>
         public double Acceleration => acceleration;
 
         /// <param name="maxSpeed">maximální dopredná rychlost [m/s]</param>
@@ -53,6 +61,15 @@ namespace ARBot.Common.Regulators
             return Math.Abs(startSpeed * startSpeed - endSpeed * endSpeed) / acceleration;
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// <paramref name="startSpeed"/> ani <paramref name="endSpeed"/> se nepoužívají: zásah je čistě
+        /// polohový <c>v = sign(d)·min(√(a·|d|), v_max)</c> (<see cref="SqrtLaw"/>), tedy vždy brzdění
+        /// do zastavení v cíli, a v <c>dist = 0</c> vrací nulu.
+        /// <see cref="RegulatorResult.RegulationTime"/> = <c>√(|d|/(4a))</c> [s]. Rozhraní to definuje
+        /// jako jeden krok regulátoru, ne průběh rychlosti po dráze (viz
+        /// <see cref="IMotionProfile.Dist2Speed"/>); brzdnou obálku dává <see cref="Dist2MaxSpeed"/>.
+        /// </remarks>
         public RegulatorResult Dist2Speed(double dist, double startSpeed, double endSpeed)
         {
             return SqrtLaw(dist, maxSpeed, acceleration);
@@ -71,6 +88,12 @@ namespace ARBot.Common.Regulators
             return Math.Min(maxSpeed, Math.Sqrt(endSpeed * endSpeed + acceleration * d));
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Odmocninový zákon na obvodu kola: úhel se převede na dráhu <c>beta·rozchod/2</c> se stropem
+        /// <c>MaxRotationSpeed·rozchod/2</c> a výsledek zpět na rad/s. <paramref name="startRotSpeed"/>
+        /// ani <paramref name="endRotSpeed"/> se nepoužívají — vždy dorovnání do klidu.
+        /// </remarks>
         public RegulatorResult Rot2RotSpeed(double beta, double startRotSpeed, double endRotSpeed)
         {
             // Konzistentně jako TrapezoidMotionProfile: linearizace na bod ve vzdálenosti rozchod/2,
@@ -79,6 +102,15 @@ namespace ARBot.Common.Regulators
             return new RegulatorResult() { RegulationTime = r.RegulationTime, RotationSpeed = r.Speed / rozchod2 };
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// <c>min(speed, d/(stability·T_rot))</c>, kde <c>T_rot</c> je
+        /// <see cref="RegulatorResult.RegulationTime"/> z <paramref name="rotationResul"/>; při
+        /// <c>T_rot = 0</c> beze změny. Výchozí <c>stability</c> je tu 2, u
+        /// <see cref="TrapezoidMotionProfile"/> a <see cref="LatencyMotionProfile"/> 4. Dvojka a čtyřka
+        /// odpovídají původním <c>SimplRegulator</c> (2) a <c>Regulator</c> (4) z úvodního commitu
+        /// (viz popis <see cref="PointRegulator"/>); důvod rozdílu zapsaný není.
+        /// </remarks>
         public double SpeedLimit(double speed, double d, RegulatorResult rotationResul)
         {
             if (rotationResul.RegulationTime != 0)

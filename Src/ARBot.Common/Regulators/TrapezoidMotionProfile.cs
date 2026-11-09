@@ -17,8 +17,23 @@ namespace ARBot.Common.Regulators
         private readonly double stability;
         private readonly double tSam;
 
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>maxSpeed</c> konstruktoru, zkopírovaný při vzniku. Runtime
+        /// (<c>ARBotRuntime</c>, jen při <c>motionprofile=trapezoid</c>) předává
+        /// <see cref="Configuration.Profile.MaxAllowedSpeed"/> (po přenesení <c>maxspeed=</c>);
+        /// <c>LocalPathPlanner</c> bez zadaného profilu bere <c>LocalPlannerConfig.MaxSpeed</c>,
+        /// inicializovanou z téže hodnoty.</remarks>
         public double MaxSpeed => maxSpeed;
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>maxOrientationSpeed</c> konstruktoru; runtime předává
+        /// <see cref="Configuration.Profile.MaxAllowedRotationSpeed"/>, <c>LocalPathPlanner</c>
+        /// <c>LocalPlannerConfig.MaxRotationSpeed</c>.</remarks>
         public double MaxRotationSpeed => maxOrientationSpeed;
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>acceleration</c> konstruktoru; runtime předává
+        /// <see cref="Configuration.Profile.MaxAcceleration"/>, <c>LocalPathPlanner</c>
+        /// <c>LocalPlannerConfig.MaxAcceleration</c>. Rotace ho bere jako zrychlení kola na rameni
+        /// <c>rozchod/2</c> (viz <see cref="Rot2RotSpeed"/>).</remarks>
         public double Acceleration => acceleration;
 
         /// <param name="maxSpeed">maximální dopredná rychlost [m/s]</param>
@@ -52,6 +67,20 @@ namespace ARBot.Common.Regulators
             return Math.Abs(startSpeed * startSpeed - endSpeed * endSpeed) / (2 * acceleration);
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Diskrétní (<see cref="Compute"/>): z <paramref name="startSpeed"/> naplánuje trojúhelník
+        /// „zrychli, pak zabrzdi na <paramref name="endSpeed"/>" po krocích periody <c>tSam</c>
+        /// a vrátí jeho vrchol × 0,9, oříznutý na <see cref="MaxSpeed"/>;
+        /// <see cref="RegulatorResult.RegulationTime"/> = počet kroků × <c>tSam</c> [s].
+        /// <para>⚠️ Je to <b>jeden krok regulátoru, ne průběh <c>v(s)</c></b>: v <c>dist = 0</c> vrací
+        /// nulu i při nenulovém <paramref name="endSpeed"/> (<c>Math.Sign</c>), takže použitý jako
+        /// <c>v(s)</c> rozpadl i volnou plochu na 41 uzlů — na to je <see cref="Dist2MaxSpeed"/>
+        /// (doc/occupancy-and-local-planning.md, „Dist2Speed na to NENÍ").</para>
+        /// <para>Výchozí profil to od 25. 9. 2026 není (<c>motionprofile=trapezoid</c> ho vrací pro A/B):
+        /// co je na tomhle zákonu špatně (pevný bod pod bezpečnou rychlostí, kvantování, žádné plné
+        /// brzdění), popisuje <see cref="LatencyMotionProfile"/>; téma <c>lp-regulator-kmitani-rotace</c>.</para>
+        /// </remarks>
         public RegulatorResult Dist2Speed(double dist, double startSpeed, double endSpeed)
         {
             return Compute(dist, startSpeed, endSpeed, maxSpeed, acceleration, tSam);
@@ -69,6 +98,16 @@ namespace ARBot.Common.Regulators
             return Math.Min(maxSpeed, Math.Sqrt(endSpeed * endSpeed + 2.0 * acceleration * dist));
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Tentýž diskrétní lichoběžník (<see cref="Compute"/>) na obvodu kola: úhel i obě rotační
+        /// rychlosti se převedou na dráhu a rychlost na rameni <c>rozchod/2</c> (strop
+        /// <c>MaxRotationSpeed·rozchod/2</c>) a výsledek zpět na rad/s. Na rozdíl od
+        /// <see cref="LatencyMotionProfile"/> počítá zásah i dobu z aktuální
+        /// <paramref name="startRotSpeed"/>, takže zákmit rotace prodlouží dobu a přes
+        /// <see cref="SpeedLimit"/> trhne dopřednou rychlostí (rozbor jízd 25. 9. 2026 v popisu
+        /// <see cref="LatencyMotionProfile"/>).
+        /// </remarks>
         public RegulatorResult Rot2RotSpeed(double beta, double startRotSpeed, double endRotSpeed)
         {
             var ret = Compute(beta * rozchod2, startRotSpeed * rozchod2, endRotSpeed * rozchod2,
@@ -76,6 +115,12 @@ namespace ARBot.Common.Regulators
             return new RegulatorResult() { RegulationTime = ret.RegulationTime, RotationSpeed = ret.Speed / rozchod2 };
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// <c>min(speed, d/(stability·T_rot))</c>, kde <c>T_rot</c> je
+        /// <see cref="RegulatorResult.RegulationTime"/> z <paramref name="rotationResul"/>; při
+        /// <c>T_rot = 0</c> beze změny. Výchozí <c>stability</c> = 4.
+        /// </remarks>
         public double SpeedLimit(double speed, double d, RegulatorResult rotationResul)
         {
             if (rotationResul.RegulationTime != 0)

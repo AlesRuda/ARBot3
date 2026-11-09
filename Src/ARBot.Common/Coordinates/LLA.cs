@@ -25,7 +25,7 @@ namespace ARBot.Common.Coordinates
         /// <summary>
         /// Konstruktor
         /// </summary>
-        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
+        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma pi/2.</param>
         /// <param name="longitude">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
         /// <param name="altitude">Vyska nad povrchem</param>
         public LLA(double latitude, double longitude, double altitude)
@@ -38,7 +38,7 @@ namespace ARBot.Common.Coordinates
         /// <summary>
         /// Konsturktor. Bod na povrchu.
         /// </summary>
-        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
+        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma pi/2.</param>
         /// <param name="longitude">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
         public LLA(double latitude, double longitude)
         {
@@ -95,7 +95,7 @@ namespace ARBot.Common.Coordinates
         }
 
         /// <summary>
-        /// Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.
+        /// Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma pi/2.
         /// </summary>
         public double Latitude { get; set; }
         /// <summary>

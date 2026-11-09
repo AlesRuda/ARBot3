@@ -114,7 +114,7 @@ namespace ARBot.Common.Occupancy
         private double[] nodeS = new double[0];
         private int[] nodeSample = new int[0];
 
-        // Rozpad rychlostni obalky posledniho planu PO UZLECH (naplni BuildWayPoints, prectе Plan
+        // Rozpad rychlostni obalky posledniho planu PO UZLECH (naplni BuildWayPoints, precte Plan
         // do vysledku). Zamerne po uzlech, ne jen minimum pres plan: minimum rekne, ze se robot
         // plazi, ale ne KDE na draze se to stane - a prave to rozlisuje "jsem tesne u okraje hned
         // u sebe" od "za dva metry se cesta zuzuje". Buffery se znovupouzivaji; platny je prvnich
@@ -175,11 +175,13 @@ namespace ARBot.Common.Occupancy
         /// <param name="grid">Occupancy grid (musi byt vycentrovany na robota).</param>
         /// <param name="field">Pole vzdalenosti; MUSI byt prepoctene ze stejneho stavu gridu
         /// (<see cref="ClearanceField.Build"/>).</param>
-        /// <param name="robotX">Poloha robotu [m, world ENU].</param>
-        /// <param name="robotY">Poloha robotu [m, world ENU].</param>
-        /// <param name="heading">Kurz robotu [rad] (0 = vychod, +CCW) - pro cenu pocatecniho otoceni.</param>
-        /// <param name="goalX">Cil [m, world ENU].</param>
-        /// <param name="goalY">Cil [m, world ENU].</param>
+        /// <param name="robotX">Poloha robotu [m] v soustave gridu (lokalni vrstvy: vychozi odometricka,
+        /// <c>localframe=world</c> = svet ENU; <c>LocalNavigator</c> predava <c>RobotState.InFrame</c>).</param>
+        /// <param name="robotY">Poloha robotu [m], soustava jako u <paramref name="robotX"/>.</param>
+        /// <param name="heading">Kurz robotu [rad] (0 = osa X soustavy gridu, ve svete vychod; +CCW) - pro cenu pocatecniho otoceni.</param>
+        /// <param name="goalX">Cil [m] v soustave gridu (svetovy cil prevadi <c>LocalNavigator</c>
+        /// transformaci v case snimku).</param>
+        /// <param name="goalY">Cil [m], soustava jako u <paramref name="goalX"/>.</param>
         /// <param name="goalRadiusM">
         /// Polomer cilove zony [m] pro TENHLE cil. <c>NaN</c> (vychozi) = vzit
         /// <see cref="LocalPlannerConfig.GoalRadiusM"/>, tedy nastavenou velikost bezne mrkve.
@@ -315,8 +317,12 @@ namespace ARBot.Common.Occupancy
             StringPull();
 
             // Zastavit na konci: v cili (Ok), nebo na nejblizsi bezpecne bunce, kdyz je cil
-            // neprujezdny/tesny - dal se nejede a dalsi mrkev na tom nic nezmeni. U Partial se
-            // nezastavuje: dalsi cyklus dostane dalsi kus drahy.
+            // neprujezdny/tesny - dal se nejede a dalsi mrkev na tom nic nezmeni.
+            // U Partial je stopAtEnd false, ale posledni uzel ma Speed 0 STEJNE: konec drahy je vzdy
+            // hranice potvrzeneho (frontier se v BuildWayPoints inicializuje na konec drahy
+            // a VBrake(0) = 0), takze finalGoal dnes rychlost posledniho uzlu nemeni. V jizde se to
+            // neprojevi, protoze dalsi cyklus dostane dalsi kus drahy driv, nez robot k uzlu dojede
+            // (doc/occupancy-and-local-planning.md; zjisteno ctenim kodu 9. 11. 2026).
             bool stopAtEnd = res.Status == LocalPlanStatus.Ok
                           || res.Status == LocalPlanStatus.GoalBlocked
                           || res.Status == LocalPlanStatus.GoalUnsafe;
@@ -1140,7 +1146,9 @@ namespace ARBot.Common.Occupancy
         /// <item><description><c>Speed</c> = strop z rychlostni obalky (bocni odstup + brzdna obalka
         /// k hranici potvrzene prujezdneho). U mezilehlych uzlu NIKDY 0 - <c>PathPlanner</c> chape
         /// <c>Speed == 0</c> jako "bez stropu", takze nula by strop naopak zrusila. Nula patri jen
-        /// poslednimu uzlu, kde znamena zastaveni.</description></item>
+        /// poslednimu uzlu, kde znamena zastaveni. Dostane ji vzdy, i pri
+        /// <paramref name="finalGoal"/> = false: za poslednim uzlem uz nic overeneho neni, brzdna
+        /// obalka tam vyjde 0.</description></item>
         /// <item><description><c>MaxPositionError</c> = skutecna volna rezerva
         /// (<c>odstup - SafeDist</c>), takze zaobleni rohu obloukem nikdy nezasahne do bezpecnostniho
         /// odstupu.</description></item>
@@ -1153,7 +1161,8 @@ namespace ARBot.Common.Occupancy
             envNodes = 0;
             if (pulled.Count < 1) return null;
 
-            // Vrcholy ve svetovych souradnicich; prvni bod je SKUTECNA poloha robotu (ne stred bunky).
+            // Vrcholy v soustave gridu (lokalni vrstvy: od 5. 10. 2026 vychozi odometricka,
+            // localframe=world = svet ENU; viz LocalFrame); prvni bod je SKUTECNA poloha robotu (ne stred bunky).
             var xs = new List<double>(pulled.Count + 1);
             var ys = new List<double>(pulled.Count + 1);
             // Strop zkratky z uzlu (smoothcorners) - zarovnany s xs; viz pulledCapClr.

@@ -83,6 +83,40 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
     - záměrná regrese a `NoWarn` v knihovně neprošly.
     - Na GitHubu job poběží až po pushi.
     - ⚠️ `--diff` hlásí `ImageMsgIoTest.cs` jako nový soubor, což je pravda.
+  - Commit `8a109fa`.
+- **Komentáře: nálezy z fáze 1 a fáze 3, dávka 1** (`nast-komentare-kodu`, detail v plánu).
+  CS1591 **1 301 → 1 179** (knihovny 884, UI 220, Analyze 75), vadných dál 0. `--diff`
+  potvrdil, že se v 56 souborech změnily jen komentáře.
+  - **Nálezy z fáze 1:** všech 17 se potvrdilo a je opravených. Popis `back`
+    u `Transformation.Rotate` platil obráceně.
+  - **Dávka 1** (107 členů): rozhraní z plánu už dokumentaci měla, takže šel jejich základ:
+    - `Message`, tedy binární layout pomocníků, na kterém stojí kompatibilita `.rec`;
+    - `SensorBase`: kdo píše které pole, pod jakým zámkem a z jakého vlákna;
+    - `RegulatorWayPoint` v soustavě lokální vrstvy, profily pohybu a další.
+
+    Za každým ze čtyř zapisovatelů šel nezávislý kontrolor. Opravil 16 chyb v nových komentářích
+    a 5 v opravách nálezů: tvrzení širší než kód, „proč“ bez zdroje, převrácený směr převodu
+    stupňů v `GPSState`.
+  - **Druhé kolo** opravilo další lživé komentáře a dokumentaci, mimo jiné:
+    - `record-replay.md` tvrdil, že načtená zpráva se dalším zápisem povýší na aktuální verzi.
+      Nestane se to a šest tříd větví `ToData` podle verze.
+    - `traversability-grid.md`: `prahy` neintegruje od času expozice.
+    - `LocalPathPlanner` „u Partial se nezastavuje“: poslední uzel má rychlost 0 vždy.
+    - Indexer `Image<T>` nealokuje, vrací sdílenou instanci.
+  - **Tři vyšetřovatelé prošli 15 podezření na vady kódu.** Sedm se potvrdilo a v registru je
+    sedm nových témat:
+    - `nast-cteni-zaznamu-tiche-chyby`
+    - `nast-prepis-nactene-zpravy-verze`
+    - `nast-telemetrie-drop-neni-ztrata`
+    - `prov-sensorbase-zivotni-cyklus`
+    - `hw-kamera-dispose-po-timeoutu-stop`
+    - `vid-gray16-values-orez`
+    - `nast-prahy-cas-expozice-z-kotvy`
+
+    Kód se neměnil, je to rozhodnutí autora. Žádná z vad se neprojevuje na robotu. Tři
+    podezření byla vyvrácená a mrtvé členy uvnitř živých typů jsou krok k rozhodnutí.
+  - **Ověřeno:** build x64 i OrangePi, testy 1 956 / 184 / 175 a audit (0 vadných; všechny nové
+    `cref` platné). Kontrola proti HEAD skončila „kleslo“.
 
 ## 2026-11-08
 

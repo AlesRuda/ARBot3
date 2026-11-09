@@ -590,11 +590,16 @@ namespace ARBot.HAL.Devices.Camera
         */
 
         /// <summary>
-        /// Zastavi pozadi task (base) a uvolni pipeline + kontext (nativni prostredky kamery).
+        /// Zastavi smycku senzoru (base, <see cref="SensorBase{TState}.Stop"/>) a uvolni pipeline
+        /// + kontext (nativni prostredky kamery).
+        ///
+        /// <para>Na dobehnuti smycky se ceka nejvys <see cref="SensorBase{TState}.StopTimeout"/>
+        /// (3 s); kdyz do te doby nedobehne (uvizne v nativnim volani), <c>Stop</c> to jen zapise
+        /// do <c>Trace</c> a vrati se. <c>Teardown</c> nize pak bezi soubezne s vlaknem senzoru.</para>
         /// </summary>
         protected override void Dispose(bool disposing)
         {
-            base.Dispose(disposing);   // zastavi a pocka na dokonceni pozadi smycky
+            base.Dispose(disposing);   // Stop(): ceka na smycku nejvys StopTimeout (3 s), pak to vzda
             if (disposing)
             {
                 Teardown();   // zastavi a uvolni pipeline

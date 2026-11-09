@@ -27,9 +27,9 @@ namespace ARBot.Common.Coordinates
         /// <summary>
         /// Pootaci souradnicovy system
         /// </summary>
-        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
+        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma pi/2.</param>
         /// <param name="longitude">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
-        /// <param name="back"></param>
+        /// <param name="back">Smer rotace, stejny vyznam jako u <see cref="Rotate(double, double, bool)"/>.</param>
         public Transformation(double latitude, double longitude, bool back)
             : this()
         {
@@ -39,8 +39,8 @@ namespace ARBot.Common.Coordinates
         /// <summary>
         /// Konstruktor
         /// </summary>
-        /// <param name="ecef"></param>
-        /// <param name="back">true - pootoci soustavu tak, ze osa X prochazi bodem ecef, tj. Y se da pouzit jako x a Z jako y pro kresleni</param>
+        /// <param name="ecef">Bod, jehoz smer od stredu Zeme urcuje rotaci (velikost nehraje roli).</param>
+        /// <param name="back">Smer rotace, stejny vyznam jako u <see cref="Rotate(double, double, bool)"/>.</param>
         public Transformation(ECEF ecef, bool back)
             : this()
         {
@@ -92,7 +92,6 @@ namespace ARBot.Common.Coordinates
         /// Otaci souradnicovou soustavu podle osy Z.
         /// </summary>
         /// <param name="angle">Pootoceni v radianech, pouziva matematicky smer (proti smeru hodinek).</param>
-        /// <returns></returns>
         public void RotateZ(double angle)
         {
             var t = Matrix<double>.Build.Dense(3, 3);
@@ -109,7 +108,6 @@ namespace ARBot.Common.Coordinates
         /// Otaci souradnicovou soustavu podle osy Y.
         /// </summary>
         /// <param name="angle">Pootoceni v radianech, pouziva matematicky smer (proti smeru hodinek).</param>
-        /// <returns></returns>
         public void RotateY(double angle)
         {
             var t = Matrix<double>.Build.Dense(3, 3);
@@ -126,7 +124,6 @@ namespace ARBot.Common.Coordinates
         /// Otaci souradnicovou soustavu podle osy X.
         /// </summary>
         /// <param name="angle">Pootoceni v radianech, pouziva matematicky smer (proti smeru hodinek).</param>
-        /// <returns></returns>
         public void RotateX(double angle)
         {
             var t = Matrix<double>.Build.Dense(3, 3);
@@ -139,11 +136,18 @@ namespace ARBot.Common.Coordinates
             Rotation = Rotation * t;
         }
         /// <summary>
-        /// Pootaci souradnicovy system
+        /// Pootaci souradnicovy system (rotace se pridava k dosavadni <see cref="Rotation"/> zprava).
         /// </summary>
-        /// <param name="la">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
+        /// <param name="la">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma pi/2.</param>
         /// <param name="lo">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
-        /// <param name="back"></param>
+        /// <param name="back">
+        /// <c>false</c> - (pri vychozi identite) <see cref="Transform"/> prevede smer
+        /// <c>(cos la·cos lo, cos la·sin lo, sin la)</c> na kladnou osu X (ECEF -&gt; mistni soustava:
+        /// X nahoru, Y na vychod, Z na sever, takze Y se da pouzit jako x a Z jako y pro kresleni).
+        /// <c>true</c> - inverzni rotace: osa X se prevede na ten smer (mistni soustava -&gt; ECEF).
+        /// Zobrazeni bodu na osu X a zpet (ne uz osy Y/Z) hlida
+        /// <c>TransformationTest.Transform_RotateByEcef_AlignsPointWithXAxis</c>.
+        /// </param>
         public void Rotate(double la, double lo, bool back)
         {
             if(back)
@@ -158,10 +162,12 @@ namespace ARBot.Common.Coordinates
             }
         }
         /// <summary>
-        /// 
+        /// Pootaci souradnicovy system podle smeru bodu <paramref name="ecef"/>: spocte z nej
+        /// sferickou sirku a delku (ne geodetickou na elipsoidu) a vola
+        /// <see cref="Rotate(double, double, bool)"/>.
         /// </summary>
-        /// <param name="ecef"></param>
-        /// <param name="back">true - pootoci soustavu tak, ze osa X procazi bodem ecef, tj. Y se da pouzit jako x a Z jako y pro kresleni</param>
+        /// <param name="ecef">Bod, jehoz smer od stredu Zeme urcuje rotaci (velikost nehraje roli).</param>
+        /// <param name="back">Smer rotace, stejny vyznam jako u <see cref="Rotate(double, double, bool)"/>.</param>
         public void Rotate(ECEF ecef, bool back)
         {
             double la = Math.Atan2(ecef.Z, Math.Sqrt(ecef.X * ecef.X + ecef.Y * ecef.Y));

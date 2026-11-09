@@ -181,7 +181,7 @@ public class SyntheticQrRenderTests
 
     /// <summary>
     /// Deska <b>za</b> robotem se nevykresli — jinak by kod „prosvital" skrz robota a cetl se
-    /// odkudkoli, cimz by simulace prestala testovat to, na cem v miси zalezi (kod musi byt
+    /// odkudkoli, cimz by simulace prestala testovat to, na cem v misi zalezi (kod musi byt
     /// ve vyhledu prave kamery).
     /// </summary>
     [Test]

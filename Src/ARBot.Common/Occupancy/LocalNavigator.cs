@@ -402,7 +402,7 @@ namespace ARBot.Common.Occupancy
         /// <summary>
         /// Zahodi rozjetou drahu (pri dalsim tiku). Pouziva se, kdyz se robot octne JINDE, nez
         /// pro co byla draha spoctena - typicky po teleportu ve World pohledu (Shift + klik, viz
-        /// doc/virtual-hw.md). Bez toho by nizsi smycka jela dal po drazе, ktera vede odjinud.
+        /// doc/virtual-hw.md). Bez toho by nizsi smycka jela dal po draze, ktera vede odjinud.
         ///
         /// <para>Ve svetove soustave se grid resit nemusi: integrator ho na novou pozu vycentruje sam
         /// pri dalsim snimku (nove vstoupivsi pruhy vynuluje). V odometricke se ale teleport do
@@ -528,7 +528,7 @@ namespace ARBot.Common.Occupancy
                 }
             }
 
-            // (6) Novy plan nevznikl -> robot jede dal po POSLEDNI drazе. Sama o sobe uz nemusi byt
+            // (6) Novy plan nevznikl -> robot jede dal po POSLEDNI draze. Sama o sobe uz nemusi byt
             //     platna: mapa se mezitim zmenila a muze na ni byt prekazka. Watchdog nizsi smycky
             //     dobrzdi az po Profile.PathControlTimeOut (500 ms) a z 0,8 m/s je brzdna draha
             //     dalsi ~1 m - to je pozde. Proto se draha KAZDY CYKLUS overuje proti aktualni mape

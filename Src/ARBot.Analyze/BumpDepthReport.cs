@@ -61,8 +61,10 @@ namespace ARBot.Analyze
             if (udalosti.Count == 0) { Console.WriteLine("  zadne udalosti."); return; }
 
             // Snimky se ctou az ted a jen z okna - jsou to megabajty na kus. Zacatek okna se
-            // posouva o maxAhead/0,2 m/s zpet, aby byly k dispozici i snimky, na kterych je misto
-            // jeste daleko.
+            // posouva o pevnych 12 s zpet, aby byly k dispozici i snimky, na kterych je misto
+            // jeste daleko. Proc prave 12 s, zapsane neni, a na maxAhead to nezavisi: u udalosti
+            // na zacatku okna pokryje 4 m, ktere predava BumpReport (Arg_maxAhead), jen pri
+            // rychlosti aspon ~0,33 m/s.
             double odFrames = odS - 12.0;
             var frames = new List<(double T, string Name, PolarTraversabilityGrid G)>();
             DateTime t0 = DateTime.MinValue;

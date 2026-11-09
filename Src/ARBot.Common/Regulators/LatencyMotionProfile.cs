@@ -48,8 +48,23 @@ namespace ARBot.Common.Regulators
         private readonly double latency;
         private readonly double stability;
 
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>maxSpeed</c> konstruktoru, zkopírovaný při vzniku: runtime
+        /// (<c>ARBotRuntime</c>) předává <see cref="Configuration.Profile.MaxAllowedSpeed"/>, do které se
+        /// při startu přenese <c>maxspeed=</c> — a to musí proběhnout dřív, než profil vznikne
+        /// (<c>RuntimeBootstrap.ApplyMaxSpeedFromParams</c>). Strop zákona <see cref="Law"/>
+        /// i <see cref="Dist2MaxSpeed"/>.</remarks>
         public double MaxSpeed => maxSpeed;
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>maxOrientationSpeed</c> konstruktoru; runtime předává
+        /// <see cref="Configuration.Profile.MaxAllowedRotationSpeed"/> (parametr konfigurace nemá).
+        /// Strop <see cref="Rot2RotSpeed"/>.</remarks>
         public double MaxRotationSpeed => maxOrientationSpeed;
+        /// <inheritdoc/>
+        /// <remarks>Parametr <c>acceleration</c> konstruktoru; runtime předává
+        /// <see cref="Configuration.Profile.MaxAcceleration"/> (parametr konfigurace nemá). Platí pro
+        /// rozjezd i brzdění a pro rotaci jako zrychlení kola na rameni <c>rozchod/2</c>, tedy úhlové
+        /// zrychlení <c>a/(rozchod/2)</c> [rad/s²].</remarks>
         public double Acceleration => acceleration;
 
         /// <summary>Zpoždění smyčky <c>L</c> [s], se kterým zákon počítá.</summary>

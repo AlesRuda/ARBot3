@@ -171,6 +171,13 @@ namespace ARBot.Common.Devices
         /// </summary>
         public double RightWheelSpeed => rightWheelSpeed;
 
+        /// <summary>
+        /// Diagnosticky textovy vypis ramce: nouzove zastaveni, enkodery [m], napeti [V], proudy [A]
+        /// a rychlosti kol [m/s]. <see cref="HasMeasurement"/>, <see cref="DeviceTimeMs"/> ani
+        /// metadata <see cref="SensorStateBase"/> (razitko, cislo ramce) v nem nejsou; cisla jsou
+        /// formatovana podle aktualni kultury vlakna.
+        /// </summary>
+        /// <returns>Retezec <c>MotorStateBase: IsEmergencyStop=..., ..., RightWheelSpeed=...</c>.</returns>
         public override string ToString()
         {
             return string.Format("MotorStateBase: IsEmergencyStop={0}, LeftEncoder={1}, RightEncoder={2}, Voltage={3}, LeftMotorCurrent={4}, RightMotorCurrent={5}, LeftWheelSpeed={6}, RightWheelSpeed={7}", IsEmergencyStop, LeftEncoder, RightEncoder, Voltage, LeftMotorCurrent, RightMotorCurrent, LeftWheelSpeed, RightWheelSpeed);

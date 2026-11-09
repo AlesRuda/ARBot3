@@ -11,9 +11,14 @@ jeden bod; nahradil původní `Regulator` i `SimplRegulator`, jediný rozdíl by
 
 Doménová dokumentace navazuje na:
 - `Src/ARBot.Common/Regulators` — `IRegulator` (`PointRegulator`, `PathResult`) + `IMotionProfile`
-  (`TrapezoidMotionProfile`, `SqrtMotionProfile`).
-- [imu-and-frames.md](imu-and-frames.md) — souřadnice: world **ENU** + matematická orientace
-  (0 = východ, +CCW). Dráha, geometrie i orientace robota jsou v této konvenci.
+  (`LatencyMotionProfile` výchozí od 25. 9. 2026, `TrapezoidMotionProfile`, `SqrtMotionProfile`).
+- [imu-and-frames.md](imu-and-frames.md) — souřadnice: matematická orientace (+CCW), metry.
+  Dráha, geometrie i orientace robota jsou v **soustavě lokální vrstvy**, ne nutně ve world
+  **ENU**: od 5. 10. 2026 je výchozí `localframe=odom` (odometrická póza `OdomPose`, korekce do ní
+  neskáčou, proti světu je posunutá a pootočená o `FrameTransform`), `localframe=world` vrací
+  světovou ENU pózu z fúze (0 = východ). Regulátor proto musí dostat pózu v téže soustavě jako
+  dráhu — `ControlLoop` mu ji předává přes `RobotState.InFrame(Frame)`. Viz
+  [occupancy-and-local-planning.md](occupancy-and-local-planning.md), „Soustava lokální vrstvy".
 - [ekf-fusion.md](ekf-fusion.md) — `IModelState` (póza + rychlosti) pochází z EKF.
 
 ---

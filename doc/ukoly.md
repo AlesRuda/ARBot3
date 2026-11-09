@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **277**: otevřeno **40** · v kódu, na HW neověřeno **42** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **284**: otevřeno **47** · v kódu, na HW neověřeno **42** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -52,6 +52,13 @@ Témat celkem **277**: otevřeno **40** · v kódu, na HW neověřeno **42** · 
 | otevřeno | Hardware a senzory | [Ladění VPE ve VN100 — kanál náklonu a bias gyra, ne magnetometr; nejdřív měřitelnost a dotaz na VectorNav](#hw-vn100-vpe-ladeni) | 14. 10. 2026 |  |
 | otevřeno | Web a dokumentace | [Články se vzorci po načtení přesazují vzorce (MathJax)](#web-mathjax-presazuje-vzorce) | 14. 10. 2026 |  |
 | otevřeno | Nástroje, záznam a analýza | [Doplnit komentáře v *.cs — nejdřív opravit lživé XML komentáře, pak veřejné rozhraní knihoven](#nast-komentare-kodu) | 8. 11. 2026 |  |
+| otevřeno | Hardware a senzory | [D435/T265 Dispose bourá pipeline z cizího vlákna, i když vlákno kamery ještě běží](#hw-kamera-dispose-po-timeoutu-stop) | 9. 11. 2026 |  |
+| otevřeno | Nástroje, záznam a analýza | [Čtení záznamu polyká vadné a neznámé rámce bez hlášení — vypadá to, že zpráva v záznamu není](#nast-cteni-zaznamu-tiche-chyby) | 9. 11. 2026 |  |
+| otevřeno | Nástroje, záznam a analýza | [ARBot.Analyze prahy bere DepthTimeStamp jako čas expozice, od 15. 9. 2026 je to jen kotva hodin kamery](#nast-prahy-cas-expozice-z-kotvy) | 9. 11. 2026 |  |
+| otevřeno | Nástroje, záznam a analýza | [Opětovný zápis načtené zprávy by dal hlavičku staré verze k jinému layoutu](#nast-prepis-nactene-zpravy-verze) | 9. 11. 2026 |  |
+| otevřeno | Nástroje, záznam a analýza | [DropedOutNum — null z driveru ho nuluje a sloupce „IMU drop“ / „mot drop“ neměří ztrátu měření](#nast-telemetrie-drop-neni-ztrata) | 9. 11. 2026 |  |
+| otevřeno | Provoz na zařízení | [SensorBase — Start po Dispose, nechráněné předávání pole task a mrtvé pole](#prov-sensorbase-zivotni-cyklus) | 9. 11. 2026 |  |
+| otevřeno | Vidění | [Gray16/Gray32.Values ořezává hodnotu na bajt — Resize a UnDistort hloubky by zahodily milimetry](#vid-gray16-values-orez) | 9. 11. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Vidění | [Okluzní pravidlo zahazuje většinu barevných vzorků](#vid-inshadow-zahazuje-vzorky) | 14. 8. 2026 | [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Lokalizace z hran cesty místo z plochy](#lok-koridor-hranova-lokalizace) | 21. 8. 2026 | [lok-fuze-poza-pred-koly](#lok-fuze-poza-pred-koly) |
@@ -1658,6 +1665,17 @@ Chyba 2° ve sklonu posune místo, odkud se barva levé kamery zapíše do gridu
 
 [traversability-grid.md](traversability-grid.md), [map-correlation-localization.md](map-correlation-localization.md) · DevLog [2026-10-10](devlog.md#2026-10-10), [2026-10-13](devlog.md#2026-10-13)
 
+<a id="vid-gray16-values-orez"></a>
+### ⬜ Gray16/Gray32.Values ořezává hodnotu na bajt — Resize a UnDistort hloubky by zahodily milimetry
+
+`vid-gray16-values-orez` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+Setter `IPixel.Values` u `Gray16` a `Gray32` (`Src/ARBot.Common/Common/Gray16.cs`, `Gray32.cs`) dělá `Value = (byte)value[0]`, takže 16bitová hloubka v mm se při kopii ořízne na dolní bajt (1234 mm → 210). Přes `Values` kopírují `Image.Resize` a obě `CameraProjection.UnDistort`. Ověřeno grepem 9. 11. 2026: všech 13 volání `Resize` je nad `BGR32` nebo `Gray` a `UnDistort` volá jen test nad `Gray`, takže dnes se vada neprojevuje nikde. Riziko je do budoucna: první zmenšení nebo odkreslení hloubky touto cestou vyrobí potichu nesmyslnou mapu, která vypadá jako šum D435.
+
+- [ ] Setter Values bez přetypování na byte (Gray16, Gray32); test Resize a UnDistort nad Image<Gray16> s hodnotami nad 255 a Gray32 nad 65535
+
+DevLog [2026-11-09](devlog.md#2026-11-09)
+
 <a id="vid-inshadow-zahazuje-vzorky"></a>
 ### 🧪 Okluzní pravidlo zahazuje většinu barevných vzorků
 
@@ -2243,6 +2261,17 @@ Track 1. 10. 2026 (`20261001-144638.rec`) 15:15:41,819–43,010: mlčely VŠECHN
 
 [perf-monitoring.md](perf-monitoring.md) · DevLog [2026-10-07](devlog.md#2026-10-07), [2026-10-13](devlog.md#2026-10-13)
 
+<a id="prov-sensorbase-zivotni-cyklus"></a>
+### ⬜ SensorBase — Start po Dispose, nechráněné předávání pole task a mrtvé pole
+
+`prov-sensorbase-zivotni-cyklus` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+Životní cyklus `SensorBase` (`Src/ARBot.Common/Devices/SensorBase.cs`) nemá synchronizaci ani stráž `disposed`. (1) Pole `task` se zapisuje ve `Start` a na konci `Process` bez zámku; souběžný `Start` a `UartSensorBase.Stop` umí vyrobit zombie (IsRunning = true, žádné vlákno, Start už nic neudělá). (2) `Start()` nekontroluje `disposed`: panel senzorů obnovuje seznam 1×/s, takže může do 1 s po `SetNoHW` znovu spustit uvolněný senzor — D435 si pak založí pipeline, kterou nikdo nezruší. (3) `lastFrameNum` je mrtvé pole (od úvodního commitu). Ověřeno čtením kódu a volajících 9. 11. 2026, nic z toho nebylo pozorováno; na robotu (headless) se Start/Stop/Dispose senzorů za běhu nevolá. Souvisí s `nast-stop-start-senzoru` a `prov-audit-druha-davka`.
+
+- [ ] Start/Stop/konec Process pod vlastním zámkem, task přiřadit před spuštěním vlákna a nulovat jen vlastní (CompareExchange), Start po Dispose ignorovat s hláškou do Trace, smazat lastFrameNum; testy Start/Stop z více vláken a Dispose → Start
+
+[architecture.md](architecture.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
 <a id="prov-start-limit-sluzba"></a>
 ### 🧪 Služba se po pěti restartech v pěti minutách vzdá a robot je mrtvý
 
@@ -2713,6 +2742,17 @@ Autor 14. 10. 2026: „VPE je možné poladit, jsou tam nějaké filtry a masky.
 - [ ] Rozhodnout (autor) o trvalé konfiguraci; zápis do flash jen rozšířeným `vnrestore.sh` s explicitními hodnotami a zpětným čtením
 
 [imu-and-frames.md](imu-and-frames.md), [VN100IMUBinary.cs](../Src/ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs), [vnprobe.sh](../deploy/vnprobe.sh), [vnrestore.sh](../deploy/vnrestore.sh) · DevLog [2026-10-14](devlog.md#2026-10-14)
+
+<a id="hw-kamera-dispose-po-timeoutu-stop"></a>
+### ⬜ D435/T265 Dispose bourá pipeline z cizího vlákna, i když vlákno kamery ještě běží
+
+`hw-kamera-dispose-po-timeoutu-stop` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+`D435Camera.Dispose` a `T265TrackingCamera.Dispose` (HALArmbian i HALWindows, na Windows i s `ctx.Dispose`) volají nejdřív `SensorBase.Stop`, který po `StopTimeout` 3 s čekání vzdá, a hned potom `Teardown()` na vlákně volajícího — souběžně s vláknem kamery, které může sedět v `TryWaitForFrames`, `pipeline.Start` nebo vlastním Teardownu. Je to tatáž třída rizika jako zatuhnutí z 13. 9. 2026 („teardown z cizího vlákna zatuhne“, doc/plan-drive-hold.md), kvůli kterému vzniklo `IRecoverableCamera`. Dispose kamer volá jen `SetNoHW` (UI: menu bez HW, změna režimu HW, Run → View); headless služba na robotu kamery neuvolňuje vůbec. Ověřeno čtením kódu a volajících 9. 11. 2026; nepozorováno a neměřeno, jak často jedno kolo smyčky přes 3 s trvá. Související: `hw-d435-vlakno-zatuhlo-po-restartu`, `prov-sigsegv-pri-stop`.
+
+- [ ] Když Stop vzdal čekání, teardown odložit na vlákno kamery (příznak + hák na konci Process), ne bourat z cizího vlákna; test falešného senzoru s blokujícím GetMeasurement; na zařízení nebo ve Windows UI SetNoHW během reconnectu D435
+
+[plan-drive-hold.md](plan-drive-hold.md), [hardware.md](hardware.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
 
 <a id="hw-neopixel-armbian"></a>
 ### 🧪 Driver NeoPixel (WS2812) přes SPI na Armbianu
@@ -3220,14 +3260,64 @@ Pokyn autora 8. 11. 2026: připravit plán, jak doplnit komentáře k `*.cs` sou
 - [x] Rozhodnout (autor): `clipper.cs` do `ThirdParty/` a mrtvý kód — autor: „Clipper reálně není potřeba, ty nepoužité také odstraň“ (8. 11. 2026)
 - [x] Smazat mrtvý kód (32 souborů): 16 kandidátů + ClipperLib a `Point2D.PolyUnion`, kaskáda (vrstva FPGA ZBoardu `RegisterFile`/`IMMR`/`IGPIO`/`IBus`/`GPIOEdge`/`ISonar`/`II2C`, `ServoBase`/`ServoDriverBase`, složka `HAL/NMEA`, `FTDISpi`/`FTDISpiToken`), reference a binárka `FTD2XX_NET`; nepoužití nezávisle ověřili 4 agenti, zmínky v kódu a doc/ upravené; build x64 + OrangePi, testy, 0 typů bez odkazu. Zakomentovaný kód s odkazy na smazané typy zůstal (pravidlo CLAUDE.md, rozhodne autor) (8. 11. 2026)
 - [x] Fáze 1: opravit 232 vadných XML komentářů (CS1570–CS1574, CS1587, CS1711, CS1734) — workflow 4 dávky + nezávislý kontrolor (7 chyb opraveno), ruční vzorek 15 souborů (2 věcné chyby: `speedLimit` ořezává ±), 8 varování odkrytých opravou XML (`CorrelationCovariance`), větev `#else` v `NativeComputeUnit`; vadných 0 na x64 i OrangePi, `--diff` jen komentáře, testy 1 956 / 184 / 175 (8. 11. 2026)
-- [ ] Opravit nálezy z fáze 1 mimo její rozsah (komentáře nesedící na kód, dokumentace u jiného členu, prázdné tagy, cyrilice; seznam v `plan-komentare-kodu.md`)(`FTDISpi.GetToken` odpadl — smazán jako mrtvý kód)
+- [x] Opravit nálezy z fáze 1 mimo její rozsah (komentáře nesedící na kód, dokumentace u jiného členu, prázdné tagy, cyrilice; seznam v `plan-komentare-kodu.md`)(`FTDISpi.GetToken` odpadl — smazán jako mrtvý kód) — všech 17 potvrzeno a opraveno, workflow zápis + nezávislá kontrola (9. 11. 2026)
 - [x] `tools/komentare.cs`: audit i pro OrangePi (do té doby jen x64; kód pod `#else` / `#if IsARM64` kompilátor na x64 nevidí) — navíc překlad `ARBot.Headless` pod OrangePI, varování obou se sloučí; přibyla 3 (porty UART v `Profile` pod `#if IsARM64`) (9. 11. 2026)
 - [x] Fáze 2 (zbytek): testy mimo CS1591 (`NoWarn` pro `*.Tests` v `Src/Directory.Build.targets`), `#pragma` jen kolem 115 deklarací v `ParamRegistry`, ratchet v CI (`tools/komentare.cs --check`, job `komentare` na Windows: CS1591 v žádné knihovně a vadné XML v žádném projektu nesmí proti `doc/komentare.md` z HEAD vzrůst, knihovna na nule = porucha měření); CS1591 3 025 → 1 301. Čistý klon našel dvě vady mimo komentáře, obě opravené: `ARBot.Record.csproj` bez `Exists` u `NativeLib.dll` (řešení z klonu nešlo postavit) a `.gitignore` `[Ll]ogs/` schovávající `ImageMsgIoTest.cs` (nikdy nebyl v gitu ani v CI). Ověřeno čistým klonem včetně záměrné regrese; na GitHubu job poběží až po pushi (9. 11. 2026)
-- [ ] Fáze 3: veřejné rozhraní knihoven po dávkách (rozhraní a `Message`, `*Msg`, fúze, konfigurace, occupancy, navigace, mise, HAL, Runtime)
+- [x] Fáze 3, dávka 1: základ zpráv (`Message`, `INamedMessage`, `Extensions`, `Info`, `ImageMsg`), senzorů (`SensorBase`, `MotorStateBase`, `CameraFrame`, `GPSState`, `MissionSeams`) a regulátorů (`RegulatorWayPoint`, `PathSegment`, profily pohybu, `PointRegulator`, `RegulatorResult`) — 107 členů, rozhraní z plánu už dokumentaci měla; CS1591 1 301 → 1 179 (s nálezy); kontroloři opravili 16 chyb v nových komentářích (a 5 v opravách nálezů z fáze 1); druhé kolo opravilo další lživé komentáře (TimeSpan „v s“, GPSState.Orientation, IRouteProbe, „dráha ve world ENU“, Dispose kamer, cyrilice, `Message.Verze`, record-replay.md) a vyšetřilo 15 podezření na vady kódu → 7 nových témat (`nast-cteni-zaznamu-tiche-chyby`, `nast-prepis-nactene-zpravy-verze`, `nast-telemetrie-drop-neni-ztrata`, `prov-sensorbase-zivotni-cyklus`, `hw-kamera-dispose-po-timeoutu-stop`, `vid-gray16-values-orez`, `nast-prahy-cas-expozice-z-kotvy`) (9. 11. 2026)
+- [ ] Smazat mrtvé členy uvnitř živých typů, které výčet typů bez odkazu nevidí (`ECEF` explicitní operátory na `Vector3`/`Point2D` — navíc s komentářem „Y na sever“ proti kódu `-e.Z`; `Message.Write(BinaryWriter, string[])` a `ReadStringArray`; `SensorBase.lastFrameNum`, viz `prov-sensorbase-zivotni-cyklus`) — změna kódu, rozhodne autor (rozhodnutí 4 mluvilo o typech)
+- [ ] Otevřená otázka z dávky 1: `DefaultMeasurementMapper.FromGpsHeading` a test `Gps_DvouantennovyKurz_*` mluví o „dvouanténovém přijímači“, `GPSState.Orientation` je ale `HeadVeh` z UBX-NAV-PVT; co `HeadVeh` na našem přijímači znamená (DR, nebo kopie headMot), ověřit proti ICD u-bloxu a opravit komentáře
+- [ ] Fáze 3: veřejné rozhraní knihoven po dalších dávkách (`*Msg`, fúze, konfigurace, occupancy, navigace, mise, HAL, Runtime)
 - [ ] Fáze 4: neveřejná logika — dlouhé metody bez komentáře na horké cestě a tam, kde se opakovaně hledalo; hlavička `BackProject.cs`
 - [ ] Fáze 5: angličtina v dotčených souborech, UI a `ARBot.Analyze` jen hlavičky
 
 [plan-komentare-kodu.md](plan-komentare-kodu.md), [komentare.md](komentare.md), [komentare.cs](../tools/komentare.cs) · DevLog [2026-11-08](devlog.md#2026-11-08), [2026-11-09](devlog.md#2026-11-09)
+
+<a id="nast-cteni-zaznamu-tiche-chyby"></a>
+### ⬜ Čtení záznamu polyká vadné a neznámé rámce bez hlášení — vypadá to, že zpráva v záznamu není
+
+`nast-cteni-zaznamu-tiche-chyby` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+`MessageReader.Read` (`Src/ARBot.Common/Communication/MessageReader.cs`) chytí výjimku z deserializace a vrátí `null`. Jediná stopa je `Debug.WriteLine` v `Message.FromData` a u neznámého jména, takže v Release nezůstane nic a v Debug buildu jde stack trace na každý rámec bez škrcení. Volající `null` tiše přeskočí (`FileMessageSource`, `TelemetryScanner`, `GpxExport`, `ARBot.Analyze/RecordFile`), takže nečitelný typ se v přehrávání, telemetrii, GPX i v rozborech tváří, jako by v záznamu nebyl — táž třída pasti jako `nast-analyze-katalog-zaznamu`, jen pro vadný payload místo chybějícího typu. Robota se to netýká (Headless jede jen `Mode.Run` a záznam nečte), jde o offline nástroje; v `ARBot.Analyze` navíc není Trace listener, takže potřebuje souhrn na `Console.Error`. `DiagnostikaPoruchTests` tyto soubory ve výčtu nemá. Ověřeno čtením kódu 9. 11. 2026 (vyšetřování při dávce 1 komentářů); jak často deserializace nad skutečnými záznamy selhává, změřené není.
+
+- [ ] Hlášení přes PoruchaHlasic do Trace (klíč typ + verze + druh výjimky), počítadla ve sdíleném objektu čtenáře, souhrn na Console.Error v ARBot.Analyze, Debug.WriteLine z Message.FromData pryč; rozšířit DiagnostikaPoruchTests; test se zkrácenými rámci
+
+[record-replay.md](record-replay.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="nast-prahy-cas-expozice-z-kotvy"></a>
+### ⬜ ARBot.Analyze prahy bere DepthTimeStamp jako čas expozice, od 15. 9. 2026 je to jen kotva hodin kamery
+
+`nast-prahy-cas-expozice-z-kotvy` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+`PrahyReport` (`Src/ARBot.Analyze/PrahyReport.cs`) začíná budoucí dráhu robotu v `DepthTimeStamp` jako v čase expozice hloubky. Od 15. 9. 2026 (9e0e006) ale ovladače D435 vedou obě razítka přes `DeviceClockAnchor` založený razítkem barvy prvního snímku, který dostane `TimeBase.Now` z vyzvednutí. Rozdíl proti `TimeStamp` je proto jen kolísání latence a drift proti prvnímu snímku, ne latence, jak výslovně říká `CameraFrame` i doc/record-replay.md. U novějších záznamů tak dráha začíná v čase vyzvednutí a tištěná hodnota „čas vyzvednutí − čas expozice“ je zavádějící. Starší záznamy (před 15. 9.) měly jinou základnu a měření 10. 10. 2026 nad 46 záznamy obě míchalo. Odhad bočního posunu dráhy je 4–8 cm ve 4 m při otáčení proti prahu 0,2 m, takže závěrům `vid-grid-prahy-realna-data` by to nemělo měnit řád — změřené to ale není. Nalezeno čtením kódu 9. 11. 2026.
+
+- [x] Opravit větu v doc/traversability-grid.md (9. 11. 2026)
+- [ ] V PrahyReport začínat dráhu v TimeStamp − latence jako explicitním předpokladem (--latency=), řádek o čase expozice přejmenovat nebo smazat; A/B --latency=0 proti 50 nad několika jízdami
+
+[traversability-grid.md](traversability-grid.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="nast-prepis-nactene-zpravy-verze"></a>
+### ⬜ Opětovný zápis načtené zprávy by dal hlavičku staré verze k jinému layoutu
+
+`nast-prepis-nactene-zpravy-verze` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+`MessageWriter.Write` dává do hlavičky rámce `msg.Verze`, kterou čtenář přepsal na verzi dat ze záznamu. U většiny tříd `ToData` píše vždy aktuální layout, takže znovu zapsaná zpráva ze starého záznamu by měla hlavičku nesedící na data (`IMUState` v1 by se příště četl posunutě, `GPSState` v1 by se podruhé „převedl ze stupňů“). Šest tříd (`DriveCommandMsg`, `FreeRunMsg`, `GraphNavigationMsg`, `LocalPlanMsg`, `OccupancyGridMsg`, `RobotStateMsg`) naopak větví `ToData` podle `Verze` a zapsaly by starý layout. `doc/record-replay.md` do 9. 11. 2026 tvrdil, že povýšení na aktuální verzi udělá „další zápis“ — opraveno. Dnes žádná cesta načtené zprávy znovu nezapisuje (`RecordingTarget` jen v Run a v `ARBot.Record` nad živými senzory), takže jde o latentní past pro první nástroj na ořez, kopii nebo sloučení záznamů. Ověřeno čtením kódu, ne testem round-tripu.
+
+- [x] Opravit doc/record-replay.md (povýšení se neděje, šest výjimek z pravidla 2) a komentář u Message.Verze (9. 11. 2026)
+- [ ] Pojistka v kódu, až vznikne přepisovač: oddělit verzi dat od verze, kterou ToData umí zapsat (MessageWriter odmítne nesoulad, nebo explicitní povýšení); test round-tripu GPSState v1, IMUState v1, LocalPlanMsg v2
+
+[record-replay.md](record-replay.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="nast-telemetrie-drop-neni-ztrata"></a>
+### ⬜ DropedOutNum — null z driveru ho nuluje a sloupce „IMU drop“ / „mot drop“ neměří ztrátu měření
+
+`nast-telemetrie-drop-neni-ztrata` · vada · **otevřeno** · nalezeno 9. 11. 2026
+
+`SensorBase.Process` (`Src/ARBot.Common/Devices/SensorBase.cs`) zapisuje do `lastMeasurement` i `null`. Null z driveru tím smaže nevyzvednuté měření a vynuluje řetězec `DropedOutNum`. Ztráta snímku kamery je prakticky nulová: D435 vrací null až po ≥ 1 s bez snímku a pull v `ControlLoop` jede 10 Hz. Skutečný dopad je v čítači: IMU, GPS, BMS a motory jdou za běhu jen událostí a nikdo je nevyzvedává, takže `DropedOutNum` počítá měření od posledního null (u VN100 chyba paketu, u SDC2160Ex nikdy). Telemetrie (`ARBot/Telemetry/TelemetryColumns.cs`) ho přitom vydává za „fúze má ve vstupu díry“. Ověřeno čtením kódu a volajících 9. 11. 2026; nad záznamem neověřeno.
+
+- [ ] V Process zapisovat lastMeasurement jen pro ne-null; čítač buď popsat poctivě, nebo zavést skutečný čítač ztrát; test falešného senzoru [m1, null] a [m1, null, m2]
+- [ ] Nad záznamem ze zařízení (ARBot.Analyze dump) ověřit, že „IMU drop“ za běhu monotónně roste a nuluje se jen u chyb paketu VN100
+
+[telemetry-view.md](telemetry-view.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
 
 <a id="nast-profil-sceny"></a>
 ### 🧪 Profil scény před robotem — surové body hloubky a vysvětlení klasifikace buněk gridu

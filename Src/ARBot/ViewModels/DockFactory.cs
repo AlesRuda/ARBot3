@@ -39,17 +39,20 @@ namespace ARBot.ViewModels
         public DebugOutputTool DebugOutput { get; private set; }
 
         /// <summary>
-        /// Inicializace layoutu. Nastavuje tvurce hostitelskeho okna, aby fungovala
-        /// plovouci okna - bez <see cref="Dock.Model.FactoryBase.DefaultHostWindowLocator"/> by se dockable po
-        /// vytazeni mimo hlavni okno jen "ztratil" (Dock nema z ceho okno vytvorit).
-        /// </summary>
-        /// <summary>
         /// Korenovy layout, aby se pri zmene aktivniho tabu dal projit CELY strom (dokument muze
         /// zit ve vlastni dokovaci skupine, ne jen v <see cref="DocumentDock"/>) — viz
         /// <see cref="OnActiveDockableChanged"/>.
         /// </summary>
         private IDockable rootLayout;
 
+        /// <summary>
+        /// Inicializace layoutu. Nastavuje tvurce hostitelskeho okna, aby fungovala
+        /// plovouci okna - bez <see cref="Dock.Model.FactoryBase.DefaultHostWindowLocator"/> by se dockable po
+        /// vytazeni mimo hlavni okno jen "ztratil" (Dock nema z ceho okno vytvorit).
+        /// Navic si ulozi korenovy layout do <c>rootLayout</c> a prihlasi se na
+        /// <c>ActiveDockableChanged</c> (prepocet <see cref="DocumentBase.IsActive"/>).
+        /// </summary>
+        /// <param name="layout">Korenovy layout predany Docku.</param>
         public override void InitLayout(IDockable layout)
         {
             rootLayout = layout;

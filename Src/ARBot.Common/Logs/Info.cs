@@ -24,14 +24,25 @@ namespace ARBot.Common.Logs
     public class Info:Message
     {
         string msg;
+
+        /// <summary>Prazdna hlaska v aktualni verzi 2. Slouzi i jako prototyp v katalogu zprav
+        /// (<c>MessageCatalog.CommonDefaults</c>); vola ho i <see cref="Build()"/>, ktery z prototypu
+        /// vyrabi novou instanci.</summary>
         public Info():base("Info", 2)
         {
         }
+
+        /// <summary>Hlaska s textem. Cas, oblast a uroven doplnuje volajici - <c>TraceInfoBridge</c>
+        /// je nastavuje z <c>TimeBase.Now</c> a <c>TraceLogContext</c> (jinak <c>"App"</c> / <c>"Debug"</c>).</summary>
+        /// <param name="msg">Text hlasky.</param>
         public Info(string msg):this()
         {
             this.msg=msg;
         }
 
+        /// <summary>Text hlasky. U hlasek z <c>TraceInfoBridge</c> je to jeden radek <c>Trace</c>/<c>Debug</c>
+        /// (kusy z <c>Write</c> bez konce radku se slepi az do <c>WriteLine</c>). <c>null</c> se zapise
+        /// jako prazdny retezec.</summary>
         public string Message
         {
             get
@@ -54,6 +65,10 @@ namespace ARBot.Common.Logs
         /// <summary>Uroven hlasky (napr. "Debug", "Warning"). Prazdne = neznamo.</summary>
         public string Level { get; set; } = string.Empty;
 
+        /// <inheritdoc/>
+        /// <remarks>Layout verze 2: text (<c>BinaryWriter.Write(string)</c>, <c>null</c> jako prazdny),
+        /// <see cref="TimeStamp"/> (<c>DateTime.ToBinary</c> pres zakladni <c>Write(bw, DateTime)</c>),
+        /// <see cref="Area"/> a <see cref="Level"/> (retezce, <c>null</c> jako prazdne).</remarks>
         public override void ToData(BinaryWriter bw)
         {
             bw.Write(msg ?? string.Empty);
@@ -62,6 +77,9 @@ namespace ARBot.Common.Logs
             bw.Write(Level ?? string.Empty);
         }
 
+        /// <inheritdoc/>
+        /// <remarks>Verze 1 nese jen text; <see cref="TimeStamp"/> pak zustane <c>default</c>
+        /// a <see cref="Area"/> i <see cref="Level"/> prazdne.</remarks>
         public override void FromData(BinaryReader br)
         {
             msg = br.ReadString();
@@ -78,6 +96,10 @@ namespace ARBot.Common.Logs
             Level = br.ReadString();
         }
 
+        /// <inheritdoc/>
+        /// <remarks>Jen vola zakladni implementaci. Zakomentovana vetev (kdyz prvni tri bajty vypadaji
+        /// jako ASCII, precist cely payload jako text bez delkoveho prefixu) je v souboru od jeho prvni
+        /// verze v repozitari (commit 50b5660); k cemu slouzila, zapsane neni.</remarks>
         public override void FromData(Encoding encoding, byte[] data)
         {
     /*        if (data.Length > 3 && !(data[0] >= 128 || data[1] >= 128 || data[2] >= 128))
@@ -87,11 +109,16 @@ namespace ARBot.Common.Logs
             }*/
             base.FromData(encoding, data);
         }
+
+        /// <inheritdoc/>
         public override Message Build()
         {
             return new Info();
         }
 
+        /// <summary>Vrati jen text hlasky (<see cref="Info.Message"/>), bez casu, oblasti a urovne;
+        /// u hlasky zalozene bez textu <c>null</c>.</summary>
+        /// <returns>Text hlasky.</returns>
         public override string ToString()
         {
             return Message;

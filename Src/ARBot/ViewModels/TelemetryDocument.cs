@@ -576,11 +576,6 @@ namespace ARBot.ViewModels
         }
     }
 
-    /// <summary>
-    /// Jeden zaskrtavaci prepinac (sloupec tabulky nebo typ zpravy ve filtru radku). Zmena
-    /// hlasi zpet dokumentu callbackem - prepinace jsou dva ruzne seznamy s ruznou reakci,
-    /// ale stejnym chovanim, takze si zaslouzi jednu tridu.
-    /// </summary>
     /// <summary>Zadost tabulky o vykresleni rad v grafu.</summary>
     /// <param name="Series">Rady k vykresleni vyrobene z prave zaskrtnutych sloupcu (muze byt i
     /// prazdne), uz v konvenci podle <paramref name="WorldAngles"/>.</param>
@@ -599,6 +594,11 @@ namespace ARBot.ViewModels
         Chart,
     }
 
+    /// <summary>
+    /// Jeden zaskrtavaci prepinac (sloupec tabulky nebo typ zpravy ve filtru radku). Zmena
+    /// hlasi zpet dokumentu callbackem - prepinace jsou dva ruzne seznamy s ruznou reakci,
+    /// ale stejnym chovanim, takze si zaslouzi jednu tridu.
+    /// </summary>
     public partial class TelemetryToggle : ObservableObject
     {
         private readonly Action<TelemetryToggle, TelemetryToggleKind> onChanged;

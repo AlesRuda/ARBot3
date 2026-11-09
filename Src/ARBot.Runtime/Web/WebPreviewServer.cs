@@ -211,16 +211,8 @@ namespace ARBot.Robot.Web
         }
 
         /// <summary>
-        /// <b>Vyber mise</b> (<c>POST /mission?m=freerun</c>). Mise se jmenem <c>none</c> ani
-        /// neznama neprojde (400), a hlavne: <b>gate na nouzove zastaveni se vyhodnocuje TADY</b>
-        /// (409), ne jen v prohlizeci. Klientska kontrola je pohodli, tahle je pojistka - vyber
-        /// mise robota nakonec rozjede, takze to musi projit jen clovek stojici u nej.
-        ///
-        /// <para>Hodnota jde <b>query stringem</b>, ne telem: <see cref="HttpMini"/> cte jen
-        /// hlavicku a kvuli jednomu retezci nema smysl do nej pridavat cteni tela.</para>
-        /// </summary>
-        /// <summary>
-        /// <b>Zapis namerene kalibrace do senzoru</b> — <c>POST /magcal/write</c>.
+        /// <b>Zapis namerene kalibrace do senzoru</b> — <c>POST /magcal/write</c>
+        /// (a <c>POST /magcal/writehardiron</c> s <paramref name="hardIronOnly"/> = <c>true</c>).
         ///
         /// <para>⚠️ Gate je <b>tady na serveru</b>, ne jen skrytim tlacitka: skryte tlacitko neni
         /// pojistka. Zapis projde jen pri hotovem pokryti a <b>drzenem nouzovem zastaveni</b> —
@@ -286,6 +278,18 @@ namespace ARBot.Robot.Web
             }
         }
 
+        /// <summary>
+        /// <b>Vyber mise</b> (<c>POST /mission?m=freerun</c>). Mise se jmenem <c>none</c> ani
+        /// neznama neprojde (400), a hlavne: <b>gate na nouzove zastaveni se vyhodnocuje TADY</b>
+        /// (409), ne jen v prohlizeci. Klientska kontrola je pohodli, tahle je pojistka - vyber
+        /// mise robota nakonec rozjede, takze to musi projit jen clovek stojici u nej.
+        ///
+        /// <para>Hodnota jde <b>query stringem</b>, ne telem: <see cref="HttpMini"/> cte jen
+        /// hlavicku a kvuli jednomu retezci nema smysl do nej pridavat cteni tela.</para>
+        /// </summary>
+        /// <param name="s">Proud spojeni s klientem, do ktereho se pise odpoved.</param>
+        /// <param name="req">Rozebrany prvni radek pozadavku (projde jen metoda <c>POST</c>, jmeno
+        /// mise v parametru <c>m</c>).</param>
         private void HandleMission(System.IO.Stream s, HttpRequestLine req)
         {
             if (onMission == null) { HttpMini.WriteText(s, 404, "vyber mise tahle aplikace nenabizi"); return; }

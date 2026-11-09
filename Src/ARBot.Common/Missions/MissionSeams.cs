@@ -43,6 +43,16 @@ namespace ARBot.Common.Missions
     /// <summary>Vysledek zkousky, jestli na cil vede po siti trasa.</summary>
     public readonly struct RouteProbeResult
     {
+        /// <summary>Vysledek zkousky; vyrabi ho <c>GlobalNavigator.Probe</c> (a testovaci nahrazky).</summary>
+        /// <param name="reachable">Vede na cil po siti trasa (<see cref="Reachable"/>).</param>
+        /// <param name="lengthM">Delka trasy od robotu k cili [m] (<see cref="LengthM"/>);
+        /// <c>GlobalNavigator.Probe</c> pri nedosazitelnem cili dava 0.</param>
+        /// <param name="snappedTarget">Cil prichyceny na sit (<see cref="SnappedTarget"/>);
+        /// <c>null</c> = prichyceni neprobehlo.</param>
+        /// <param name="offRoadM">Vzdalenost suroveho cile od site [m] (<see cref="OffRoadM"/>).
+        /// Vychozi 0 zustane i tehdy, kdyz se nemerilo (bez pozy, bez hrany, chyba zkousky) — od
+        /// „cil lezi primo na siti" to rozlisi jen <paramref name="snappedTarget"/> = <c>null</c>
+        /// (past se ztracenym odstupem viz doc/track-mission.md).</param>
         public RouteProbeResult(bool reachable, double lengthM,
                                 LLA snappedTarget = null, double offRoadM = 0)
         {
@@ -55,7 +65,12 @@ namespace ARBot.Common.Missions
         /// <summary>Vede na cil po siti trasa?</summary>
         public bool Reachable { get; }
 
-        /// <summary>Delka nalezene trasy [m]; ukazuje se obsluze pred potvrzenim cile.</summary>
+        /// <summary>
+        /// Delka nalezene trasy [m]. Mise ji predavaji do sve zpravy
+        /// (<c>MissionMsg.AcceptedRouteLengthM</c>, <c>TrackMsg.RouteLengthM</c>).
+        /// <para>Driv se ukazovala obsluze pred potvrzenim cile; potvrzovani bylo 26. 8. 2026
+        /// zruseno (doc/decisions.md, doc/robotour-mission.md).</para>
+        /// </summary>
         public double LengthM { get; }
 
         /// <summary>
@@ -85,8 +100,11 @@ namespace ARBot.Common.Missions
     /// <summary>
     /// Zkouska dosazitelnosti cile v grafu cest, <b>bez</b> zmeny aktivniho cile navigace.
     ///
-    /// <para>Delam se uz pri prijeti kodu, protoze jinak by se <c>NoRoute</c> zjistilo az za jizdy —
-    /// a soucasne to da obsluze delku trasy, tedy udaj, podle ktereho lze cil zkontrolovat.</para>
+    /// <para>Dela se uz pri prijeti kodu (<c>RobotourMission</c>) a pred jizdou na dalsi bod seznamu
+    /// (<c>TrackMission</c>, ktera tudy pri odjezdu i prichycuje vsechna mista), protoze jinak by se
+    /// <c>NoRoute</c> zjistilo az za jizdy. Delku trasy mise jen zapisuji do sve zpravy
+    /// (<see cref="RouteProbeResult.LengthM"/>); obsluha cil nepotvrzuje — potvrzovani bylo
+    /// 26. 8. 2026 zruseno (doc/decisions.md, doc/robotour-mission.md).</para>
     /// </summary>
     public interface IRouteProbe
     {

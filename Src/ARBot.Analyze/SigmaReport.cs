@@ -77,7 +77,7 @@ namespace ARBot.Analyze
                   + "tiskne se jen rozpad podle mnozstvi dukazu.");
             Console.WriteLine();
 
-            // Bере se jen to, co korelator povazoval za pouzitelne (Reason = Ok = 0).
+            // Bere se jen to, co korelator povazoval za pouzitelne (Reason = Ok = 0).
             var ok = msgs.Where(m => m.Reason == 0).ToList();
             Console.WriteLine($"Pouzitelnych cyklu (Reason=Ok): {ok.Count}");
             if (ok.Count == 0) return;

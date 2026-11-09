@@ -11,6 +11,14 @@ using System.Windows;
 
 namespace ARBot.Common.Logs
 {
+    /// <summary>
+    /// Rozsirujici metody nad body a obrazem sjizdnosti: linearni regrese bodu
+    /// (<see cref="LinearRegesion"/>; vola ji <c>RANSAC</c> jako proklad vzorku) a hledani hranic cesty
+    /// po radcich obrazu (<see cref="PathEdges"/>, <see cref="PathEdges2"/>, <see cref="PathEdges3"/>).
+    /// Se zpravami nesouvisi; proc lezi v <c>Logs</c>, zapsane neni. Varianty <c>PathEdges*</c> se
+    /// k 9. 11. 2026 nikde nevolaji - hranice cesty za behu pocita <c>IComputeUnit.PathEdges</c>
+    /// v <c>CameraFrameProcessor</c>.
+    /// </summary>
     public static partial class Extensions
     {
         //public static System.Windows.Media.Color GetPixelColor(this BitmapSource bitmap, int x, int y)
@@ -417,11 +425,14 @@ namespace ARBot.Common.Logs
 
 
         /// <summary>
-        /// Nad polem bodu spocte linearni regresi
-        /// x=a*y+b;
+        /// Nad polem bodu spocte linearni regresi (nejmensi ctverce). Nezavislou promennou je osa
+        /// s vetsim rozptylem bodu: <c>y = a·x + b</c>, kdyz se body vic rozbihaji v X, jinak
+        /// <c>x = a·y + b</c>. Stejny vypocet jako <see cref="Line2D.LinearRegesion(IEnumerable{Point2D})"/>.
         /// </summary>
-        /// <param name="points"></param>
-        /// <returns></returns>
+        /// <param name="points">Prokladane body; vycisli se jednou.</param>
+        /// <returns>Primka <c>A·x + B·y + C = 0</c> (koeficienty nenormovane: u prvni varianty
+        /// <c>B = 1</c>, u druhe <c>A = −1</c>), nebo <c>null</c> pro prazdnou mnozinu a pro
+        /// body s nulovym rozptylem (vsechny totozne).</returns>
         public static Line2D LinearRegesion(this IEnumerable<Point2D> points)
         {
             double x, y;
@@ -465,9 +476,16 @@ namespace ARBot.Common.Logs
 
         /// <summary>
         /// Hleda hranice cesty
+        /// <para>Po radcich od spodniho nahoru: leva hrana je sloupec, kde je kumulativni soucet
+        /// <c>128 − v</c> od leveho okraje nejvetsi (a kladny), prava totez od praveho okraje.
+        /// Radek se bere, jen kdyz je podil sjizdnych pixelu (<c>v &gt; 128</c>) v celych procentech
+        /// (zaokrouhleno dolu) vetsi nez 10 a mensi nez 90 a aspon jedna hrana se nasla mimo okraj
+        /// obrazu; kdyz se hrany prekrizi, zustane jen ta s vetsim souctem (pri shode zadna).</para>
         /// </summary>
-        /// <param name="image"></param>
-        /// <returns></returns>
+        /// <param name="image">Obraz sjizdnosti (1 bajt na pixel, nad 128 = sjizdne); nemeni se.</param>
+        /// <returns>Hranice radku, ktere podminky splnily, od spodniho nahoru. <c>Left</c>/<c>Right</c>
+        /// jsou sloupce v pixelech; <c>null</c> = hrana nenalezena (zadny kladny soucet) nebo na okraji
+        /// obrazu (sloupec 0, resp. posledni), nebo zahozena pri prekrizeni.</returns>
         public static IEnumerable<PathEdge> PathEdges(this Image<Gray> image)
         {
             List<PathEdge> l = new List<PathEdge>();
@@ -575,9 +593,16 @@ namespace ARBot.Common.Logs
 
         /// <summary>
         /// Hleda hranice cesty
+        /// <para>Po radcich od spodniho nahoru vezme prechody mezi sousednimi pixely (sjizdne =
+        /// <c>v &gt; 128</c>). Leva hrana je nabezny prechod (nesjizdne → sjizdne) s nejvetsim kladnym
+        /// souctem <c>128 − v</c> od leveho okraje po nej (vcetne), prava sestupny prechod s nejvetsim
+        /// kladnym souctem za nim do praveho okraje. Radek se bere, jen kdyz je podil sjizdnych pixelu
+        /// v celych procentech (zaokrouhleno dolu) vetsi nez 10 a mensi nez 90.</para>
         /// </summary>
-        /// <param name="image"></param>
-        /// <returns></returns>
+        /// <param name="image">Obraz sjizdnosti (1 bajt na pixel, nad 128 = sjizdne); nemeni se.</param>
+        /// <returns>Hranice od spodniho radku nahoru: obe hrany, jen kdyz leva lezi vlevo od prave
+        /// (jinak radek nic neprida), nebo jen ta jedna, ktera se nasla (druha <c>null</c>).
+        /// <c>Left</c>/<c>Right</c> jsou sloupce v pixelech (prvni pixel za prechodem).</returns>
         public static IEnumerable<PathEdge> PathEdges2(this Image<Gray> image)
         {
             List<PathEdge> l = new List<PathEdge>();
@@ -642,9 +667,15 @@ namespace ARBot.Common.Logs
         }
         /// <summary>
         /// Hleda hranice cesty
+        /// <para>Pro kazdy radek (od spodniho nahoru) vybere z prechodu mezi sjizdnym a nesjizdnym
+        /// (<c>v &gt; 128</c>) tvar sjizdne oblasti s nejvetsi shodou s obrazem: cely radek, od nabezne
+        /// hrany do konce, od zacatku do sestupne hrany, mezi nabeznou a nekterou dalsi sestupnou
+        /// hranou, nebo nic. Shoda priblizne secte <c>v</c> uvnitr oblasti a <c>256 − v</c> mimo ni.</para>
         /// </summary>
-        /// <param name="image"></param>
-        /// <returns></returns>
+        /// <param name="image">Obraz sjizdnosti (1 bajt na pixel, nad 128 = sjizdne); nemeni se.</param>
+        /// <returns>Nejvys jedna hranice na radek, od spodniho nahoru. <c>Left</c>/<c>Right</c> jsou
+        /// sloupce v pixelech (prvni pixel za prechodem); <c>null</c> = oblast saha k okraji obrazu
+        /// (obe <c>null</c> = cely radek sjizdny). Radek, kde vyjde nejlip „nic", ve vysledku chybi.</returns>
         public static IEnumerable<PathEdge> PathEdges3(this Image<Gray> image)
         {
             Stopwatch sw = new Stopwatch();

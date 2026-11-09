@@ -583,7 +583,7 @@ namespace ARBot.Robot.Web
         {
             var sb = new StringBuilder(512);
 
-            // ⚠️ Stav mise se ctе PRED nasim zamkem, ne pod nim. Jeho vlastnosti (PhaseText,
+            // ⚠️ Stav mise se cte PRED nasim zamkem, ne pod nim. Jeho vlastnosti (PhaseText,
             // WaitingFor, Elapsed) berou zamek MISE, takze sahat na ne s drzenym `gate` znamena
             // poradi zamku "WebStatus -> mise" - a mise publikuje zpravy, tedy drzi svuj zamek
             // a chce nas. Presne tak 17. 9. 2026 zatuhl runtime pri volbe mise. Snimek to poradi

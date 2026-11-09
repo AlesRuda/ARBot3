@@ -183,7 +183,12 @@ každý 5. snímek dává 50 410 snímků jedné kamery s budoucí dráhou. Repl
 třídu v záznamu ve všech buňkách.
 
 **Pravdou je projetá dráha.** Buňka je projetá, když její těžiště leží do 0,2 m od dráhy, kterou
-robot vzápětí ujel. Dráha se integruje z fúzovaných `v`, `ω` od času expozice hloubky.
+robot vzápětí ujel. Dráha se integruje z fúzovaných `v`, `ω` od `CameraFrame.DepthTimeStamp`,
+které mělo být časem expozice hloubky. ⚠️ **U záznamů od 15. 9. 2026 to čas expozice není**
+(rozbor kódu 9. 11. 2026). Ovladač D435 vede razítka přes `DeviceClockAnchor` zakotvenou na prvním
+snímku, takže dráha začíná prakticky v čase vyzvednutí. Odhad je 4–8 cm boční chyby ve 4 m při
+otáčení proti prahu 0,2 m. Změřené to není a závěry níž to podle odhadu řádově nemění
+(`nast-prahy-cas-expozice-z-kotvy`).
 Z projetých se vyřazují buňky, v jejichž okolí 3×3 je něco nepřejetelného (vrchol nad 0,25 m):
 to jsou lidé jdoucí před robotem. Měří se jen **falešné překážky** — přehlédnutou překážku tahle
 pravda neodhalí. Plánovač se navíc soustavným falešným překážkám vyhýbá, takže ty jsou

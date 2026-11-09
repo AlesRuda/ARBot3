@@ -8,6 +8,20 @@ using System.Threading.Tasks;
 
 namespace ARBot.Common.Devices
 {
+    /// <summary>
+    /// Jeden fix GPS prijimace jako zprava (do streamu i do zaznamu, <see cref="FormatVersion"/>).
+    /// Za behu ho plni driver u-bloxu (<c>uBloxGps</c>, z UBX-NAV-PVT) a virtualni GPS (<c>VirtualGps</c>).
+    ///
+    /// <para><b>Zemepisne souradnice jsou v RADIANECH</b> (<see cref="Latitude"/>,
+    /// <see cref="Longitude"/>) od 26. 8. 2026 (verze 2, do te doby stupne; viz doc/decisions.md).
+    /// Mezi stupni a radiany se prevadi jen na okrajich: driver pri parsovani (ze stupnu), UI
+    /// a telemetrie pri zobrazeni (na stupne).</para>
+    ///
+    /// <para>Nese dva casy v ruznych zakladnach: <see cref="SensorStateBase.TimeStamp"/> je
+    /// <see cref="Common.TimeBase.Now"/> v okamziku, kdy driver fix prijal (u-blox) nebo vyrobil
+    /// (virtualni GPS); <see cref="FixTime"/> je UTC cas dne fixu podle prijimace (od verze 3;
+    /// <see cref="TimeSpan.Zero"/> = neznamy, virtualni GPS ho nevyplnuje).</para>
+    /// </summary>
     public class GPSState: SensorStateBase
     {
         /// <summary>
@@ -26,6 +40,12 @@ namespace ARBot.Common.Devices
         /// </summary>
         public const int FormatVersion = 3;
 
+        /// <summary>
+        /// Prazdny fix s verzi <see cref="FormatVersion"/> (<see cref="Quality"/> =
+        /// <see cref="FixQuality.Invalid"/>, souradnice 0). Pouzivaji ho drivery a <see cref="Build"/>
+        /// (prototyp pro cteni zaznamu; verzi ulozenou v zaznamu pak nastavi cteni, podle ni se
+        /// v <see cref="FromData"/> prevadi starsi stupne).
+        /// </summary>
         public GPSState() : base(FormatVersion)
         {
         }
@@ -150,6 +170,8 @@ namespace ARBot.Common.Devices
 
         /// <summary>
         /// Horizontal Dilution of Precision
+        /// <para>Pozor: driver u-bloxu sem dava <b>PDOP</b> (UBX-NAV-PVT HDOP neposila), jmeno pole je
+        /// z NMEA. Viz komentar v <c>uBloxGps.GetMeasurement</c>.</para>
         /// </summary>
         public double Hdop { get; set; }
 
@@ -167,7 +189,18 @@ namespace ARBot.Common.Devices
         /// </summary>
         public double? DynamicSpeed { get; set; }
         /// <summary>
-        /// Orientation calculated from two antena GPS
+        /// Kurz VOZIDLA (kam miri telo robotu, ne kam se pohybuje) v matematicke orientaci
+        /// (0 = vychod, +CCW) v radianech; <c>null</c> = prijimac ho nehlasi.
+        ///
+        /// <para>Plni ho jen driver u-bloxu z pole <c>headVeh</c> UBX-NAV-PVT
+        /// (<c>uBloxGps.VehicleHeadingFrom</c>: azimut ve stupnich → matematicka orientace), a jen
+        /// kdyz prijimac nastavi priznak <c>headVehValid</c> a zprava pole nese; virtualni GPS ho
+        /// nevyplnuje. Do 10. 10. 2026 (commit <c>5112ba3</c>) se omylem cetl kurz POHYBU (offset 64
+        /// misto 84, viz <c>PVTMessage.HeadVeh</c>). V zadnem ze 46 zaznamu 2. 9. – 1. 10. 2026 ten
+        /// priznak prijimac nenastavil (zmereno 10. 10. 2026, <c>ARBot.Analyze gpskurz</c>).</para>
+        ///
+        /// <para>Ve fuzi ma prednost pred <see cref="DynamicOrientation"/> (konstantni sigma, bez prahu
+        /// rychlosti; <c>DefaultMeasurementMapper.FromGpsHeading</c>).</para>
         /// </summary>
         public double? Orientation { get; set; }
         /// <summary>

@@ -282,7 +282,7 @@ namespace ARBot.Common.Tests.Runtime
 
         /// <summary>
         /// Prevod uhlove rychlosti na argument <c>Drive</c>: <c>dif = omega * rozchod / 2</c>, protoze
-        /// dif je OFFSET NA KOLO (driver ho k jednomu kolu prictе a od druheho odecte), tedy
+        /// dif je OFFSET NA KOLO (driver ho k jednomu kolu pricte a od druheho odecte), tedy
         /// <c>vR - vL = omega*rozchod = 2*dif</c>. Bez pulky by robot zatacel dvakrat rychleji, nez
         /// regulator chce. Test je tu proto, ze presne tuhle pulku kod driv nemel.
         /// </summary>

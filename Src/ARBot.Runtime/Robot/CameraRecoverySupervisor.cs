@@ -343,5 +343,4 @@ namespace ARBot.Robot
             if (dobehlo) konec.Dispose();
         }
     }
-        // <summary>Kamery, u kterych uz se zotaveni nezkousi (dokud se samy nechytnou).</summary>
 }

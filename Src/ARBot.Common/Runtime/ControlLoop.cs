@@ -360,7 +360,7 @@ namespace ARBot.Common.Runtime
 
             lastForward = forvard;
 
-            // dif je OFFSET NA KOLO, ne rozdil rychlosti kol: driver ho k jednomu kolu prictе a od
+            // dif je OFFSET NA KOLO, ne rozdil rychlosti kol: driver ho k jednomu kolu pricte a od
             // druheho odecte (MicroBasic skript: motor1 = -(curSpeed+curRotSpeed),
             // motor2 = curSpeed-curRotSpeed). Plati tedy vR - vL = omega*rozchod = 2*dif, takze
             // dif = omega * rozchod / 2. Bez pulky by robot zataceL DVAKRAT rychleji, nez regulator

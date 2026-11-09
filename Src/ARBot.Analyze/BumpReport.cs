@@ -36,10 +36,12 @@ namespace ARBot.Analyze
     /// vrcholy i na 2× a 3× (je to periodický jev), kdežto ozvěna hrbolu je <b>jednorázová</b>
     /// a na násobcích rozvoru nic nemá. Blok 2 proto tiskne celou křivku, ne jen vrchol.</para>
     ///
-    /// <para><b>Co tohle měřidlo NEUMÍ:</b> říct, jestli byl hrbol vidět v hloubkové kameře.
-    /// Polární grid svou drsnost (<c>StdZ</c>) do záznamu neposílá, takže odpověď na
-    /// „byl kořen v hloubce vidět?" vyžaduje replay snímků přes celou vizuální cestu — to je
-    /// samostatný krok (viz <c>lp-drsnost-povrchu-rychlostni-strop</c>).</para>
+    /// <para><b>Byl hrbol vidět v hloubkové kameře?</b> Na to je blok 9
+    /// (<see cref="BumpDepthReport"/>, jen při <c>depthN</c> &gt; 0). Replay vizuální cesty
+    /// k tomu potřeba není: polární grid se do záznamu ukládá uvnitř <see cref="CameraFrame"/>
+    /// (<c>CameraFrame.Grid</c>, od FormatVersion 2) i s drsností <c>StdZ</c>. ⚠️ Dřív tu stálo
+    /// opak („grid svou drsnost do záznamu neposílá"); omyl popisuje hlavička
+    /// <see cref="BumpDepthReport"/> (registr <c>lp-drsnost-povrchu-rychlostni-strop</c>).</para>
     /// </summary>
     public static class BumpReport
     {

@@ -23,6 +23,11 @@ namespace ARBot.Common.Devices
         /// </summary>
         public const int FormatVersion = 6;
 
+        /// <summary>
+        /// Prazdny snimek s verzi <see cref="FormatVersion"/>. Vyrabi ho <see cref="Build"/> (prototyp
+        /// pro cteni zaznamu; verzi ulozenou v zaznamu pak nastavi cteni, viz <see cref="FromData"/>),
+        /// katalog zprav a pooly snimku (<see cref="CameraFramePool"/>, <see cref="CaptureFramePool"/>).
+        /// </summary>
         public CameraFrame() : base(FormatVersion)
         {
         }
@@ -43,7 +48,29 @@ namespace ARBot.Common.Devices
         /// </summary>
         public Image<Gray16> ImageDepth { get; set; }
 
+        /// <summary>
+        /// Razitko barevneho snimku podle <b>hodin kamery</b> (razitko streamu z librealsense),
+        /// prevedene do zakladny <see cref="Common.TimeBase"/> jen ukotvenim pocatku: u D435
+        /// (<c>DeviceClockAnchor</c>) dostane prvni snimek po (znovu)postaveni pipeline
+        /// <see cref="SensorStateBase.TimeStamp"/> a dalsi se posouvaji o prirustky hodin kamery.
+        /// Virtualni kamera sem dava <see cref="SensorStateBase.TimeStamp"/>.
+        ///
+        /// <para><b>Neni to cas snimku pro rizeni ani mereni latence</b> — ten nese
+        /// <see cref="SensorStateBase.TimeStamp"/> (<see cref="Common.TimeBase.Now"/>, u D435 v okamziku,
+        /// kdy driver prevzal frameset z pipeline). Pole slouzi k poznani <b>zamrzleho streamu</b>: razitko stoji,
+        /// prestoze framesety chodi. Po restartu pipeline se kotvi znovu, takze absolutni hodnota
+        /// napric reconnectem nic nerika; cte se rozdil, ne cislo.</para>
+        ///
+        /// <para>U D435 bylo do 15. 9. 2026 v jine zakladne (epocha 1970 + offset casove zony + ms
+        /// z kamery); verze formatu se tim nezmenila, starsi zaznamy ho tak nesou. Viz doc/record-replay.md
+        /// (rozbor <c>cameras</c>) a doc/hardware.md.</para>
+        /// </summary>
         public DateTime RGBTimeStamp;
+        /// <summary>
+        /// Razitko hloubkoveho snimku; prevod a vyznam jako u <see cref="RGBTimeStamp"/>. U D435 jdou
+        /// obe razitka pres tutez kotvu (zalozenou razitkem barvy), takze jejich vzajemny rozdil je
+        /// rozdil v hodinach kamery.
+        /// </summary>
         public DateTime DepthTimeStamp;
 
         /// <summary>

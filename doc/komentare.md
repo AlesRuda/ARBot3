@@ -14,22 +14,22 @@ Počty v řádcích knihoven (CS1591) a všech projektů (vadné XML) jsou laťk
 
 | skupina | projekt | souborů | řádků kódu | `///` na 100 ř. kódu | CS1591 | vadné XML | metody ≥ 40 ř. bez komentáře |
 |---|---|---:|---:|---:|---:|---:|---:|
-| knihovny | ARBot.Common | 288 | 29 770 | 47,8 | 883 | 0 | 13 |
-| knihovny | ARBot.HAL | 42 | 3 423 | 42,8 | 82 | 0 | 1 |
-| knihovny | ARBot.HALArmbian | 6 | 866 | 57,7 | 0 | 0 | 0 |
-| knihovny | ARBot.HALWindows | 4 | 720 | 37,2 | 12 | 0 | 0 |
-| knihovny | ARBot.Runtime | 18 | 4 735 | 39,7 | 28 | 0 | 0 |
-| **knihovny celkem** |  | 358 | 39 514 | 46,4 | 1 005 | 0 | 14 |
-| aplikace a nástroje | ARBot | 78 | 10 933 | 21,4 | 221 | 0 | 2 |
+| knihovny | ARBot.Common | 288 | 29 770 | 50,6 | 762 | 0 | 13 |
+| knihovny | ARBot.HAL | 42 | 3 423 | 42,9 | 82 | 0 | 1 |
+| knihovny | ARBot.HALArmbian | 6 | 866 | 59,6 | 0 | 0 | 0 |
+| knihovny | ARBot.HALWindows | 4 | 720 | 38,6 | 12 | 0 | 0 |
+| knihovny | ARBot.Runtime | 18 | 4 735 | 39,8 | 28 | 0 | 0 |
+| **knihovny celkem** |  | 358 | 39 514 | 48,6 | 884 | 0 | 14 |
+| aplikace a nástroje | ARBot | 78 | 10 933 | 21,5 | 220 | 0 | 2 |
 | aplikace a nástroje | ARBot.Analyze | 58 | 21 573 | 13,9 | 75 | 0 | 11 |
 | aplikace a nástroje | ARBot.Headless | 1 | 210 | 12,9 | 0 | 0 | 0 |
 | aplikace a nástroje | ARBot.Record | 1 | 101 | 8,9 | 0 | 0 | 0 |
-| **aplikace a nástroje celkem** |  | 138 | 32 817 | 16,4 | 296 | 0 | 13 |
+| **aplikace a nástroje celkem** |  | 138 | 32 817 | 16,4 | 295 | 0 | 13 |
 | testy | ARBot.Common.Tests | 212 | 30 562 | 13,9 | 0 | 0 | 7 |
 | testy | ARBot.HAL.Tests | 30 | 3 172 | 14,2 | 0 | 0 | 0 |
 | testy | ARBot.Runtime.Tests | 17 | 2 428 | 12,9 | 0 | 0 | 0 |
 | **testy celkem** |  | 259 | 36 162 | 13,9 | 0 | 0 | 7 |
-| **celkem** |  | 755 | 108 493 | 26,5 | 1 301 | 0 | 34 |
+| **celkem** |  | 755 | 108 493 | 27,3 | 1 179 | 0 | 34 |
 
 ## Nejvíc chybějící XML dokumentace (CS1591, bez testů)
 
@@ -37,7 +37,6 @@ Počty v řádcích knihoven (CS1591) a všech projektů (vadné XML) jsou laťk
 |---:|---|
 | 51 | [ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs) |
 | 47 | [ARBot.Common/Fusion/Measurements.cs](../Src/ARBot.Common/Fusion/Measurements.cs) |
-| 46 | [ARBot.Common/Logs/Message.cs](../Src/ARBot.Common/Logs/Message.cs) |
 | 23 | [ARBot.Common/Logs/PerfMsg.cs](../Src/ARBot.Common/Logs/PerfMsg.cs) |
 | 21 | [ARBot.Common/Missions/MissionState.cs](../Src/ARBot.Common/Missions/MissionState.cs) |
 | 21 | [ARBot.Runtime/Robot/ARBotHW.cs](../Src/ARBot.Runtime/Robot/ARBotHW.cs) |
@@ -56,17 +55,18 @@ Počty v řádcích knihoven (CS1591) a všech projektů (vadné XML) jsou laťk
 | 14 | [ARBot.Analyze/ZasekReport.cs](../Src/ARBot.Analyze/ZasekReport.cs) |
 | 14 | [ARBot.Common/Common/Color.cs](../Src/ARBot.Common/Common/Color.cs) |
 | 14 | [ARBot.Common/Devices/BmsProtection.cs](../Src/ARBot.Common/Devices/BmsProtection.cs) |
-| 14 | [ARBot.Common/Maps/OsmNav/Colider/MotionArc.cs](../Src/ARBot.Common/Maps/OsmNav/Colider/MotionArc.cs) |
 | 14 | [ARBot.HAL/Devices/Bms/JbdProtocol.cs](../Src/ARBot.HAL/Devices/Bms/JbdProtocol.cs) |
 | 14 | [ARBot/ViewModels/TelemetryDocument.cs](../Src/ARBot/ViewModels/TelemetryDocument.cs) |
-| 13 | [ARBot.Common/Devices/SensorBase.cs](../Src/ARBot.Common/Devices/SensorBase.cs) |
 | 13 | [ARBot.Common/Maps/OsmNav/Osm/TravelProfile.cs](../Src/ARBot.Common/Maps/OsmNav/Osm/TravelProfile.cs) |
 | 12 | [ARBot.Common/Common/RGB.cs](../Src/ARBot.Common/Common/RGB.cs) |
 | 12 | [ARBot.Common/Fusion/EKFModel.cs](../Src/ARBot.Common/Fusion/EKFModel.cs) |
 | 12 | [ARBot.Common/Maps/OsmNav/Graph/RoadNetwork.cs](../Src/ARBot.Common/Maps/OsmNav/Graph/RoadNetwork.cs) |
 | 12 | [ARBot.HALWindows/Devices/Joystick/Joystick.cs](../Src/ARBot.HALWindows/Devices/Joystick/Joystick.cs) |
+| 12 | [ARBot/Views/Controls/SceneProfileControl.cs](../Src/ARBot/Views/Controls/SceneProfileControl.cs) |
+| 11 | [ARBot.Common/Algorithms/ComputeUnit/AggregateItem.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/AggregateItem.cs) |
+| 11 | [ARBot.Common/Algorithms/ComputeUnit/IComputeUnit.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/IComputeUnit.cs) |
 
-## CS1591 po souborech v knihovnách (151 souborů)
+## CS1591 po souborech v knihovnách (133 souborů)
 
 Úplný výčet. Když `--check` najde v knihovně víc CS1591 než v laťce, vypíše podle něj soubory,
 kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory chybou není).
@@ -113,10 +113,6 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 | 9 | [ARBot.Common/Coordinates/Intrinsics.cs](../Src/ARBot.Common/Coordinates/Intrinsics.cs) |
 | 9 | [ARBot.Common/Coordinates/Transformation.cs](../Src/ARBot.Common/Coordinates/Transformation.cs) |
 | 14 | [ARBot.Common/Devices/BmsProtection.cs](../Src/ARBot.Common/Devices/BmsProtection.cs) |
-| 3 | [ARBot.Common/Devices/CameraFrame.cs](../Src/ARBot.Common/Devices/CameraFrame.cs) |
-| 2 | [ARBot.Common/Devices/GPSState.cs](../Src/ARBot.Common/Devices/GPSState.cs) |
-| 1 | [ARBot.Common/Devices/MotorStateBase.cs](../Src/ARBot.Common/Devices/MotorStateBase.cs) |
-| 13 | [ARBot.Common/Devices/SensorBase.cs](../Src/ARBot.Common/Devices/SensorBase.cs) |
 | 2 | [ARBot.Common/Diagnostics/BatteryMonitor.cs](../Src/ARBot.Common/Diagnostics/BatteryMonitor.cs) |
 | 8 | [ARBot.Common/Diagnostics/MagTrace.cs](../Src/ARBot.Common/Diagnostics/MagTrace.cs) |
 | 2 | [ARBot.Common/Diagnostics/Odometer.cs](../Src/ARBot.Common/Diagnostics/Odometer.cs) |
@@ -137,20 +133,15 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 | 3 | [ARBot.Common/Localization/EdgeAssociator.cs](../Src/ARBot.Common/Localization/EdgeAssociator.cs) |
 | 1 | [ARBot.Common/Localization/RoadWidthEstimator.cs](../Src/ARBot.Common/Localization/RoadWidthEstimator.cs) |
 | 5 | [ARBot.Common/Logs/DriveCommandMsg.cs](../Src/ARBot.Common/Logs/DriveCommandMsg.cs) |
-| 1 | [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs) |
 | 4 | [ARBot.Common/Logs/FreeRunMsg.cs](../Src/ARBot.Common/Logs/FreeRunMsg.cs) |
 | 2 | [ARBot.Common/Logs/GlobalNavMsg.cs](../Src/ARBot.Common/Logs/GlobalNavMsg.cs) |
 | 4 | [ARBot.Common/Logs/GraphNavigationMsg.cs](../Src/ARBot.Common/Logs/GraphNavigationMsg.cs) |
 | 5 | [ARBot.Common/Logs/GroundTruthMsg.cs](../Src/ARBot.Common/Logs/GroundTruthMsg.cs) |
-| 2 | [ARBot.Common/Logs/INamedMessage.cs](../Src/ARBot.Common/Logs/INamedMessage.cs) |
-| 3 | [ARBot.Common/Logs/ImageMsg.cs](../Src/ARBot.Common/Logs/ImageMsg.cs) |
-| 8 | [ARBot.Common/Logs/Info.cs](../Src/ARBot.Common/Logs/Info.cs) |
 | 5 | [ARBot.Common/Logs/LocalPlanMsg.cs](../Src/ARBot.Common/Logs/LocalPlanMsg.cs) |
 | 1 | [ARBot.Common/Logs/MagCalMsg.cs](../Src/ARBot.Common/Logs/MagCalMsg.cs) |
 | 3 | [ARBot.Common/Logs/MapCorrelationMsg.cs](../Src/ARBot.Common/Logs/MapCorrelationMsg.cs) |
 | 15 | [ARBot.Common/Logs/MapMsg.cs](../Src/ARBot.Common/Logs/MapMsg.cs) |
 | 3 | [ARBot.Common/Logs/MeasurementDiagMsg.cs](../Src/ARBot.Common/Logs/MeasurementDiagMsg.cs) |
-| 46 | [ARBot.Common/Logs/Message.cs](../Src/ARBot.Common/Logs/Message.cs) |
 | 11 | [ARBot.Common/Logs/MissionMsg.cs](../Src/ARBot.Common/Logs/MissionMsg.cs) |
 | 5 | [ARBot.Common/Logs/OccupancyGridMsg.cs](../Src/ARBot.Common/Logs/OccupancyGridMsg.cs) |
 | 23 | [ARBot.Common/Logs/PerfMsg.cs](../Src/ARBot.Common/Logs/PerfMsg.cs) |
@@ -160,7 +151,6 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 | 5 | [ARBot.Common/Logs/StuckMsg.cs](../Src/ARBot.Common/Logs/StuckMsg.cs) |
 | 1 | [ARBot.Common/Logs/TrackMsg.cs](../Src/ARBot.Common/Logs/TrackMsg.cs) |
 | 5 | [ARBot.Common/Logs/WheelSlipMsg.cs](../Src/ARBot.Common/Logs/WheelSlipMsg.cs) |
-| 14 | [ARBot.Common/Maps/OsmNav/Colider/MotionArc.cs](../Src/ARBot.Common/Maps/OsmNav/Colider/MotionArc.cs) |
 | 2 | [ARBot.Common/Maps/OsmNav/Colider/ObstacleCollisionDetector.cs](../Src/ARBot.Common/Maps/OsmNav/Colider/ObstacleCollisionDetector.cs) |
 | 1 | [ARBot.Common/Maps/OsmNav/Colider/TrajectoryPredictor.cs](../Src/ARBot.Common/Maps/OsmNav/Colider/TrajectoryPredictor.cs) |
 | 6 | [ARBot.Common/Maps/OsmNav/Graph/Edge.cs](../Src/ARBot.Common/Maps/OsmNav/Graph/Edge.cs) |
@@ -177,19 +167,11 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 | 10 | [ARBot.Common/Maps/OsmNav/Routing/GoalField.cs](../Src/ARBot.Common/Maps/OsmNav/Routing/GoalField.cs) |
 | 2 | [ARBot.Common/Maps/OsmNav/Routing/Router.cs](../Src/ARBot.Common/Maps/OsmNav/Routing/Router.cs) |
 | 1 | [ARBot.Common/Missions/MagCalMission.cs](../Src/ARBot.Common/Missions/MagCalMission.cs) |
-| 1 | [ARBot.Common/Missions/MissionSeams.cs](../Src/ARBot.Common/Missions/MissionSeams.cs) |
 | 21 | [ARBot.Common/Missions/MissionState.cs](../Src/ARBot.Common/Missions/MissionState.cs) |
 | 4 | [ARBot.Common/Models/IMUState.cs](../Src/ARBot.Common/Models/IMUState.cs) |
 | 8 | [ARBot.Common/Models/IModelState.cs](../Src/ARBot.Common/Models/IModelState.cs) |
 | 16 | [ARBot.Common/Models/YawPitchRoll.cs](../Src/ARBot.Common/Models/YawPitchRoll.cs) |
 | 1 | [ARBot.Common/Occupancy/LocalNavigator.cs](../Src/ARBot.Common/Occupancy/LocalNavigator.cs) |
-| 3 | [ARBot.Common/Regulators/LatencyMotionProfile.cs](../Src/ARBot.Common/Regulators/LatencyMotionProfile.cs) |
-| 2 | [ARBot.Common/Regulators/PathSegment.cs](../Src/ARBot.Common/Regulators/PathSegment.cs) |
-| 1 | [ARBot.Common/Regulators/PointRegulator.cs](../Src/ARBot.Common/Regulators/PointRegulator.cs) |
-| 1 | [ARBot.Common/Regulators/RegulatorResult.cs](../Src/ARBot.Common/Regulators/RegulatorResult.cs) |
-| 8 | [ARBot.Common/Regulators/RegulatorWayPoint.cs](../Src/ARBot.Common/Regulators/RegulatorWayPoint.cs) |
-| 6 | [ARBot.Common/Regulators/SqrtMotionProfile.cs](../Src/ARBot.Common/Regulators/SqrtMotionProfile.cs) |
-| 6 | [ARBot.Common/Regulators/TrapezoidMotionProfile.cs](../Src/ARBot.Common/Regulators/TrapezoidMotionProfile.cs) |
 | 1 | [ARBot.Common/Rendering/GoalZones.cs](../Src/ARBot.Common/Rendering/GoalZones.cs) |
 | 15 | [ARBot.Common/Rendering/PlanViewRenderer.cs](../Src/ARBot.Common/Rendering/PlanViewRenderer.cs) |
 | 7 | [ARBot.Common/Runtime/ComparisonTarget.cs](../Src/ARBot.Common/Runtime/ComparisonTarget.cs) |
@@ -242,11 +224,11 @@ Celkem 27, z toho 9 bez komentáře i v hlavičce. Seřazeno podle délky:
 |---:|---|---|---|
 | 235 | `Program.Usage` | — | [ARBot.Analyze/Program.cs](../Src/ARBot.Analyze/Program.cs#L435) |
 | 113 | `OkluzeReport.Tisk` | — | [ARBot.Analyze/OkluzeReport.cs](../Src/ARBot.Analyze/OkluzeReport.cs#L524) |
-| 91 | `Extensions.PathEdges3` | ano | [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs#L648) |
+| 91 | `Extensions.PathEdges3` | ano | [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs#L679) |
 | 67 | `SceneProfileControl.DrawHover` | — | [ARBot/Views/Controls/SceneProfileControl.cs](../Src/ARBot/Views/Controls/SceneProfileControl.cs#L231) |
 | 62 | `DrawEngine.ClipLine` | — | [ARBot.Common/Common/DrawEngine.cs](../Src/ARBot.Common/Common/DrawEngine.cs#L44) |
 | 62 | `DrawEngine.Line` | — | [ARBot.Common/Common/DrawEngine.cs](../Src/ARBot.Common/Common/DrawEngine.cs#L128) |
-| 61 | `Extensions.PathEdges2` | ano | [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs#L581) |
+| 61 | `Extensions.PathEdges2` | ano | [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs#L606) |
 | 56 | `NativeComputeUnit (konstruktor)` | ano | [ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs#L799) |
 | 55 | `MessageReader.Read` | ano | [ARBot.Common/Communication/MessageReader.cs](../Src/ARBot.Common/Communication/MessageReader.cs#L26) |
 | 55 | `GraphNavigationMsg.FromData` | ano | [ARBot.Common/Logs/GraphNavigationMsg.cs](../Src/ARBot.Common/Logs/GraphNavigationMsg.cs#L278) |
@@ -266,7 +248,7 @@ Celkem 27, z toho 9 bez komentáře i v hlavičce. Seřazeno podle délky:
 | 42 | `CorrectionsReport.Run` | — | [ARBot.Analyze/CorrectionsReport.cs](../Src/ARBot.Analyze/CorrectionsReport.cs#L36) |
 | 41 | `SyntheticFrameRenderer.RenderDepth` | ano | [ARBot.Common/Vision/Synthetic/SyntheticFrameRenderer.cs](../Src/ARBot.Common/Vision/Synthetic/SyntheticFrameRenderer.cs#L53) |
 | 40 | `FusionReplayReport.RunPredstih` | ano | [ARBot.Analyze/FusionReplayReport.cs](../Src/ARBot.Analyze/FusionReplayReport.cs#L1552) |
-| 40 | `TrapezoidMotionProfile.Compute` | ano | [ARBot.Common/Regulators/TrapezoidMotionProfile.cs](../Src/ARBot.Common/Regulators/TrapezoidMotionProfile.cs#L94) |
+| 40 | `TrapezoidMotionProfile.Compute` | ano | [ARBot.Common/Regulators/TrapezoidMotionProfile.cs](../Src/ARBot.Common/Regulators/TrapezoidMotionProfile.cs#L139) |
 
 ## Typy bez odkazu z jiného místa (0, kandidáti na mrtvý kód)
 
@@ -280,34 +262,34 @@ v `.axaml`. Reflexi a použití z jiného repozitáře to nevidí, takže **ově
 
 | projekt | řádků komentářů | s diakritikou | anglicky (odhad) |
 |---|---:|---:|---:|
-| ARBot.Common | 17 494 | 6,0 % | 2,6 % |
-| ARBot.HAL | 2 173 | 15,5 % | 6,5 % |
-| ARBot.HALArmbian | 693 | 10,7 % | 4,3 % |
-| ARBot.HALWindows | 421 | 1,4 % | 4,8 % |
-| ARBot.Runtime | 2 650 | 8,5 % | 1,4 % |
-| ARBot | 3 468 | 22,3 % | 0,9 % |
-| ARBot.Analyze | 4 519 | 12,9 % | 1,2 % |
+| ARBot.Common | 18 350 | 6,3 % | 2,6 % |
+| ARBot.HAL | 2 180 | 15,5 % | 6,5 % |
+| ARBot.HALArmbian | 709 | 10,4 % | 4,5 % |
+| ARBot.HALWindows | 431 | 1,4 % | 4,6 % |
+| ARBot.Runtime | 2 653 | 8,5 % | 1,4 % |
+| ARBot | 3 471 | 22,3 % | 0,9 % |
+| ARBot.Analyze | 4 525 | 13,0 % | 1,2 % |
 | ARBot.Headless | 87 | 10,3 % | 0,0 % |
 | ARBot.Record | 13 | 7,7 % | 0,0 % |
-| ARBot.Common.Tests | 6 613 | 13,8 % | 1,7 % |
+| ARBot.Common.Tests | 6 615 | 13,8 % | 1,7 % |
 | ARBot.HAL.Tests | 673 | 16,0 % | 1,5 % |
 | ARBot.Runtime.Tests | 429 | 18,2 % | 0,9 % |
-| **celkem** | 39 233 | 10,6 % | 2,3 % |
+| **celkem** | 40 136 | 10,6 % | 2,3 % |
 
 Nejvíc anglických řádků (mimo testy):
 
 - [ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs](../Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs) (61)
 - [ARBot.Common/Algorithms/ML/RANSAC.cs](../Src/ARBot.Common/Algorithms/ML/RANSAC.cs) (58)
-- [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs) (45)
-- [ARBot.Common/Common/Image.cs](../Src/ARBot.Common/Common/Image.cs) (37)
+- [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs) (46)
+- [ARBot.Common/Common/Image.cs](../Src/ARBot.Common/Common/Image.cs) (35)
 - [ARBot.Common/Common/Conversions.cs](../Src/ARBot.Common/Common/Conversions.cs) (26)
 - [ARBot.HAL/Devices/MotorDriver/MD23.cs](../Src/ARBot.HAL/Devices/MotorDriver/MD23.cs) (19)
 - [ARBot.Common/Common/Point2D.cs](../Src/ARBot.Common/Common/Point2D.cs) (18)
 - [ARBot.HAL/Devices/Uart/Uart.cs](../Src/ARBot.HAL/Devices/Uart/Uart.cs) (15)
 - [ARBot.Common/Common/Line2D.cs](../Src/ARBot.Common/Common/Line2D.cs) (14)
 - [ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs) (13)
+- [ARBot.Common/Logs/Message.cs](../Src/ARBot.Common/Logs/Message.cs) (13)
 - [ARBot.Runtime/Robot/ARBotRuntime.cs](../Src/ARBot.Runtime/Robot/ARBotRuntime.cs) (13)
 - [ARBot.Common/Coordinates/CameraProjection.cs](../Src/ARBot.Common/Coordinates/CameraProjection.cs) (11)
 - [ARBot.HAL/IUart.cs](../Src/ARBot.HAL/IUart.cs) (11)
-- [ARBot.HALArmbian/Properties/AssemblyInfo.cs](../Src/ARBot.HALArmbian/Properties/AssemblyInfo.cs) (10)
-- [ARBot.HALWindows/Properties/AssemblyInfo.cs](../Src/ARBot.HALWindows/Properties/AssemblyInfo.cs) (10)
+- [ARBot.HALArmbian/Devices/Camera/D435Camera.cs](../Src/ARBot.HALArmbian/Devices/Camera/D435Camera.cs) (10)

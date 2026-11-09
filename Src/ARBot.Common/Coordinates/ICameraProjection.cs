@@ -119,9 +119,13 @@ namespace ARBot.Common.Coordinates
         void SetOrientation(Matrix4x4 transform);
         /// <summary>
         /// Vrati seznam 3d bodu na zaklade hloubkoveho obrazu.
-        /// Body jsou tranformovany do svetovych souradnic.
+        /// Body jsou v <b>prostoru kamery</b>, ne ve svetovych souradnicich: orientaci ze
+        /// <see cref="SetOrientation"/> implementace <see cref="CameraProjection.GetPointCloud"/>
+        /// neaplikuje (transformace je tam zakomentovana).
         /// </summary>
         /// <param name="depth">Hloubkovy obrazek</param>
+        /// <returns>Body v prostoru kamery; jednotky a vynechane pixely viz
+        /// <see cref="CameraProjection.GetPointCloud"/>.</returns>
         List<Common.Point4D> GetPointCloud(Image<Gray16> depth);
         /// <summary>
         /// Transformace spoctena metodou SetOrientation

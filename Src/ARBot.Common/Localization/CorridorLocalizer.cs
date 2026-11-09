@@ -104,6 +104,12 @@ namespace ARBot.Common.Localization
         /// <summary>Mapove nezavisly zdroj koridoru — parovani kamer, kompenzace, prolozeni.</summary>
         private readonly CorridorSource source;
 
+        /// <summary>
+        /// Zalozi stupen se vstupni frontou <c>DropOldest</c> a s vlastnim
+        /// <see cref="CorridorSource"/> (parovani kamer, prolozeni hranic) i
+        /// <see cref="RoadWidthEstimator"/> (odhad sirky, viz <see cref="Widths"/>), obojim nad
+        /// <see cref="Config"/> (zadane <paramref name="config"/>, pri null vychozi).
+        /// </summary>
         /// <param name="engine">Fuze - zdroj pozy v case snimku a cil merenii (pricna poloha, kurz);
         /// nesmi byt null.</param>
         /// <param name="network">Silnicni sit, ke ktere se koridor prirazuje (vyber hrany, mapova

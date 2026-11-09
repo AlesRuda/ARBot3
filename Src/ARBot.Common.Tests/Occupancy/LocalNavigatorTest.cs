@@ -468,7 +468,7 @@ namespace ARBot.Common.Tests.Occupancy
         // ---------------- teleport robotu (18. 8. 2026) ----------------
 
         /// <summary>
-        /// Po teleportu (Shift + klik ve World pohledu) nesmi robot pokracovat po drazе, ktera vede
+        /// Po teleportu (Shift + klik ve World pohledu) nesmi robot pokracovat po draze, ktera vede
         /// odjinud. <see cref="LocalNavigator.RequestPathReset"/> ji zahodi; grid se resit nemusi -
         /// integrator ho na novou pozu vycentruje sam pri dalsim snimku.
         /// Viz doc/virtual-hw.md.

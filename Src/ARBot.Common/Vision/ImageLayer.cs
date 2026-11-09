@@ -47,7 +47,7 @@ namespace ARBot.Common.Vision
         /// 128×128 px, a jeste pro jiny bod scény.</para>
         ///
         /// <para>Nastavuje <see cref="MessageImageLayers"/> tam, kde je zdroj znam. U samostatne
-        /// prisle vrstvy (<c>Blob</c> „backproject" bez barevneho snimku) znam neni a zustava
+        /// prisle vrstvy (<see cref="ARBot.Common.Logs.ImageMsg"/> „backproject" bez barevneho snimku) znam neni a zustava
         /// <c>0</c> — pak se scéna rovna rozliseni vrstvy, tedy dnesni chovani.</para>
         /// </summary>
         public int SceneWidth;

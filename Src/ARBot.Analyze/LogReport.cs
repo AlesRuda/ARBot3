@@ -21,8 +21,10 @@ namespace ARBot.Analyze
     public static class LogReport
     {
         /// <param name="rec">Otevřený záznam; čtou se z něj jen zprávy <see cref="Info"/>.</param>
-        /// <param name="filter">Vypíše jen řádky obsahující tenhle podřetězec (bez ohledu na
-        /// velikost písmen); <c>null</c> = vše.</param>
+        /// <param name="filter">Vypíše jen zprávy, jejichž text (<c>Info.Message</c>) <b>nebo</b>
+        /// oblast (<see cref="Info.Area"/>) obsahuje tenhle podřetězec (bez ohledu na velikost
+        /// písmen); <c>null</c> = vše. Oblast se přitom nevypisuje, takže řádek vybraný podle ní
+        /// hledaný podřetězec v textu mít nemusí.</param>
         /// <param name="limit">Nejvýš tolik řádků; 0 = bez omezení.</param>
         public static void Run(RecordFile rec, string filter = null, int limit = 0)
         {

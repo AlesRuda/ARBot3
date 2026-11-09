@@ -11,13 +11,6 @@ using System.Collections;
 namespace ARBot.Common.Common
 {
     /// <summary>
-    /// Obrazek s rychlim pristupem
-    /// </summary>
-    /// <remarks>
-    /// Pro rychly pristup se vytvori jeden pixel a nastavuje se mu index=image.Index(x, y), je to vyznamne rychlejsi jak pouzivat indexer, ktery musi alokovat vzdy novy pixel.
-    /// Data jsou uchovavana v poli byte Data a je mozne je tak velmi rychle vymnenit za jine.
-    /// </remarks>
-    /// <summary>
     /// Netypovy zaklad <see cref="Image{T}"/> - umoznuje drzet/predavat obraz bez znalosti
     /// pixel typu (napr. vlastnost <c>Image</c> na <see cref="ARBot.Common.Logs.ImageMsg"/>).
     /// Nese rozmery, surova data a identitu pixelu (<see cref="PixelTypeName"/>).
@@ -53,7 +46,17 @@ namespace ARBot.Common.Common
         }
     }
 
-    /// <typeparam name="T"></typeparam>
+    /// <summary>
+    /// Obrazek s rychlim pristupem
+    /// </summary>
+    /// <remarks>
+    /// Pro rychly pristup se vytvori jeden pixel a nastavuje se mu index=image.Index(x, y).
+    /// Indexer <c>this[x, y]</c> dela totez nad jedinou sdilenou instanci: nealokuje, ale vraci
+    /// porad tentyz objekt, takze dalsi volani indexeru prepise index i pixelu vracenemu driv.
+    /// (Driv tu stalo, ze indexer alokuje vzdy novy pixel; podle kodu to 9. 11. 2026 neplati.)
+    /// Data jsou uchovavana v poli byte Data a je mozne je tak velmi rychle vymenit za jine.
+    /// </remarks>
+    /// <typeparam name="T">Typ pixelu, napr. <see cref="BGR32"/>, <see cref="Gray"/>, <see cref="Gray16"/>.</typeparam>
     public class Image<T>: Image, IEnumerable<T>, ICloneable where T : IPixel, new()
     {
         protected int width;
@@ -211,9 +214,13 @@ namespace ARBot.Common.Common
         /// Pak pro pristup k urcitemu pixelu nastavit pixel.Index=image.Index(x, y).
         /// Bacha vraci stale stejnou instanci pixelu, ale mneni v ni Index.
         /// </summary>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
-        /// <returns></returns>
+        /// <param name="x">Sloupec v pixelech (0 = vlevo); mimo obrazek se orizne na
+        /// <c>[0, Width − 1]</c>, vyjimka nevznika.</param>
+        /// <param name="y">Radek v pixelech (0 = nahore); mimo obrazek se orizne na
+        /// <c>[0, Height − 1]</c>.</param>
+        /// <value>Sdilena instance pixelu nad <see cref="Data"/> tohoto obrazku s <c>Index</c>
+        /// nastavenym na (x, y): zapis do ni meni obrazek a dalsi volani indexeru ji presune na jiny
+        /// pixel. Indexer nema setter, zapisuje se pres vraceny pixel (napr. <c>i[x, y].R = 255</c>).</value>
         public T this[int x, int y]
         {
             get
@@ -255,10 +262,16 @@ namespace ARBot.Common.Common
         }
 
         /// <summary>
-        /// Konvertuje kazdy pixel pomoci funkce cnv do noveho obrazku.
+        /// Projde vsechny pixely tohoto obrazku po radcich (vnejsi smycka <c>y</c>, vnitrni <c>x</c>)
+        /// a pro kazdy zavola <paramref name="cnv"/>. Novy obrazek nevznika.
+        ///
+        /// <para>Pixel predany do <paramref name="cnv"/> je pro vsechna volani <b>tataz instance</b>
+        /// nad <see cref="Data"/> tohoto obrazku, jen s posunutym <c>Index</c>: zapis do ni meni
+        /// tento obrazek (tak to pouziva <see cref="Resize"/>) a odkaz na ni po navratu z
+        /// <paramref name="cnv"/> uz ukazuje na jiny pixel.</para>
         /// </summary>
-        /// <param name="cnv"></param>
-        /// <returns></returns>
+        /// <param name="cnv">Volano jako <c>cnv(x, y, pixel)</c>; <c>x</c>, <c>y</c> v pixelech,
+        /// pocatek vlevo nahore.</param>
         public void ForEach(Action<int, int, T> cnv)
         {
             T srcPixel = new T();
@@ -277,14 +290,20 @@ namespace ARBot.Common.Common
         }
 
         /// <summary>
-        /// Konvertuje kazdy pixel pomoci funkce cnv do noveho obrazku.
+        /// Jako <see cref="ForEach(Action{int, int, T})"/>, ale jen pro obdelnik
+        /// <c>[x1, x2) × [y1, y2)</c>. Novy obrazek nevznika; pixel je opet jedna sdilena instance
+        /// nad <see cref="Data"/> tohoto obrazku.
+        ///
+        /// <para>Meze se <b>nekontroluji ani neorezavaji</b> (na rozdil od indexeru
+        /// <c>this[x, y]</c>): souradnice mimo obrazek daji index do jineho radku, nebo mimo
+        /// <see cref="Data"/>.</para>
         /// </summary>
         /// <param name="x1">Pocatecni sloupec oblasti v pixelech (vcetne)</param>
         /// <param name="y1">Pocatecni radek oblasti v pixelech (vcetne)</param>
         /// <param name="x2">Koncovy sloupec oblasti v pixelech (bez nej)</param>
         /// <param name="y2">Koncovy radek oblasti v pixelech (bez nej)</param>
-        /// <param name="cnv"></param>
-        /// <returns></returns>
+        /// <param name="cnv">Volano jako <c>cnv(x, y, pixel)</c> se souradnicemi celeho obrazku
+        /// (ne relativne k oblasti).</param>
         public void ForEach(int x1, int y1, int x2, int y2, Action<int, int, T> cnv)
         {
             T srcPixel = new T();
@@ -302,10 +321,12 @@ namespace ARBot.Common.Common
         }
 
         /// <summary>
-        /// Resize z obrazku from do this instance
+        /// Prevzorkuje <paramref name="from"/> do rozmeru teto instance (prepisuje obsah jejiho pole
+        /// <see cref="Data"/>, pole ani rozmery se nemeni). Hodnoty se kopiruji pres
+        /// <c>IPixel.Values</c>. Nejblizsi soused: zdrojova souradnice je
+        /// <c>(int)(x · from.Width / Width)</c>, tedy oriznuta dolu, bez interpolace.
         /// </summary>
-        /// <param name="from"></param>
-        /// <returns></returns>
+        /// <param name="from">Zdrojovy obrazek libovolnych rozmeru; nemeni se.</param>
         public void Resize(Image<T> from)
         {
 
@@ -390,8 +411,10 @@ namespace ARBot.Common.Common
         /// <summary>
         /// pravdepodobnost sjizdnosti pocitana z 3x3
         /// </summary>
-        /// <param name="i"></param>
-        /// <returns></returns>
+        /// <param name="i">Obraz pravdepodobnosti sjizdnosti (0–255 odpovida 0–1); nemeni se.</param>
+        /// <returns>Novy obraz stejnych rozmeru: v kazdem pixelu <c>255 · Π(p/255)</c> pres okoli 3x3
+        /// (pixel a ti jeho sousede, kteri lezi v obrazku; na okraji tedy mene clenu), oriznuto dolu
+        /// na cele cislo. Vysoka hodnota tak vyjde jen tam, kde je vysoka v celem okoli.</returns>
         public static Image<Gray> MulProbability(Image<Gray> i)
         {
             Gray p = new Gray();
@@ -428,8 +451,10 @@ namespace ARBot.Common.Common
         /// <summary>
         /// Integralni obraz
         /// </summary>
-        /// <param name="i"></param>
-        /// <returns></returns>
+        /// <param name="i">Zdrojovy sedy obraz (1 bajt na pixel); nemeni se.</param>
+        /// <returns>Novy obraz stejnych rozmeru (<see cref="Gray32"/>, <c>Int32</c>), kde
+        /// <c>I[x, y]</c> je soucet hodnot vsech pixelu <c>[0, x] × [0, y]</c> vcetne. Obdelnikove
+        /// soucty z nej cte <see cref="Sum"/>, hrany <see cref="Hrany"/>.</returns>
         public static Image<Gray32> IntegralImage(Image<Gray> i)
         {
             var p = new Gray();

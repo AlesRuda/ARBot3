@@ -27,7 +27,7 @@ namespace ARBot.Common.Coordinates
         /// Konstruktor
         /// </summary>
         /// <param name="ellipsoid">Elipsoid popisujici Zem</param>
-        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma 90 stupnu.</param>
+        /// <param name="latitude">Zemepisna sirka v radianech. S nulou na rovniku. Severni pol ma pi/2.</param>
         /// <param name="longitude">Zemepisna delka v radianech. S nulou na nultem poledniku. Roste smerem na vychod.</param>
         /// <param name="altitude">Vyska nad povrchem</param>
         public ECEF(Ellipsoid ellipsoid, double latitude, double longitude, double altitude)

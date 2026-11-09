@@ -17,9 +17,9 @@ namespace ARBot.Common.Vision
         private readonly IBackProject backProject;
         private readonly bool includeSourceRgb;
 
-        /// <summary>Nazev vysledneho (pravdepodobnostniho) blobu.</summary>
+        /// <summary>Jmeno (<see cref="ImageMsg.Name"/>) vysledne pravdepodobnostni <see cref="ImageMsg"/>.</summary>
         public string ResultName { get; set; } = "backproject";
-        /// <summary>Nazev zdrojoveho (RGB) blobu.</summary>
+        /// <summary>Jmeno (<see cref="ImageMsg.Name"/>) zdrojove RGB <see cref="ImageMsg"/>; posila se jen pri <c>includeSourceRgb</c>.</summary>
         public string SourceName { get; set; } = "rgb";
 
         /// <param name="backProject">Zpetna projekce barev na pravdepodobnost.</param>

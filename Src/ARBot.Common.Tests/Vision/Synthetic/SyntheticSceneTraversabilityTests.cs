@@ -53,21 +53,6 @@ public class SyntheticSceneTraversabilityTests
         return proj;
     }
 
-    /// <summary>
-    /// <b>Trava VYSSI NEZ KAMERA z hloubky zmizi</b> misto aby byla prekazkou.
-    ///
-    /// <para>Renderer strili paprsek proti rovine travy <c>z = GrassHeightM</c>:
-    /// <c>s = (height - eye.Z) / dir.Z</c>. Kamera je u tohoto robota ve vysce <b>0,522 m</b>
-    /// a sklopena 20,2° dolu, takze vetsina paprsku ma <c>dir.Z &lt; 0</c>. Kdyz je trava VYS nez
-    /// kamera, je citatel kladny a <c>s</c> vyjde <b>negativni</b> - zasah se zahodi. Paprsek pak
-    /// dopadne na rovinu vozovky mimo cestu, kde neplati <c>IsRoad</c>, takze pixel propadne jako
-    /// <c>Surface.None</c> a hloubka tam <b>vubec neni</b>.</para>
-    ///
-    /// <para>Dusledek pro sjizdnost: bunky nad travou nemaji body, takze nejsou
-    /// <c>Obstacle</c>, ale <c>Unknown</c> — a "neznamo" se chova jinak nez "prekazka".
-    /// Reportovano z UI (24. 8. 2026): "nastavil jsem vysku travy 1 m, ale traverzabilita to
-    /// nevidi". Test to <b>dokumentuje</b>, nema to za spravne chovani.</para>
-    /// </summary>
     /// <summary>Rovna vozovka zadane sirky podel osy vychod-zapad, robot stoji v jeji ose.</summary>
     private static RoadScene EastRoad(GeoReference origin, double width)
     {
@@ -198,6 +183,23 @@ public class SyntheticSceneTraversabilityTests
                     "vyssi trava nad limitem fitu roviny musi byt videt lip nez trava PRESNE na limitu");
     }
 
+    /// <summary>
+    /// <b>Trava VYSSI NEZ KAMERA z hloubky zmizi</b> misto aby byla prekazkou.
+    ///
+    /// <para>Renderer strili paprsek proti rovine travy <c>z = GrassHeightM</c>:
+    /// <c>s = (height - eye.Z) / dir.Z</c>. Kamera je u tohoto robota ve vysce <b>0,522 m</b>
+    /// a sklopena 20,2° dolu (<c>Profile.LeftCameraTransform</c>; tenhle test pouziva
+    /// zjednodusenou <c>Camera()</c> ve vysce 0,5 m sklopenou o 20°), takze vetsina paprsku ma
+    /// <c>dir.Z &lt; 0</c>. Kdyz je trava VYS nez
+    /// kamera, je citatel kladny a <c>s</c> vyjde <b>negativni</b> - zasah se zahodi. Paprsek pak
+    /// dopadne na rovinu vozovky mimo cestu, kde neplati <c>IsRoad</c>, takze pixel propadne jako
+    /// <c>Surface.None</c> a hloubka tam <b>vubec neni</b>.</para>
+    ///
+    /// <para>Dusledek pro sjizdnost: bunky nad travou nemaji body, takze nejsou
+    /// <c>Obstacle</c>, ale <c>Unknown</c> — a "neznamo" se chova jinak nez "prekazka".
+    /// Reportovano z UI (24. 8. 2026): "nastavil jsem vysku travy 1 m, ale traverzabilita to
+    /// nevidi". Test to <b>dokumentuje</b>, nema to za spravne chovani.</para>
+    /// </summary>
     [Test]
     public void TravaVyssiNezKamera_zHloubkyZmizi_neniPrekazkou()
     {

@@ -56,7 +56,12 @@ namespace ARBot.HAL.Devices.NeoPixel
         /// <summary>
         /// Konstruktor
         /// </summary>
-        /// <param name="config"></param>
+        /// <param name="config">Casovani bitu WS2812 v sub-bitech SPI (<c>T0H</c>/<c>T0L</c> = pocet
+        /// sub-bitu ve vysoke/nizke urovni pro bit 0, <c>T1H</c>/<c>T1L</c> pro bit 1) a pocet
+        /// uvodnich nulovych bajtu; musi platit <c>T0H + T0L == T1H + T1L</c>, jinak vyjimka.
+        /// Instance se uklada odkazem, nekopiruje se. Hodinovy kmitocet SPI k nemu musi sedet,
+        /// ale tahle trida ho nenastavuje (u <c>ArmbianSpiNeoPixelDriver</c> ho nastavuje volajici
+        /// pri vytvoreni SPI zarizeni).</param>
         public SpiNeoPixelDriver(PulseConfig config)
         {
             this.config = config;

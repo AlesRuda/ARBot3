@@ -32,7 +32,7 @@ namespace ARBot.Common.Devices
         }
 
         /// <summary>
-        /// Poradi vrozku
+        /// Poradi vzorku
         /// </summary>
         public uint FrameNum;
 
@@ -42,11 +42,18 @@ namespace ARBot.Common.Devices
         public uint DropedOutNum;
 
         /// <summary>
-        /// Doba od prichodu predchoziho frejmu v s
+        /// Doba od prichodu predchoziho mereni tehoz senzoru: rozdil <see cref="TimeStamp"/> tohoto
+        /// a predchoziho prijateho mereni (vyzvednuteho i nevyzvednuteho). Za behu ji plni
+        /// <c>SensorBase.Process</c>; prvni mereni instance driveru ma nulu.
+        /// <para>Je to <see cref="TimeSpan"/>, ne sekundy: do zaznamu jde (<see cref="WriteMeta"/>)
+        /// jako <c>TimeSpan.Ticks</c> (<c>Int64</c>, jednotka 100 ns).</para>
         /// </summary>
         public TimeSpan FrameReceivePeriod;
         /// <summary>
-        /// Doba od vyzvednuti predchoziho frejmu v s
+        /// Rozdil <see cref="TimeStamp"/> tohoto mereni a razitka naposledy VYZVEDNUTEHO mereni
+        /// (razitko mereni, ne okamzik vyzvednuti); dokud nikdo nic nevyzvedl, nula. Za behu ji plni
+        /// <c>SensorBase.Process</c>.
+        /// <para>Typ a serializace jako u <see cref="FrameReceivePeriod"/> (<c>TimeSpan.Ticks</c>, 100 ns).</para>
         /// </summary>
         public TimeSpan FramePickupPeriod;
 

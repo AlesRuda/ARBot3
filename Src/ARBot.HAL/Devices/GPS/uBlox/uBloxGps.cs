@@ -39,8 +39,10 @@ namespace ARBot.HAL.Devices.GPSs.uBlox
             // jedno cteni a hned dalsi zase blokovalo — Stop() senzoru pak cekal navzdy a s nim
             // i ARBotRuntime.Stop(), ktery bezi pod zamkem.
             //
-            // null se vraci schvalne: Process() ho bere jako „zadne merenie" a smycku ukonci podle
-            // stopRequired. Zadne merenie se tim nezahodi, protoze zadne neni.
+            // null se vraci jen pri zastavovani (smycka nize skonci bez PVT jedine pri stopRequired):
+            // Process() ho bere jako „zadne mereni", pocka IdleBackoffMs a smycku ukonci podle
+            // stopRequired. ⚠️ Process() ale null zapise i do lastMeasurement, takze posledni dosud
+            // nevyzvednuty fix se tim zahodi (viz SensorBase.lastMeasurement).
             while (pos == null && !stopRequired)
             {
                 var msg = Read();

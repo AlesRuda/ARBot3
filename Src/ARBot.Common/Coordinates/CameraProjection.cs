@@ -429,10 +429,13 @@ namespace ARBot.Common.Coordinates
         }  
         
         /// <summary>
-                 /// Mrak bodu v prostoru kamery tj. nebere v uvahu SetOrientation
-                 /// </summary>
-                 /// <param name="depth"></param>
-                 /// <returns></returns>
+        /// Mrak bodu v prostoru kamery tj. nebere v uvahu SetOrientation (prevod do sveta pres
+        /// <c>transformation</c> je v tele zakomentovany).
+        /// </summary>
+        /// <param name="depth">Hloubkovy obrazek; hodnota pixelu se nasobi 0,001, tedy se bere
+        /// v mm a body vychazi v m.</param>
+        /// <returns>Body z <see cref="Camera2DToCamera3D(int, int, float)"/> (X doprava, Y dolu,
+        /// Z od kamery) se slozkou <c>A = 1</c>; pixely s hloubkou 0 a 65535 se vynechavaji.</returns>
         public List<ARBot.Common.Common.Point4D> GetPointCloud(Image<Gray16> depth)
         {
             var points = new List<ARBot.Common.Common.Point4D>();
