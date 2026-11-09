@@ -120,3 +120,30 @@ jobs:
 
       - name: vystupy odpovidaji zdroji
         run: git diff --exit-code -- doc/ukoly.md web/
+
+  # RATCHET KOMENTARU (doc/plan-komentare-kodu.md, rozhodnuti 5): pocet verejnych clenu bez XML
+  # dokumentace (CS1591) v zadne knihovne a pocet vadnych XML komentaru v zadnem projektu nesmi
+  # vzrust proti doc/komentare.md z commitu. Nastroj si sam prelozi ARBot.Headless pod OrangePI
+  # a cele reseni pod x64 (audit build do bin/audit*, obj/audit*) a latku cte ze souhrnne tabulky.
+  # Pokles neselze, jen vypise ::warning s vyzvou komentare.md pregenerovat. Vyjimka: knihovna
+  # na nule, nebo log bez jedineho varovani = porucha mereni a job selze.
+  # Vedome zvyseni = pregenerovat komentare.md a commitnout, zmena latky je pak videt v diffu.
+  #
+  # PROC WINDOWS a ne ubuntu jako ostatni joby: latka se generuje na vyvojovem stroji (Windows)
+  # a ratchet srovnava presna cisla. Podminky v csproj ani #if v kodu na OS nezavisi, takze Linux
+  # by mel dat totez - overene to ale neni, kdezto Windows je overeny cistym klonem 9. 11. 2026.
+  # Shoda plati pro stejny prekladac: setup-dotnet bere nejnovejsi 10.0.x, latka vznikla na SDK
+  # 10.0.402. Kdyby se cisla rozesla bez zmeny kodu, prvni podezrely je SDK (job ho vypise).
+  # Pripnout ho (global.json) je rozhodnuti pro cele repo, proto zatim neni.
+  komentare:
+    name: komentare (ratchet CS1591 a vadnych XML komentaru)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: ratchet komentaru
+        run: dotnet run tools/komentare.cs --check

@@ -1,0 +1,19 @@
+<Project>
+
+  <!--
+    TESTY BEZ CS1591 (rozhodnutí autora 8. 11. 2026, doc/plan-komentare-kodu.md, fáze 2): test se
+    popisuje jménem a hlavičkou třídy (co hlídá, id v registru), ne XML komentářem u každé metody.
+    CS1591 nerozliší hlavičku třídy od metody, takže audit v testech nehlídá ani chybějící hlavičku
+    třídy. Vadné XML komentáře (CS1570–CS1574, …) hlídá dál.
+    Pozná se podle jména projektu (*.Tests), stejně jako v tools/komentare.cs.
+
+    Proč tady a ne v Directory.Build.props: ten se vyhodnocuje PŘED csproj i před SDK. SDK přidává
+    výchozí NoWarn 1701;1702 jen tehdy, když je NoWarn prázdný, takže neprázdný NoWarn z props by
+    ho v testech vyřadil, a csproj s vlastním <NoWarn> bez $(NoWarn) by CS1591 potichu vrátil.
+    Tenhle soubor se importuje až po obsahu projektu.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+</Project>

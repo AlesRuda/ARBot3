@@ -39,6 +39,51 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-09
+
+- **Komentáře v kódu, fáze 2 hotová** (`nast-komentare-kodu`,
+  [plan-komentare-kodu.md](plan-komentare-kodu.md)). Šum je pryč z měření a CI hlídá, že se to
+  nezhorší. CS1591 **3 025 → 1 301** (knihovny 1 005, UI 221, Analyze 75), vadných XML
+  komentářů dál 0. C# kód knihoven se nezměnil (`--diff`: jen `#pragma`). Změnily se ale dva
+  build soubory a přibyl jeden testovací soubor (níž).
+  - **Testy mimo CS1591:** `NoWarn` pro projekty `*.Tests` v novém `Src/Directory.Build.targets`.
+    V `Directory.Build.props` by testy přišly o výchozí `1701;1702` ze SDK. Vadné XML komentáře
+    se v testech hlídají dál.
+  - **`ParamRegistry`:** `#pragma warning disable CS1591` jen kolem 115 deklarací parametrů.
+    Popis parametru je argument u deklarace a XML kopie by se rozešla. `TryGet` a `Validate`
+    audit hlídá dál.
+  - **Audit i pro OrangePi:** `tools/komentare.cs` navíc přeloží `ARBot.Headless` pod OrangePI
+    a varování obou překladů sloučí. Kód pod `#if IsARM64`, tedy ten, co běží na robotu, x64
+    nevidí. Přibyla 3 varování: porty UART v `Profile`.
+  - **Ratchet v CI** (rozhodnutí 5): `tools/komentare.cs --check` a nový job `komentare`.
+    - Neprojde, když proti `doc/komentare.md` z `HEAD` vzroste CS1591 v kterékoli knihovně
+      nebo počet vadných XML komentářů v kterémkoli projektu. Vypíše i soubory, kde CS1591
+      přibylo.
+    - Pokles jen vyzve k přegenerování (`::warning`). Knihovna na nule nebo log bez varování
+      je ale porucha měření a neprojde.
+    - Job běží na Windows, protože laťka vzniká na vývojovém stroji a Linux ověřený není.
+    - Pravidlo je i v `CLAUDE.md`: nový veřejný člen knihovny rovnou s XML dokumentací.
+  - **Ověření čistým klonem (jako runner CI) našlo dvě vady mimo komentáře:**
+    - `ARBot.Record.csproj` kopíroval `NativeLib.dll` bez `Exists`, takže celé řešení z čistého
+      klonu nešlo postavit. CI ho nestavělo, proto to nikdo neviděl. Nový job by spadl hned
+      napoprvé.
+    - `.gitignore` pravidlem `[Ll]ogs/` schovával `Src/ARBot.Common.Tests/Logs/ImageMsgIoTest.cs`
+      (11 testovacích případů, od 27. 7. 2026). V gitu ani v CI nikdy nebyl. Teď je vidět jako
+      nový soubor a čeká na commit. ⚠️ Na Linuxu v CI ještě neběžel. PNG/JPEG jde přes
+      SkiaSharp, který má nativní knihovnu i pro Linux.
+  - **Nezávislá kontrola** (tři agenti) našla:
+    - prázdnou hlavičku `historie.html`: po druhém `ukoly.cs` se nepustil `menu.cs`;
+    - že ratchet bral poruchu měření jako pokles, tedy jako úspěch;
+    - pár menších vad, všechny opravené (seznam v plánu).
+  - **Ověřeno:**
+    - build x64 i OrangePi a testy 1 956 / 184 / 175 (včetně `ImageMsgIoTest`);
+    - generátory registru jsou idempotentní;
+    - čistý klon se stejnou sadou souborů: `--check` „nic nevzrostlo“, `komentare.md` shodný
+      s hlavním stromem;
+    - záměrná regrese a `NoWarn` v knihovně neprošly.
+    - Na GitHubu job poběží až po pushi.
+    - ⚠️ `--diff` hlásí `ImageMsgIoTest.cs` jako nový soubor, což je pravda.
+
 ## 2026-11-08
 
 - **Plán doplnění komentářů v `*.cs`** (pokyn autora; `nast-komentare-kodu`,

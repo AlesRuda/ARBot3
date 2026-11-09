@@ -43,8 +43,15 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
     - testy: bez XML u metod, hlavička třídy řekne, co hlídá, a odkáže na id v registru.
   - **Dávka komentářů nemění kód.** Ověř ji `dotnet run tools/komentare.cs --diff` (porovná
     tokeny bez komentářů proti `HEAD`, chytí i `#if` a neaktivní větve) a na konci dávky
-    přegeneruj `doc/komentare.md` (`dotnet run tools/komentare.cs`, audit build ~1 min do
-    `bin/audit`, běžné výstupy nepřepíše).
+    přegeneruj `doc/komentare.md` (`dotnet run tools/komentare.cs`, audit build x64 i OrangePI
+    do `bin/audit*`/`obj/audit*`, výstupy běžného překladu nepřepíše).
+  - **Ratchet v CI** (od 9. 11. 2026, job `komentare`): `dotnet run tools/komentare.cs --check`
+    neprojde, když proti `doc/komentare.md` z commitu (`HEAD`) vzroste počet CS1591 v kterékoli
+    knihovně nebo vadných XML komentářů v kterémkoli projektu. Vypíše i soubory, kde CS1591
+    přibylo. **Nový veřejný člen knihovny tedy rovnou s XML dokumentací.** Když počet klesne,
+    přegeneruj `komentare.md` a commitni ho, ať se laťka utáhne. Výjimka: knihovna klesne na nulu,
+    to ratchet bere jako poruchu měření a neprojde. Vědomé zvýšení = přegenerovat a commitnout,
+    změna laťky je pak vidět v diffu.
 - **Build vždy pro konkrétní platformu — NE `AnyCPU`.** Windows/vývoj/testy = `x64`,
   cílové zařízení (Armbian/ARM64) = `OrangePI`. Např.
   `dotnet test <proj> -p:Platform=x64`. Podrobnosti: [doc/build-and-platforms.md](doc/build-and-platforms.md).

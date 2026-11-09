@@ -4,9 +4,10 @@
 hotová týž den:** pravidla jsou v `CLAUDE.md` („Komentáře v kódu“), měřidlo je
 `tools/komentare.cs` a aktuální stav [komentare.md](komentare.md). **Fáze 1 je hotová
 v kódu týž den:** vadných XML komentářů je 0 na x64 i na OrangePi (z 232). **Rozhodnutí 4
-padlo týž den:** mrtvý kód se maže, `clipper.cs` taky. Smazaný je (32 souborů; část fáze 2),
-zbytek fáze 2 (testy mimo CS1591, pragma v `ParamRegistry`, ratchet) je na řadě.
-Registr: `nast-komentare-kodu`.
+padlo týž den:** mrtvý kód se maže, `clipper.cs` taky. Smazaný je (32 souborů; část fáze 2).
+**Fáze 2 je hotová 9. 11. 2026:** testy jsou mimo CS1591, `ParamRegistry` má `#pragma`, audit
+překládá i OrangePi a CI má ratchet (job `komentare`). Zbývá **1 301** položek CS1591: knihovny
+1 005, UI 221, Analyze 75. Na řadě je fáze 3. Registr: `nast-komentare-kodu`.
 
 ## Proč
 
@@ -113,7 +114,7 @@ Tahle pravidla jsou od 8. 11. 2026 zkrácená v `CLAUDE.md` („Komentáře v k�
     - Ověřeno na dočasných úpravách: změna literálu, `#if true` → `#if false` i změna kódu
       v neaktivní větvi se chytí; komentář, mezery a `#pragma` projdou.
 - **Ratchet v CI se přesouvá až za fázi 2** (rozhodnutí 5). Hlídal by, že počet CS1591
-  a vadných komentářů v knihovnách proti `komentare.md` neroste.
+  a vadných komentářů v knihovnách proti `komentare.md` neroste. Hotový 9. 11. 2026, viz fáze 2.
 
 ### Fáze 1 — opravit vadné XML komentáře (232; hotovo v kódu 8. 11. 2026)
 
@@ -180,12 +181,22 @@ Kontroloři tvrzení ověřili proti kódu.
 - ~~Možná vada v kódu: `FTDISpi.GetToken` ignoroval parametr `hiSpeedClock`.~~ Odpadá:
   `FTDISpi` byl mrtvý kód a 8. 11. 2026 se smazal (fáze 2).
 
-### Fáze 2 — vyjmout šum z měření
+### Fáze 2 — vyjmout šum z měření (hotovo 9. 11. 2026)
 
-- **Testy (1 612):** CS1591 vypnout v testovacích projektech. Test se popisuje jménem
+- ✅ **Testy (1 612):** CS1591 vypnout v testovacích projektech. Test se popisuje jménem
   a hlavičkou třídy (co hlídá, odkaz na registr), ne XML u každé metody.
-- **`ParamRegistry.cs` (115):** `#pragma warning disable CS1591` s větou proč. Popis parametru
+  - Hotovo v `Src/Directory.Build.targets`: `NoWarn` CS1591 pro projekty `*.Tests` (stejná
+    konvence jako v `tools/komentare.cs`). Vadné XML komentáře se v testech hlídají dál.
+  - Nejdřív to bylo v `Directory.Build.props`. Ten se ale vyhodnocuje před SDK, které výchozí
+    `1701;1702` přidává jen k prázdnému `NoWarn`. Testy tak o ně přišly, a csproj s vlastním
+    `<NoWarn>` by CS1591 vrátil. Ověřeno `-getProperty`: testy `1701;1702;CS1591`, knihovny
+    `1701;1702`.
+  - Daň: CS1591 nerozliší hlavičku třídy od metody, takže chybějící hlavičku testovací třídy
+    audit nevidí. Totéž platí pro UI a Analyze, kde se CS1591 nehlídá.
+- ✅ **`ParamRegistry.cs` (115):** `#pragma warning disable CS1591` s větou proč. Popis parametru
   je v deklaraci a ukazuje ho panel *Konfigurace*. Druhá kopie v XML by se rozešla.
+  - Pragma obaluje jen 115 deklarací parametrů. Metody `TryGet` a `Validate` pod nimi audit
+    hlídá dál. `--diff` hlásí jen změnu `#pragma`.
 - ✅ **`clipper.cs` a mrtvý kód smazány 8. 11. 2026** (rozhodnutí 4). Smazalo se **32 souborů**:
   - **Common:** `clipper.cs` (ClipperLib), `PathEdge2`, `MoveScale2DTransformation`,
     `PoseMeasurement` (jen třída, zbytek `Measurements.cs` zůstává) a obě nevolaná přetížení
@@ -209,11 +220,85 @@ Kontroloři tvrzení ověřili proti kódu.
     (používal `II2C`).
   - Člen živého rozhraní `IUart.ReadAsync` dnes nikdo nevolá (volal ho jen `SSC32ServoDriver`).
     Zůstal, protože ho implementují `Uart` a testovací náhrady.
-- Potom **ratchet v CI** (rozhodnutí 5).
+- ✅ **Audit i pro OrangePi** (9. 11. 2026). `tools/komentare.cs` navíc přeloží
+  `ARBot.Headless` pod OrangePI (do `bin/audit-orangepi`, `obj/audit-orangepi`, ~25 s).
+  - Varování obou překladů sloučí a totéž místo počítá jednou.
+  - Na x64 kompilátor nevidí kód pod `#if IsARM64` / `#else`, a právě ten běží na robotu.
+    Přibyla 3 varování: porty UART v `Profile` pod `#if IsARM64` (`PortMotor`, `PortGPS`,
+    `PortBms`). Ve větvi x64 jsou bez dokumentace stejně.
+  - **Pořadí: OrangePI první, x64 poslední.** Stav restore (`obj/project.assets.json`) se do
+    audit složek nepřesměruje a je společný s běžným buildem. Pod OrangePI má `ARBot.Runtime`
+    jiný graf (HALArmbian místo HALWindows), takže po auditu má stav odpovídat x64.
+    Přesměrovat `BaseIntermediateOutputPath` nejde: pak by se do překladu dostaly
+    `obj/x64/**/*.cs` běžného buildu.
+- ✅ **Ratchet v CI** (rozhodnutí 5, 9. 11. 2026): `dotnet run tools/komentare.cs --check`,
+  job `komentare` v `.github/workflows/build-and-test.yml`.
+  - **Laťka** je `komentare.md` z commitu `HEAD` (`git show`), ne z pracovní kopie. Ta by se
+    po přegenerování porovnávala sama se sebou. V CI je to totéž.
+    - Rozhoduje souhrnná tabulka po projektech. Nástroj ji čte podle nadpisu a jmen sloupců.
+      Chybějící tabulka, sloupec nebo řádek knihovny je chyba, ne prázdná laťka.
+    - Úplný výčet CS1591 po souborech v knihovnách (v `komentare.md` sbalený) slouží jen
+      k diagnostice. Při nárůstu nástroj vypíše soubory, kde počet vzrostl, i se jmény členů
+      a s anotací `::error` pro GitHub.
+  - **Co se hlídá:**
+    - CS1591 jen v knihovnách, a to po projektech. V UI, Analyze a testech se dokumentují jen
+      hlavičky tříd (a veřejné vstupy). CS1591 je od členů nerozliší, takže počet tam nic
+      neměří a hlavičky tam ratchet nehlídá (rozhodnutí 2 a 3).
+    - Vadné XML komentáře ve všech projektech, protože lžou všude stejně. Plán původně říkal
+      „v knihovnách“. Rozšíření nic nestojí, protože jich je všude 0.
+  - **Pokles chybu nedělá.** Nástroj vyzve (v CI přes `::warning`), ať se `komentare.md`
+    přegeneruje a laťka utáhne. Jinak by rezervu potichu spotřeboval pozdější nárůst.
+    Vědomé zvýšení znamená přegenerovat a commitnout, změna laťky je pak vidět v diffu.
+    Přísný ratchet, kdy selže i pokles, je možný, ale je to rozhodnutí autora.
+  - **Porucha měření je chyba.** Neprojde, když:
+    - některá knihovna klesne z nenuly na nulu, typicky kvůli vypnuté
+      `GenerateDocumentationFile`, `NoWarn` nebo `.editorconfig`;
+    - z některého logu nejde přečíst ani jedno varování pod `Src/`, typicky prázdný log, log
+      z jiného stromu nebo jiný formát.
 
-Po téhle fázi (po vyjmutí testů a `ParamRegistry`) zbývá zhruba **1 300** položek, měřeno
-8. 11. 2026 po smazání mrtvého kódu: knihovny 1 117 − 115 (`ParamRegistry`), UI 221,
-Analyze 75.
+    Bez toho by se taková porucha tvářila jako pokles, tedy jako úspěch, a ratchet by tiše
+    přestal hlídat. Našla to nezávislá kontrola, viz níž.
+  - **Proč běží na Windows:** laťka vzniká na vývojovém stroji a ratchet srovnává přesná čísla.
+    Na OS nezávisí ani podmínky v csproj, ani `#if`, takže Linux by měl dát totéž. Ověřený je
+    ale jen Windows, čistým klonem.
+    - Shoda platí pro stejný překladač. CI bere nejnovější SDK 10.0.x, laťka vznikla na
+      10.0.402 a `--check` verzi vypisuje.
+    - Připnout SDK (`global.json`) je rozhodnutí pro celé repo, proto zatím není.
+  - **Ověření čistým klonem našlo dvě vady mimo komentáře**, obě opravené:
+    - **`ARBot.Record.csproj` kopíroval `NativeLib.dll` bez `Condition="Exists(...)"`.** Ta
+      knihovna v gitu není, takže celé řešení z čistého klonu nešlo postavit (MSB3030). CI to
+      nevidělo, protože staví jen Common, testy a Headless. `ARBot.Common` má tutéž opravu
+      od 15. 9. 2026.
+    - **`.gitignore` pravidlem `[Ll]ogs/` schovával `Src/ARBot.Common.Tests/Logs/ImageMsgIoTest.cs`**
+      (11 testovacích případů serializace `ImageMsg`, od 27. 7. 2026). Test tak nikdy nebyl v gitu ani v CI.
+      Výjimka je jmenovitá jako u `Src/ARBot.Common/Logs/`. Obecné `!Src/*/Logs/` by na
+      Windows (git tam nerozlišuje velikost písmen) odkrylo i běhové `logs/`.
+  - **Ověřeno 9. 11. 2026 čistým klonem** (žádné `bin/`, `obj/` ani `NativeLib.dll`, tedy jako
+    runner; v klonu commitnutá táž sada souborů jako v pracovní kopii):
+    - `--check` skončil „nic nevzrostlo“ a vygenerovaný `komentare.md` je shodný s hlavním
+      stromem;
+    - proti staré laťce prošel s výzvou „kleslo“;
+    - záměrná regrese neprošla. Šlo o dva veřejné členy bez XML v novém souboru v Common
+      (vypsané i se jmény) a o `<param>` u neexistujícího parametru v testu. Neprošlo ani
+      `NoWarn` CS1591 v `ARBot.HALWindows.csproj` („NA NULE“). Veřejná metoda bez XML v testu
+      správně prošla.
+    - Umělé logy (prázdný, z jiného stromu, jen jedna knihovna) skončí chybou.
+    - Na GitHubu job poběží až po pushi.
+  - **Nezávislá kontrola** (tři agenti, 9. 11. 2026) našla i prázdnou hlavičku
+    `historie.html`: po `ukoly.cs` se nepustil `menu.cs`. Opravené jsou dál:
+    - porucha měření jako úspěch (viz výš);
+    - `NoWarn` v props (viz testy);
+    - laťka z pracovní kopie;
+    - chybějící výpis souborů při nárůstu;
+    - neescapované anotace `::error`;
+    - čtení tabulky (zarovnání `:---`, konec tabulky);
+    - `bin/` a `obj/` ve varováních;
+    - hlavička `--log` s jedním logem;
+    - pořadí překladů kvůli restore;
+    - UTF-8 výstup v CI;
+    - nepřesné formulace v dokumentaci.
+- **Výsledek:** CS1591 **3 025 → 1 301** (knihovny 1 005, UI 221, Analyze 75, testy 0), vadných
+  XML komentářů 0. Odhad z 8. 11. 2026 byl ~1 300.
 
 ### Fáze 3 — veřejné rozhraní knihoven
 
@@ -230,6 +315,8 @@ Dávky po namespace. Smluvní typy jdou první, protože podle nich píše kód 
 5. **Runtime** a platformové HAL.
 
 Dávka má ~100–200 členů. Pro každou dávku platí build x64, testy a `tools/komentare.cs --diff`.
+Na konci dávky se přegeneruje `komentare.md`, takže laťka ratchetu klesne a dávka se už
+nedá potichu vrátit.
 Odhad: 6–10 sezení.
 
 ### Fáze 4 — neveřejná logika

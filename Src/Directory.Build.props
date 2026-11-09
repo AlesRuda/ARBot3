@@ -43,11 +43,15 @@
     si ho nechá: csproj se vyhodnocuje až po tomhle souboru.
     Výstupní složky se tu ZÁMĚRNĚ nepřesměrovávají. Projekty mají OutputPath v csproj natvrdo,
     takže by to přebily. tools/komentare.cs proto předává OutputPath a IntermediateOutputPath
-    (bin/audit, obj/audit) globálně z příkazové řádky, aby audit nepřepsal běžné výstupy.
+    (bin/audit, obj/audit; pro OrangePI bin/audit-orangepi, obj/audit-orangepi) globálně
+    z příkazové řádky, aby audit nepřepsal výstupy běžného překladu. Stav restore v obj/ je
+    s běžným buildem společný (viz tools/komentare.cs).
   -->
   <PropertyGroup Condition="'$(ArbotDocAudit)' == 'true'">
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+
+  <!-- Testy bez CS1591: v Directory.Build.targets (vyhodnocuje se až po csproj a SDK). -->
 
   <!-- Nerazítkovaný (vývojový) build: poctivé "nevím, odkud to je". -->
   <PropertyGroup Condition="'$(ArbotStamp)' != 'true'">

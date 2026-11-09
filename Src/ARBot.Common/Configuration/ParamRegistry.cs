@@ -51,6 +51,13 @@ namespace ARBot.Common.Configuration
         private const string K_DIAG = "Diagnostika";
         private const string K_TEST = "Self-test a snimky";
 
+        // CS1591 (verejny clen bez XML dokumentace) je pro deklarace parametru vypnuty ZAMERNE:
+        // popis parametru je argument description u deklarace (ukazuje ho panel Konfigurace)
+        // a druha kopie v XML komentari by se od nej casem rozesla.
+        // Rozsah je jen tyhle deklarace (115 k 9. 11. 2026); metody pod nimi audit hlida dal.
+        // Viz doc/plan-komentare-kodu.md, faze 2.
+#pragma warning disable CS1591
+
         // --- Hardware -----------------------------------------------------------------
         public static readonly BoolParam NoUart = Bool("no_uart", "false", K_HW,
               "Preskoci UART senzory (IMU/GPS/motor). Odpojene drivery hazi vyjimky v tesne "
@@ -673,6 +680,7 @@ namespace ARBot.Common.Configuration
               "Bezobsluzny snimek World pohledu.");
         public static readonly BoolParam ProfileShot = Bool("profileshot", "false", K_TEST,
               "Bezobsluzny snimek profilu sceny nad zaznamem (zaznam z ts_rec, jinak nejnovejsi indexovany).");
+#pragma warning restore CS1591
 
         // config= sam do registru NEPATRI - neni to nastaveni aplikace, ale volba, ODKUD se
         // nastaveni bere. Kdyby v registru byl, sel by zapsat do profilu a profil by mohl

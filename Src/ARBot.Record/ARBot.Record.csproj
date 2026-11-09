@@ -30,7 +30,11 @@
       <Link>realsense2.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="..\NativeFuncs\bin\NativeLib.dll">
+    <!-- Condition="Exists(...)" je NUTNA: NativeLib.dll neni v gitu (stavi se z ..\NativeFuncs),
+         takze bez ni nesel cisty klon celeho reseni postavit (nalezeno 9. 11. 2026 pri overeni
+         jobu komentare v CI; ARBot.Common ma tutez opravu od 15. 9. 2026). Bez knihovny se jen
+         preskoci kopirovani. -->
+    <None Include="..\NativeFuncs\bin\NativeLib.dll" Condition="Exists('..\NativeFuncs\bin\NativeLib.dll')">
       <Link>NativeLib.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

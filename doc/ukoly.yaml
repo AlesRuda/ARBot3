@@ -10860,10 +10860,12 @@ temata:
         kdy: 2026-11-08
       - co: "Opravit nálezy z fáze 1 mimo její rozsah (komentáře nesedící na kód, dokumentace u jiného členu, prázdné tagy, cyrilice; seznam v `plan-komentare-kodu.md`)(`FTDISpi.GetToken` odpadl — smazán jako mrtvý kód)"
         stav: otevreno
-      - co: "`tools/komentare.cs`: audit i pro OrangePi (dnes jen x64; kód pod `#else` / `#if IsARM64` kompilátor na x64 nevidí). 8. 11. 2026 ověřeno ručně nad `ARBot.Headless`: 0 vadných, CS1591 shodné s x64"
-        stav: otevreno
-      - co: "Fáze 2 (zbytek): vyjmout šum z měření (testy, `ParamRegistry`), potom ratchet v CI (počet CS1591 a vadných komentářů v knihovnách nesmí proti `doc/komentare.md` vzrůst)"
-        stav: otevreno
+      - co: "`tools/komentare.cs`: audit i pro OrangePi (do té doby jen x64; kód pod `#else` / `#if IsARM64` kompilátor na x64 nevidí) — navíc překlad `ARBot.Headless` pod OrangePI, varování obou se sloučí; přibyla 3 (porty UART v `Profile` pod `#if IsARM64`)"
+        stav: hotovo
+        kdy: 2026-11-09
+      - co: "Fáze 2 (zbytek): testy mimo CS1591 (`NoWarn` pro `*.Tests` v `Src/Directory.Build.targets`), `#pragma` jen kolem 115 deklarací v `ParamRegistry`, ratchet v CI (`tools/komentare.cs --check`, job `komentare` na Windows: CS1591 v žádné knihovně a vadné XML v žádném projektu nesmí proti `doc/komentare.md` z HEAD vzrůst, knihovna na nule = porucha měření); CS1591 3 025 → 1 301. Čistý klon našel dvě vady mimo komentáře, obě opravené: `ARBot.Record.csproj` bez `Exists` u `NativeLib.dll` (řešení z klonu nešlo postavit) a `.gitignore` `[Ll]ogs/` schovávající `ImageMsgIoTest.cs` (nikdy nebyl v gitu ani v CI). Ověřeno čistým klonem včetně záměrné regrese; na GitHubu job poběží až po pushi"
+        stav: hotovo
+        kdy: 2026-11-09
       - co: "Fáze 3: veřejné rozhraní knihoven po dávkách (rozhraní a `Message`, `*Msg`, fúze, konfigurace, occupancy, navigace, mise, HAL, Runtime)"
         stav: otevreno
       - co: "Fáze 4: neveřejná logika — dlouhé metody bez komentáře na horké cestě a tam, kde se opakovaně hledalo; hlavička `BackProject.cs`"
@@ -10877,5 +10879,5 @@ temata:
         cesta: doc/komentare.md
       - text: komentare.cs
         cesta: tools/komentare.cs
-    devlog: [2026-11-08]
+    devlog: [2026-11-08, 2026-11-09]
     ceka_na: []
