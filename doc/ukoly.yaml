@@ -3634,7 +3634,12 @@ temata:
       - co: "Přeměřit výpadky BEZ HUBU (každá kamera na svém řadiči) — 11. 10. večer po přepojení na jiný zdroj: obě D435 přímo v desce (levá `fc000000`, pravá `fc400000`, obě USB 3.2), stojící robot ve fázi čekání, 20:16:55–23:22:33 = **3,1 h: 0 zamrznutí ≥ 5 s, 0 restartů pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`, 0 zásahů supervizoru**. Na hubu stojící robot 28. 9. 4,1 zamrznutí/h (čekaných ~12,7, P(0) ~3·10⁻⁶), tvrdé záseky 0,8–1,4/h (čekaných 2,6–4,3, P(0) 1–7 %). ⚠️ Současně jiný (stabilní) zdroj, bez motorové jednotky a bez větráku — hub od zdroje zatím oddělený není; krátké souběžné výpadky a ~1s zamrznutí barvy journal nevidí. SoC bez větráku ustálený na 63–65 °C"
         stav: hotovo
         kdy: 2026-10-11
+      - co: "Druhý běh bez hubu 22. 11. 2026 s vyměněným zdrojem v robotu (autor): obě D435 přímo v desce na USB 3.2, stojící robot ve fázi čekání, 14:18–17:18 = **3 h: 0 zamrznutí ≥ 5 s, 0 restartů pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`**, služba bez restartu, obě kamery celou dobu na 5 Gb/s. Tentokrát s motorovou jednotkou a větrákem (SoC 33–38 °C); ⚠️ VN100 ani GPS připojené nebyly (port neexistuje). Bez hubu tedy dohromady 6,1 h bez jediné události; na hubu by se čekalo ~25 zamrznutí a 4,9–8,5 tvrdých záseků (P(0) 0,02–0,7 %)"
+        stav: hotovo
+        kdy: 2026-11-22
       - co: "Kontrolní běh na stejném zdroji, kamery na hubu (2–3 h): vrátí-li se výpadky, je to hub / společný řadič, jinak napájení"
+        stav: otevreno
+      - co: "Výpadky bez hubu za jízdy (odběr motorů, souběžné krátké výpadky jen ze záznamu — `cameras --vypadky`)"
         stav: otevreno
     odkazy:
       - text: hardware.md
@@ -3643,7 +3648,7 @@ temata:
         cesta: doc/plan-drive-hold.md
       - text: rozhodnutí 11. 9. 2026
         cesta: doc/decisions.md
-    devlog: [2026-08-31, 2026-09-06, 2026-09-11, 2026-09-13, 2026-09-14, 2026-09-18, 2026-10-07, 2026-10-11]
+    devlog: [2026-08-31, 2026-09-06, 2026-09-11, 2026-09-13, 2026-09-14, 2026-09-18, 2026-10-07, 2026-10-11, 2026-11-22]
     ceka_na: [hw-vetev-usb-2-1-3, hw-d435-primo-do-desky-reset]
 
   - id: hw-d435-primo-do-desky-reset
@@ -3678,7 +3683,12 @@ temata:
       - co: "Jiný zdroj (večer 11. 10.): obě kamery přímo v desce drží — 3,1 h bez restartu desky, rozjezd streamu prošel. Příčinou resetů je tedy napájecí cesta (zdroj před měničem), ne kamery ani deska"
         stav: hotovo
         kdy: 2026-10-11
-      - co: "Zjistit, čím se zdroje liší (autor), a co z toho platí pro napájení z baterie na robotu (s baterií deska padala taky); pak kondenzátor u vstupu desky, nebo jiná napájecí cesta"
+      - co: "Vyměněný zdroj v robotu (autor, 22. 11. 2026): s oběma kamerami přímo v desce nabootovala bez resetu, rozjezd streamu prošel a stojící robot jel 3 h bez restartu desky i služby (s motorovou jednotkou a větrákem)"
+        stav: hotovo
+        kdy: 2026-11-22
+      - co: "Zapsat, co přesně se ve zdroji vyměnilo a proč ten původní nestačil (autor)"
+        stav: otevreno
+      - co: "Ověřit za jízdy na baterii — s motory je odběr jiný než u stojícího robotu"
         stav: otevreno
       - co: "Kdyby nestačil: kamery napájet mimo desku (USB 3 injektor), nebo postupný rozjezd kamer v kódu"
         stav: otevreno
@@ -3687,7 +3697,7 @@ temata:
         cesta: doc/hardware.md
       - text: OrangePi5Ultra/POSTUP.md
         cesta: OrangePi5Ultra/POSTUP.md
-    devlog: [2026-10-11]
+    devlog: [2026-10-11, 2026-11-22]
     ceka_na: []
 
   # ---------------------------------------------------------------- provoz

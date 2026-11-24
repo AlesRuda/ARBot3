@@ -2617,9 +2617,11 @@ Při prvním běhu aplikace na Pi se pravá D435 po ~4600 s odmlčela; odpojená
 - [ ] Odstranit příčinu tvrdého záseku — 13. 10. 2026 ze záznamů: nejspíš ne kabel ani port `2-1.3`, ale pořadí výčtu v `QueryDevices` (kamera ve výčtu za streamující kamerou se nenajde); oprava v kódu týž den (dotaz chybné zařízení přeskočí), ověření na zařízení viz `hw-vetev-usb-2-1-3`
 - [x] Jízdy 1. 10. 2026 (52 min, bez T265; `ARBot.Analyze perf` blok 6, `cameras --vypadky`): jedno zamrznutí ≥ 5 s (levá 15:21:44, restart pipeline, snímky zpět za 13,5 s), ~1s zamrznutí barvy pod hlídkou ve FreeRunu 33 za 10 min (29. 9. ~2,5/min, tedy neubyla). NOVÉ: **souběžné výpadky OBOU kamer** (snímky nechodí vůbec, IMU běží) — Track 15:12:37,6 +3,0 s, 15:18:18,3 +2,7 s, 15:21:29,9 +2,5 s, 15:25:57,2 +1,0 s; FreeRun 15:31:05,6 +3,1 s, 15:35:03,5 +3,4 s; v logu nic, hlídka zamrzlého streamu je nevidí, plánování během nich stojí (při 1,7 m/s ~5 m) a po těch delších (2,5–3,4 s) se smazal grid (detektor skoku pózy přes mezeru). 29. 9. žádný (7. 10. 2026)
 - [x] Přeměřit výpadky BEZ HUBU (každá kamera na svém řadiči) — 11. 10. večer po přepojení na jiný zdroj: obě D435 přímo v desce (levá `fc000000`, pravá `fc400000`, obě USB 3.2), stojící robot ve fázi čekání, 20:16:55–23:22:33 = **3,1 h: 0 zamrznutí ≥ 5 s, 0 restartů pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`, 0 zásahů supervizoru**. Na hubu stojící robot 28. 9. 4,1 zamrznutí/h (čekaných ~12,7, P(0) ~3·10⁻⁶), tvrdé záseky 0,8–1,4/h (čekaných 2,6–4,3, P(0) 1–7 %). ⚠️ Současně jiný (stabilní) zdroj, bez motorové jednotky a bez větráku — hub od zdroje zatím oddělený není; krátké souběžné výpadky a ~1s zamrznutí barvy journal nevidí. SoC bez větráku ustálený na 63–65 °C (11. 10. 2026)
+- [x] Druhý běh bez hubu 22. 11. 2026 s vyměněným zdrojem v robotu (autor): obě D435 přímo v desce na USB 3.2, stojící robot ve fázi čekání, 14:18–17:18 = **3 h: 0 zamrznutí ≥ 5 s, 0 restartů pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`**, služba bez restartu, obě kamery celou dobu na 5 Gb/s. Tentokrát s motorovou jednotkou a větrákem (SoC 33–38 °C); ⚠️ VN100 ani GPS připojené nebyly (port neexistuje). Bez hubu tedy dohromady 6,1 h bez jediné události; na hubu by se čekalo ~25 zamrznutí a 4,9–8,5 tvrdých záseků (P(0) 0,02–0,7 %) (22. 11. 2026)
 - [ ] Kontrolní běh na stejném zdroji, kamery na hubu (2–3 h): vrátí-li se výpadky, je to hub / společný řadič, jinak napájení
+- [ ] Výpadky bez hubu za jízdy (odběr motorů, souběžné krátké výpadky jen ze záznamu — `cameras --vypadky`)
 
-čeká na [hw-vetev-usb-2-1-3](#hw-vetev-usb-2-1-3), [hw-d435-primo-do-desky-reset](#hw-d435-primo-do-desky-reset) · [hardware.md](hardware.md), [plan-drive-hold.md](plan-drive-hold.md), [rozhodnutí 11. 9. 2026](decisions.md) · DevLog [2026-08-31](devlog.md#2026-08-31), [2026-09-06](devlog.md#2026-09-06), [2026-09-11](devlog.md#2026-09-11), [2026-09-13](devlog.md#2026-09-13), [2026-09-14](devlog.md#2026-09-14), [2026-09-18](devlog.md#2026-09-18), [2026-10-07](devlog.md#2026-10-07), [2026-10-11](devlog.md#2026-10-11)
+čeká na [hw-vetev-usb-2-1-3](#hw-vetev-usb-2-1-3), [hw-d435-primo-do-desky-reset](#hw-d435-primo-do-desky-reset) · [hardware.md](hardware.md), [plan-drive-hold.md](plan-drive-hold.md), [rozhodnutí 11. 9. 2026](decisions.md) · DevLog [2026-08-31](devlog.md#2026-08-31), [2026-09-06](devlog.md#2026-09-06), [2026-09-11](devlog.md#2026-09-11), [2026-09-13](devlog.md#2026-09-13), [2026-09-14](devlog.md#2026-09-14), [2026-09-18](devlog.md#2026-09-18), [2026-10-07](devlog.md#2026-10-07), [2026-10-11](devlog.md#2026-10-11), [2026-11-22](devlog.md#2026-11-22)
 
 <a id="hw-vn100-akcelerometr-7pct"></a>
 ### ⬜ Akcelerometr VN100 měří o 7 % víc než g
@@ -2705,10 +2707,12 @@ Při pokusu přeměřit výpadky kamer bez hubu se Orange Pi s oběma D435 pří
 - [x] Napětí na liště desky multimetrem: 4,90 V bez kamery, 4,85 V s jednou streamující (11. 10. 2026)
 - [x] USB 2 u levé kamery: kabel / port / orientace / kamera — rozhodl kabel (SuperSpeed jen s kabelem od hubu) (11. 10. 2026)
 - [x] Jiný zdroj (večer 11. 10.): obě kamery přímo v desce drží — 3,1 h bez restartu desky, rozjezd streamu prošel. Příčinou resetů je tedy napájecí cesta (zdroj před měničem), ne kamery ani deska (11. 10. 2026)
-- [ ] Zjistit, čím se zdroje liší (autor), a co z toho platí pro napájení z baterie na robotu (s baterií deska padala taky); pak kondenzátor u vstupu desky, nebo jiná napájecí cesta
+- [x] Vyměněný zdroj v robotu (autor, 22. 11. 2026): s oběma kamerami přímo v desce nabootovala bez resetu, rozjezd streamu prošel a stojící robot jel 3 h bez restartu desky i služby (s motorovou jednotkou a větrákem) (22. 11. 2026)
+- [ ] Zapsat, co přesně se ve zdroji vyměnilo a proč ten původní nestačil (autor)
+- [ ] Ověřit za jízdy na baterii — s motory je odběr jiný než u stojícího robotu
 - [ ] Kdyby nestačil: kamery napájet mimo desku (USB 3 injektor), nebo postupný rozjezd kamer v kódu
 
-[hardware.md](hardware.md), [OrangePi5Ultra/POSTUP.md](../OrangePi5Ultra/POSTUP.md) · DevLog [2026-10-11](devlog.md#2026-10-11)
+[hardware.md](hardware.md), [OrangePi5Ultra/POSTUP.md](../OrangePi5Ultra/POSTUP.md) · DevLog [2026-10-11](devlog.md#2026-10-11), [2026-11-22](devlog.md#2026-11-22)
 
 <a id="hw-naklon-robotu-od-29-9"></a>
 ### ⬜ Mezi 27. a 29. 9. 2026 se obě D435 sklopily vůči zemi o ~2,4° — díly z PLA zdeformované horkem v autě, předělají se

@@ -578,6 +578,8 @@ kolem 8. s (zbytek se nestihl zapsat), pstore je prázdný, tedy výpadek napáj
 | obě, externí zdroj, **obě USB 3.2** | pád do 0,1 s, deska pak 6 min mimo síť |
 | jen pravá | drží |
 | jen levá | drží |
+| obě, jiný zdroj (11. 10. večer) | drží, 3,1 h |
+| obě, **vyměněný zdroj v robotu** (22. 11.) | drží, 3 h |
 
 - **Baterie to není** (externí zdroj bez proudového omezení, pád trvá) a není to ani jedna
   kamera nebo port — vadí až **současný rozjezd dvou kamer** napájených z desky. Na napájeném hubu
@@ -598,6 +600,14 @@ kolem 8. s (zbytek se nestihl zapsat), pstore je prázdný, tedy výpadek napáj
   pipeline, 0 tvrdých záseků** (na hubu 28. 9. 4,1 zamrznutí/h). ⚠️ Současně se ale změnil i zdroj
   (a chyběla motorová jednotka), takže hub od napájení odliší až kontrolní běh na témž zdroji
   s kamerami na hubu. SoC bez větráku ustálený na 63–65 °C (škrcení od 75 °C).
+- ✅ **22. 11. 2026 s vyměněným zdrojem v robotu** (autor) deska s oběma kamerami přímo
+  nabootovala bez resetu a stojící robot jel **3 h (14:18–17:18): 0 zamrznutí, 0 restartů
+  pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`**, služba bez restartu, obě kamery
+  celou dobu na 5 Gb/s. Tentokrát s motorovou jednotkou a s větrákem (SoC 33–38 °C, NVMe do
+  43 °C); ⚠️ VN100 ani GPS připojené nebyly. Bez hubu je to dohromady **6,1 h bez jediné
+  události** — na hubu by se za tu dobu čekalo ~25 zamrznutí a 4,9–8,5 tvrdých záseků (P(0)
+  0,02–0,7 %). Hub od napájení to pořád neodliší (oba běhy jely na jiném zdroji než ty na hubu)
+  a za jízdy to ověřené není; krátké souběžné výpadky obou kamer journal nevidí.
 - **Levá kamera chce dobrý kabel.** Přímo v desce naskočila **jen na USB 2** se třemi kabely
   (včetně kabelu pravé kamery, se kterým pravá jede na 5 Gb/s), na obou portech i po otočení
   USB-C — a s kabelem, který vedl do hubu, hned na SuperSpeed. Její SuperSpeed linka je tedy na

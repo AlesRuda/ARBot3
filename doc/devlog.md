@@ -39,6 +39,21 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-22
+
+- **Výpadky D435 bez hubu přeměřené podruhé** (`hw-d435-vypadky-za-provozu`,
+  `hw-d435-primo-do-desky-reset`). Autor v robotu vyměnil zdroj; s oběma kamerami přímo v desce
+  (levá `fc000000`, pravá `fc400000`) deska nabootovala bez resetu, který 11. 10. přicházel při
+  rozjezdu streamu.
+  - Stojící robot ve fázi čekání, binárka 1.0.283.26181, vzorek journalu po minutě:
+    **3 h, 0 zamrznutí ≥ 5 s, 0 restartů pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`**,
+    služba ani deska bez restartu, obě kamery celou dobu USB 3.2. SoC 33–38 °C (větrák jede).
+  - S během 11. 10. večer je to 6,1 h bez hubu bez jediné události, proti 4,1 zamrznutí/h na hubu.
+  - ⚠️ VN100 a GPS nebyly připojené (v `/dev/serial/by-id` jen Roboteq), journal má za 3 h
+    ~4 400 škrcených hlášek o neotevřeném portu.
+  - **Další krok:** kontrolní běh s kamerami na hubu na témž zdroji (oddělí hub od napájení),
+    výpadky za jízdy a zapsat, co se ve zdroji vyměnilo.
+
 ## 2026-11-09
 
 - **Komentáře v kódu, fáze 2 hotová** (`nast-komentare-kodu`,
