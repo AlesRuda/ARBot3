@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -185,6 +185,7 @@ namespace ARBot.Analyze
             else
             {
                 A1(st, gps, stani, cfg);
+                A1c(st, stani);
                 A2(gps, stani, jenBrana);
             }
 
@@ -330,6 +331,89 @@ namespace ARBot.Analyze
             {
                 Console.WriteLine("  Malo parovanych vzorku na regresi zesileni.");
             }
+            Console.WriteLine();
+        }
+
+        // ---------------------------------------------------------------------------------
+        // A1c: stani bez skoku pozy (od 25. 11. 2026)
+        // ---------------------------------------------------------------------------------
+        // Draha v A1 je soucet |dp| pres CELY segment stani, takze do ni spadne i inicializace pozy
+        // (prvni fix, depo Robotouru), ktera se v Kole 4 19. 9. 2026 trefila do stani na startu
+        // a dala 65 m/min. Tady se segment rozdeli na skocich (krok mezi sousednimi stavy nad
+        // SkokM), 5 s za kazdym se zahodi a z kusu se pocita draha, nejvetsi vychylka od zacatku
+        // a putovani = RMS posunu za 60 s (krok 1 s). Draha a putovani jsou ruzne veliciny:
+        // draha secte i sum, putovani jen to, kam se odhad za minutu odnesl. Spec faze 3, G1.
+        private const double SkokM = 0.5, ZaSkokemS = 5.0, KusMinS = 30.0, PutovaniOknoS = 60.0;
+
+        private static void A1c(List<(double T, double X, double Y, double Th, double V, double W, double Pxx, double Pyy)> st,
+                                List<(double A, double B)> stani)
+        {
+            Console.WriteLine("A1c) STANI BEZ SKOKU POZY (inicializace a skoky vyrazene)");
+            var draha = new Stats("draha odhadu [m/min]");
+            var vychylka = new Stats("max |p - p(zacatek)| [m]");
+            var putovani = new Stats("putovani RMS za 60 s [m]");
+            int skoku = 0;
+            double sec = 0;
+            foreach (var (a, b) in stani)
+            {
+                var seg = st.Where(s => s.T >= a && s.T <= b).OrderBy(s => s.T).ToList();
+                var kusy = new List<List<(double T, double X, double Y)>>();
+                var kus = new List<(double T, double X, double Y)>();
+                double zahazovatDo = double.NegativeInfinity;
+                for (int i = 0; i < seg.Count; i++)
+                {
+                    if (i > 0)
+                    {
+                        double d = Math.Sqrt(Sq(seg[i].X - seg[i - 1].X) + Sq(seg[i].Y - seg[i - 1].Y));
+                        if (d > SkokM)
+                        {
+                            skoku++;
+                            Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                                "  skok {0,8:F1} s: {1,8:F2} m", seg[i].T, d));
+                            if (kus.Count > 0) kusy.Add(kus);
+                            kus = new List<(double T, double X, double Y)>();
+                            zahazovatDo = seg[i].T + ZaSkokemS;
+                        }
+                    }
+                    if (seg[i].T < zahazovatDo) continue;
+                    kus.Add((seg[i].T, seg[i].X, seg[i].Y));
+                }
+                if (kus.Count > 0) kusy.Add(kus);
+
+                foreach (var k in kusy)
+                {
+                    double doba = k[k.Count - 1].T - k[0].T;
+                    if (doba < KusMinS) continue;
+                    sec += doba;
+                    double dr = 0, vmax = 0;
+                    for (int i = 1; i < k.Count; i++)
+                    {
+                        dr += Math.Sqrt(Sq(k[i].X - k[i - 1].X) + Sq(k[i].Y - k[i - 1].Y));
+                        vmax = Math.Max(vmax, Math.Sqrt(Sq(k[i].X - k[0].X) + Sq(k[i].Y - k[0].Y)));
+                    }
+                    draha.Add(dr * 60.0 / doba);
+                    vychylka.Add(vmax);
+                    double put = double.NaN;
+                    double s2 = 0; int n = 0; int j = 0;
+                    // Kus kratsi nez okno putovani da n = 0 a putovani NaN.
+                    for (double t = k[0].T; t + PutovaniOknoS <= k[k.Count - 1].T; t += 1.0)
+                    {
+                        while (j < k.Count - 1 && k[j].T < t) j++;
+                        int m = j;
+                        while (m < k.Count - 1 && k[m].T < t + PutovaniOknoS) m++;
+                        s2 += Sq(k[m].X - k[j].X) + Sq(k[m].Y - k[j].Y); n++;
+                    }
+                    if (n > 0) { put = Math.Sqrt(s2 / n); putovani.Add(put); }
+                    Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                        "  kus {0,7:F1} - {1,7:F1} s: draha {2,6:F3} m/min, vychylka {3,6:F3} m, putovani {4,6:F3} m",
+                        k[0].T, k[k.Count - 1].T, dr * 60.0 / doba, vmax, put));
+                }
+            }
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                "  skoku pozy nad {0:F1} m: {1}, stani po vyrazeni (kusy >= {2:F0} s): {3:F0} s", SkokM, skoku, KusMinS, sec));
+            Console.WriteLine("  " + draha.Line("m/min"));
+            Console.WriteLine("  " + vychylka.Line("m"));
+            Console.WriteLine("  " + putovani.Line("m"));
             Console.WriteLine();
         }
 

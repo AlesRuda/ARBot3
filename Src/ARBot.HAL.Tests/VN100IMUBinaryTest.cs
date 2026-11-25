@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Numerics;
 using ARBot.Common.Common;
@@ -15,6 +15,43 @@ namespace ARBot.HAL.Tests
     [TestFixture]
     public class VN100IMUBinaryTest
     {
+        private sealed class ZapisUart : IUart
+        {
+            public readonly System.Collections.Concurrent.ConcurrentQueue<string> Written = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            public bool IsOpen => true;
+            public int ReadTimeout { get; set; }
+            public string ReadLine() { System.Threading.Thread.Sleep(5); return null; }
+            public byte[] Read(int count) { System.Threading.Thread.Sleep(5); return Array.Empty<byte>(); }
+            public int Read(byte[] buffer, int offset, int count) { System.Threading.Thread.Sleep(5); return 0; }
+            public System.Threading.Tasks.Task<byte[]> ReadAsync(int count) => System.Threading.Tasks.Task.FromResult(Array.Empty<byte>());
+            public string ReadAll() => null;
+            public System.Threading.Tasks.Task<string> ReadLineAsync() => System.Threading.Tasks.Task.FromResult<string>(null);
+            public void Write(byte[] buffer) { }
+            public void WriteLine(string txt) => Written.Enqueue(txt);
+            public void CancelRead() { }
+        }
+
+        [Test]
+        public void Registr50_NulujeKonfiguraceIVzdyPredVnwnv()
+        {
+            // Registr 50 (vnvelaid=) je v RAM a prezije pad procesu: nuluje se pri kazdem
+            // Configure() a pred VNWNV bezpodminecne (revize faze 5b, 25. 11. 2026).
+            var u = new ZapisUart();
+            var vn = new VN100IMUBinary(u);
+            try
+            {
+                Assert.That(u.Written, Has.Some.StartsWith("$VNWRG,50,0.000,0.000,0.000*"));
+                while (u.Written.TryDequeue(out _)) { }
+                vn.SendCommand("VNWNV", TimeSpan.Zero);
+                var l = u.Written.ToArray();
+                int nula = Array.FindIndex(l, x => x.StartsWith("$VNWRG,50,0.000,0.000,0.000*"));
+                int wnv = Array.FindIndex(l, x => x.StartsWith("$VNWNV"));
+                Assert.That(nula, Is.GreaterThanOrEqualTo(0));
+                Assert.That(wnv, Is.GreaterThan(nula));
+            }
+            finally { vn.Stop(); }
+        }
+
         // groups: Imu (bit2 = 4) + Attitude (bit4 = 16) = 20
         private const byte Groups = 4 | 16;
 
@@ -160,6 +197,50 @@ namespace ARBot.HAL.Tests
             m[2] = 2 | 8 | 16 | 256 | 512 | 1024;
             m[4] = 2 | 256;
             return m;
+        }
+
+        private static ushort[] MasksV6()
+        {
+            var m = new ushort[6];
+            m[2] = 4 | 8 | 16 | 256 | 512 | 1024;   // UncompAccel, UncompGyro, Temp, Mag, Accel, Gyro
+            m[4] = 1 | 2 | 256;                     // VpeStatus, Ypr, YprU
+            return m;
+        }
+
+        [Test]
+        public void PayloadLength_V6_98BajtuPaketu()
+        {
+            // vnout=v6 (faze 5): misto UncompMag (12 B) UncompAccel (12 B) a VpeStatus (2 B); paket 98 B.
+            Assert.That(VN100IMUBinary.PayloadLength(Groups, MasksV6()), Is.EqualTo(64 + 26));
+        }
+
+        [Test]
+        public void DecodePacket_V6_NEPROHODI_SuroveAKompenzovaneZrychleni_AStavVpe()
+        {
+            var accRaw = new Vector3(0.3f, -0.2f, -10.4f);
+            var gyroRaw = new Vector3(0.011f, 0.022f, 0.047f);
+            var mag = new Vector3(1, 2, 3);
+            var acc = new Vector3(4, 5, 6);
+            var gyro = new Vector3(0.01f, 0.02f, 0.03f);
+
+            var b = new List<byte>();
+            void F(float f) => b.AddRange(BitConverter.GetBytes(f));
+            void V(Vector3 v) { F(v.X); F(v.Y); F(v.Z); }
+            V(accRaw); V(gyroRaw); F(38.5f); V(mag); V(acc); V(gyro);
+            b.AddRange(BitConverter.GetBytes((ushort)0x1234));
+            V(new Vector3(0, 5, -3)); V(new Vector3(10, 20, 30));
+
+            var s = VN100IMUBinary.DecodePacket(Groups, MasksV6(), b.ToArray());
+
+            Assert.That(s, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(s.AccelerationRaw, Is.EqualTo(new Vector3(accRaw.X, -accRaw.Y, -accRaw.Z)));
+                Assert.That(s.Acceleration, Is.EqualTo(new Vector3(acc.X, -acc.Y, -acc.Z)));
+                Assert.That(s.VpeStatus, Is.EqualTo((ushort)0x1234));
+                Assert.That(s.MagnetometerRaw, Is.Null, "v6 UncompMag neposila");
+                Assert.That(s.OrientationUncertainty.Value.X, Is.EqualTo(Conversions.Deg2Rad(10)).Within(1e-6));
+            });
         }
 
         [Test]

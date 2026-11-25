@@ -107,6 +107,26 @@ namespace ARBot.Common.Configuration
               + "Po nastaveni se kurz skokem zmeni o deklinaci a VPE se dotahuje ~100-170 s. "
               + "Viz doc/imu-and-frames.md.");
 
+        public static readonly BoolParam VnVelAid = Bool("vnvelaid", "false", K_HW,
+              "Velocity aiding VN100: rychlost z kol (vL+vR)/2 do registru 50 (5 Hz, jen RAM), aby VPE "
+              + "odecetla dynamicke zrychleni. Dnes se registr nezapisuje a VPE predpoklada v = 0 i za "
+              + "jizdy; svislice VPE pritom v epizodach ujela o 6-48 st. Kdyz kola zmlknou na 1 s, zapise "
+              + "se 0. Driver registr nuluje pri kazdem Configure() (prezije pad procesu) a vzdy pred VNWNV. "
+              + "Pokus pro ladeni VPE (hw-vn100-vpe-ladeni), "
+              + "⚠️ NEOVERENO NA HW. Viz doc/plan-ekf-faze5-naklony.md.");
+
+        public static readonly BoolParam VnRegs = Bool("vnregs", "false", K_HW,
+              "Pri startu precist registry VN100 (21, 23, 25, 26, 35-40, 44, 50, 51, 75, 83-85; jen "
+              + "VNRRG, nic se nezapisuje) a vypsat je do Trace, tedy do zaznamu. Bez toho se o nastaveni "
+              + "VPE pri jizde nevi nic (registry 36-38 nikdy nikdo necetl za behu). Trva desitky sekund "
+              + "na pozadi. ⚠️ NEOVERENO NA HW. Tema hw-vn100-vpe-ladeni.");
+
+        public static readonly StringParam VnOut = Vycet("vnout", "v5", new[] { "v5", "v6" }, K_HW,
+              "Binarni vystup VN100: v5 = dosavadni (Accel, Gyro, Mag, UncompMag, UncompGyro, Temp, Ypr, "
+              + "YprU; 96 B, 83 % linky), v6 = misto UncompMag (je shodne s Mag) nekompenzovany "
+              + "akcelerometr UncompAccel a stav VPE VpeStatus (98 B, 85 %; IMUState verze 6). "
+              + "⚠️ NEOVERENO NA HW. Tema hw-vn100-vpe-ladeni.");
+
         // --- Rizeni a planovani -------------------------------------------------------
         // Jak se robot ROZHODUJE, kudy a jak rychle jet - ne cim je osazeny. Do 12. 9. 2026 to
         // bylo pod Hardware, kde to nikdo nehledal (a 'smooth' tam vyslovene drhlo).
@@ -276,6 +296,67 @@ namespace ARBot.Common.Configuration
               + "12. 9. az -52). Rozdil kola - gyro ma sd 0,10-0,19 rad/s rovne a 0,17-0,29 "
               + "v zatackach. Pri 0.3 nesou kola 5,9 %, gyro zbytek; za vypadku gyra omega unesou "
               + "dal. Zmereno ARBot.Analyze gyrokola, viz doc/ekf-fusion.md.", ParamParsers.Kladne);
+
+        public static readonly BoolParam EkfGyroBias = Bool("ekfgyrobias", new FusionConfig().GyroBiasState ? "true" : "false", K_FUZE,
+              "Bias gyra (osa Z) jako stav EKF: IMU/gyro pak meri omega + b_g a b_g je nahodna "
+              + "prochazka. false = stav ho nema (chovani do 24. 11. 2026). Kompenzovane gyro VN100 "
+              + "nese bias, ktery VPE odhaduje spatne - 1. 10. 2026 o ~100-180 st/h, tedy 20-30 "
+              + "stupnu kurzu za 10 minut. Uci se hlavne v klidu, takze patri k ekfstill=true. "
+              + "Vypnuto do A/B nad zaznamy (ARBot.Analyze chybyab, rozhodnuti autora). "
+              + "Viz doc/plan-ekf-chyby-senzoru.md.");
+        public static readonly BoolParam EkfStill = Bool("ekfstill", new FusionConfig().StillRateStd > 0 ? "true" : "false", K_FUZE,
+              "Detekce klidu: kdyz obe kola stoji aspon 0,5 s a prumer gyra za 0,5 s je pod "
+              + "0,5 st/s, jde do fuze misto Odo/rate merenie omega = 0 (Odo/still, sigma 0,002 "
+              + "rad/s, tvrda brana). S ekfgyrobias=true je to merenie, ze ktereho se bias gyra "
+              + "uci; bez nej jen drzi kurz stojiciho robotu. Podminka na gyro je kvuli otaceni "
+              + "robotem rukou (kola stoji, robot se toci). false = chovani do 24. 11. 2026. "
+              + "Viz doc/plan-ekf-chyby-senzoru.md.");
+
+        public static readonly BoolParam EkfCompassBias = Bool("ekfcompassbias", new FusionConfig().CompassBiasState ? "true" : "false", K_FUZE,
+              "Bias kompasu (yaw VN100) jako stav EKF: IMU/heading pak meri theta + b_c, b_c je "
+              + "Gauss-Markov (4 st, 600 s), ve stani zmrazeny. Od theta ho oddeli jen GPS kurz za "
+              + "jizdy a kurz koridoru, ktere bias nenesou. false = stav ho nema (chovani do "
+              + "24. 11. 2026). Chyba kompasu je bias, ne bily sum (po kalibraci 18. 9. -2,5/-1,6 st, "
+              + "mezi behy jina) a podlaha 5 st + 1 Hz ji stahne jen na 25-45 %. Vypnuto do A/B nad "
+              + "zaznamy (ARBot.Analyze kompasab, rozhodnuti autora). Bias nad 15 st dele nez 10 s "
+              + "hlasi Trace. Kurz ze start= pak do EKF nejde, prevezme ho kompas. "
+              + "Viz doc/plan-ekf-chyby-senzoru.md.");
+
+        public static readonly BoolParam EkfTilt = Bool("ekftilt", new FusionConfig().TiltState ? "true" : "false", K_FUZE,
+              "Naklon (pitch, roll) jako stav EKF, nezavisly na svislici VPE ve VN100: predikce gyrem "
+              + "x/y (rychlosti a biasy ve stavu), korekce smerem tize z akcelerometru s odectenou "
+              + "dynamikou z kol (IMU/tilt 10 Hz). RobotState pak nese naklon z fuze a ControlLoop ho "
+              + "neprepisuje poslednim IMU. Svislice VPE byla v epizodach 23. 9., 29. 9. a 1. 10. 2026 "
+              + "o 6-48 st vedle. S imuheadingsrc=field z ni vznika i kurz z magnetometru. false = "
+              + "chovani do 25. 11. 2026. Vypnuto do A/B nad zaznamy. Viz doc/plan-ekf-faze5-naklony.md.");
+
+        public static readonly StringParam ImuHeadingSrc = Vycet("imuheadingsrc", "vn", new[] { "vn", "field" }, K_FUZE,
+              "Zdroj absolutniho kurzu z IMU: vn = yaw VN100 (IMU/heading, chovani do 25. 11. 2026), "
+              + "field = kurz z magnetometru s vlastni svislici (IMU/fieldheading; s ekftilt=true ze "
+              + "stavu, bez nej z komplementarniho filtru). Yaw VN100 ujizdel o 15-180 st, kdyz se "
+              + "rozesla svislice VPE (chyba x tan sklonu pole ~2,2); kurz z pole s vlastni svislici "
+              + "tam drzel jednotky stupnu (ARBot.Analyze svislice). Sdili imuheadingstd, imuheadinghz "
+              + "a ekfcompassbias. Pevna brana |B| (imufieldbref) kurz z pole vypne pri zneplatnene "
+              + "kalibraci. Viz doc/plan-ekf-faze5-naklony.md.");
+
+        public static readonly DoubleParam ImuFieldOffset = Num("imufieldoffset",
+              Fmt(Math.Round(ARBot.Common.Common.Conversions.Rad2Deg(new FusionConfig().FieldHeadingOffsetRad), 4)), K_FUZE,
+              "Konstanta D kurzu z magnetometru ve STUPNICH (theta = 90 - azimut - D): deklinace + "
+              + "montaz. 3,42 = deklinace, kterou aplikuje VN (registr 21); s ni je kurz z pole totozny "
+              + "s VN yaw, kdyz je VPE v poradku. Zbytek nese bias kompasu. Jen s imuheadingsrc=field. "
+              + "Po prestavbe dilu z PLA premerit.");
+
+        public static readonly DoubleParam ImuFieldBRef = Num("imufieldbref", Fmt(new FusionConfig().FieldBRefG), K_FUZE,
+              "Pevna reference |B| kalibrace magnetometru [G] pro kurz z pole; pole mimo +-10 % = "
+              + "zneplatnena kalibrace a kurz z pole se nevyda (14. 9. 2026 zelezo kabelu: |B| 0,56-0,70 G). "
+              + "0 = brana vypnuta. Jen s imuheadingsrc=field. Po nove kalibraci prepsat (registr 21).",
+              ParamParsers.Nezaporne);
+
+        public static readonly BoolParam VpeWatch = Bool("vpewatch", "false", K_FUZE,
+              "Hlidac svislice VPE ve VN100: vlastni svislice z gyra a akcelerometru proti svislici "
+              + "VPE, z rozdilu prispevek do kurzu (delta psi = chyba x tan sklonu pole) a rozpor kurzu "
+              + "z pole s VN yaw; tridy OK / VPE / POLE / BRANA do Trace a na stranku nahledu. Fuzi "
+              + "nemeni. Vypnuto, dokud se nezmrazi prahy (doc/plan-ekf-faze5-naklony.md, § 6).");
 
         public static readonly BoolParam MapCorrSend = Bool("mapcorrsend", "true", K_FUZE,
               "Posilat korekce z korelace do fuze, nebo je jen merit.");
@@ -511,6 +592,16 @@ namespace ARBot.Common.Configuration
               + "takze pri 30 sn/s klesne skutecna frekvence na ~16. Vypnuti vysoke frekvence uz "
               + "NA KAMERE je lepsi nez zahazovat hotove snimky - usetri to USB, dekodovani "
               + "i zaznam. Viz doc/semantic-segmentation.md.", ParamParsers.CameraFps);
+        public static readonly StringParam SwapProj = Vycet("swapproj", "legacy", new[] { "legacy", "fixed" }, K_VIZE,
+              "Projekce leve D435, jejiz obraz driver otaci o 180 stupnu (Swap). 'legacy' (vychozi) = "
+              + "puvodni projekce: prevraceni hlavniho bodu se v ni zrusi a barevna intrinsika "
+              + "s extrinsikami barva-hloubka zustanou surove, takze barva a hloubka leve kamery jsou "
+              + "proti sobe posunute o 23-28 px. 'fixed' = hlavni bod barvy i hloubky (W-1-PP) "
+              + "a extrinsiky S*M*S (ARBot.Common/Coordinates/SwapProjection.cs), posun 3-6 px "
+              + "(prehrani 24. 11. 2026, rozkladkoridoru --snimky). Montaz v Profile je namerena proti "
+              + "'legacy' (sklon leve kamery vychazi s 'fixed' o +0,40 stupne jinak), proto zapinat "
+              + "spolu s premerenim montaze (ARBot.Analyze montaz). Prava kamera ani virtualni kamery "
+              + "se nemeni. NEOVERENO NA HW. Viz doc/traversability-grid.md.");
         public static readonly StringParam NnChannels = Vycet("nnchannels", "rgb", new[] { "rgb", "bgr" }, K_VIZE,
               "Poradi barevnych kanalu na vstupu site. 'rgb' (vychozi) je poradi z ARBot2 "
               + "(EdgeTPUDll/EdgeTPU.cpp). Prepinac je tu na A/B: na sedivé ceste a zelene trave "

@@ -88,6 +88,10 @@ namespace ARBot.Common.Runtime
         private DateTime hlaseniTik;
         private readonly Diagnostics.PoruchaHlasic hlasic;
 
+        // Hlidac velkeho biasu kompasu ve fuzi (faze 2 doc/plan-ekf-chyby-senzoru.md): jen Trace,
+        // rizeni nemeni. Bez biasu kompasu ve stavu (vychozi) nic nedela. Jen vlakno tiku.
+        private readonly Diagnostics.CompassBiasAlarm compassBiasAlarm = new Diagnostics.CompassBiasAlarm();
+
         /// <summary>
         /// Regulator, ktery smycka jede (bodovy <see cref="PointRegulator"/> nebo dráhový <see cref="PathResult"/>).
         /// Nastavuje ho vyssi ridici smycka (mapa/OSM -> <see cref="IPathPlanner.Plan"/>); vymena je atomicka
@@ -261,13 +265,19 @@ namespace ARBot.Common.Runtime
                 return;
             }
 
-            // Roll/Pitch doplnime z posledniho IMU (EKF je nedrzi).
-            var imu = lastImu;
-            var ypr = imu?.YPR();
-            if (ypr != null)
+            // Roll/Pitch: s naklonem ve stavu EKF (ekftilt=, faze 5b) jsou z fuze a zustanou. Bez nej
+            // je doplnime z posledniho IMU jako do 25. 11. 2026 (stara cesta se nemaze, dokud novou
+            // nepotvrdi A/B; doc/plan-ekf-faze5-naklony.md § 8).
+            if (rs.TiltSource != Fusion.TiltSource.Fusion)
             {
-                rs.Pitch = ypr.Pitch;
-                rs.Roll = ypr.Roll;
+                var imu = lastImu;
+                var ypr = imu?.YPR();
+                if (ypr != null)
+                {
+                    rs.Pitch = ypr.Pitch;
+                    rs.Roll = ypr.Roll;
+                    rs.TiltSource = Fusion.TiltSource.LastImu;
+                }
             }
 
             // Rizeni regulatorem (Regulator). Vyssi smycka (mapa/OSM) jej nastavuje a obnovuje;
@@ -377,6 +387,7 @@ namespace ARBot.Common.Runtime
             motor.Drive(forvard, dif);
 
             EmitDerived(new RobotStateMsg(rs));
+            compassBiasAlarm.Check(rs);
 
             // Ground truth (jen virtualni HW) - se STEJNYM casem jako RobotStateMsg, aby rozdil
             // obou zprav v jednom taktu byl primo chyba odhadu. Viz GroundTruthAt.

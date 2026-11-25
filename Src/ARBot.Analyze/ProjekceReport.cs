@@ -20,6 +20,9 @@ namespace ARBot.Analyze
     /// jak daleko od stredu obrazu hlavni bod lezi: vypisuje se odsazeni a uhel, o ktery jsou paprsky
     /// leve kamery pootocene (vodorovne ~ kurz, svisle ~ sklon), proti pravidlu pixelovych stredu
     /// i proti konvenci <c>W − PPx</c> pouzite v kodu (lisi se o 1 px).</para>
+    /// <para>Od 24. 11. 2026 je oprava v driveru za parametrem <c>swapproj=fixed</c>; zaznam s nim uz nese
+    /// opraveny hlavni bod i extrinsiky leve kamery, takze odsazeni se u nej cte jako stav PO oprave.
+    /// Report proto vypise, se kterou projekci se jelo.</para>
     /// </summary>
     public static class ProjekceReport
     {
@@ -44,6 +47,13 @@ namespace ARBot.Analyze
                 if (!prvni.ContainsKey(jm)) prvni[jm] = f.Projection;
             }
             if (podleKamery.Count == 0) { Console.WriteLine("zadny snimek s popisem projekce (CameraFrame < v4?)"); return; }
+            string swap = LogConfig.Read(rec).Text("swapproj");
+            Console.WriteLine(swap == null
+                ? "projekce leve D435: v zaznamu neni swapproj= (pred 24. 11. 2026), tedy puvodni (legacy)"
+                : $"projekce leve D435: swapproj={swap}"
+                  + (string.Equals(swap, "fixed", StringComparison.OrdinalIgnoreCase)
+                     ? " - hlavni bod i extrinsiky uz opravene, odsazeni nize je stav po oprave"
+                     : " - puvodni projekce (prevraceni hlavniho bodu se zrusi)"));
 
             foreach (var kv in podleKamery.OrderBy(k => k.Key))
             {

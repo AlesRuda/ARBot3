@@ -193,7 +193,30 @@ namespace ARBot.HAL.Devices.AHRS
         /// <param name="values">Hodnoty z odpovědi; <c>null</c> při nenalezení.</param>
         public static bool TryParseResponse(byte[] buffer, int reg, out double[] values)
         {
+            bool ok = TryParseResponse(buffer, reg, out values, out string problem);
+            if (problem != null) Trace.WriteLine(problem);
+            return ok;
+        }
+
+        /// <summary>
+        /// Totéž co <see cref="TryParseResponse(byte[], int, out double[])"/>, ale problém (vadný
+        /// součet, nečitelná hodnota) <b>vrátí</b> místo zápisu do Trace — volající, který tentýž
+        /// buffer prochází každých 20 ms, ho tak ohlásí jednou za pokus, ne ~20× (revize fáze 5b,
+        /// 25. 11. 2026).
+        ///
+        /// <para><b>Registr 75</b> (binární výstup) VN vrací <b>hexadecimálně</b> (async mód,
+        /// skupina a masky polí; dělitel frekvence dekadicky — SDK <c>BinaryOutput::fromString</c>,
+        /// příklad <c>$VNRRG,75,3,400,01,0321</c>). Čtený dekadicky padal na maskách s písmenem
+        /// (<c>071A</c>) a masky bez písmene by se tiše přečetly špatně.</para>
+        /// </summary>
+        /// <param name="buffer">Vzorek bajtů z linky.</param>
+        /// <param name="reg">Číslo registru.</param>
+        /// <param name="values">Hodnoty z odpovědi; <c>null</c> při nenalezení.</param>
+        /// <param name="problem">Popis problému pro Trace; <c>null</c>, když žádný nebyl.</param>
+        public static bool TryParseResponse(byte[] buffer, int reg, out double[] values, out string problem)
+        {
             values = null;
+            problem = null;
             if (buffer == null || buffer.Length < 8) return false;
             string ocekavano = $"VNRRG,{reg},";
 
@@ -218,22 +241,31 @@ namespace ARBot.HAL.Devices.AHRS
                                    out byte prislo)
                     || Checksum(telo) != prislo)
                 {
-                    // Diagnostika do Trace, ne Debug: v Release na zarizeni by po poruse
+                    // Diagnostika do Trace (volajici), ne Debug: v Release na zarizeni by po poruse
                     // nezustala zadna stopa (pravidlo projektu).
-                    Trace.WriteLine($"VN100: odpoved na registr {reg} ma vadny kontrolni soucet"
-                                    + " - zahozeno.");
+                    problem = $"VN100: odpoved na registr {reg} ma vadny kontrolni soucet - zahozeno.";
                     continue;
                 }
 
                 var casti = telo.Substring(ocekavano.Length).Split(',');
                 var v = new double[casti.Length];
                 for (int k = 0; k < casti.Length; k++)
-                    if (!double.TryParse(casti[k], NumberStyles.Float, CultureInfo.InvariantCulture,
-                                         out v[k]))
+                {
+                    bool hex = reg == 75 && k != 1;
+                    bool precteno;
+                    if (hex)
                     {
-                        Trace.WriteLine($"VN100: registr {reg} - necitelna hodnota '{casti[k]}'.");
+                        precteno = long.TryParse(casti[k], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long h);
+                        v[k] = h;
+                    }
+                    else
+                        precteno = double.TryParse(casti[k], NumberStyles.Float, CultureInfo.InvariantCulture, out v[k]);
+                    if (!precteno)
+                    {
+                        problem = $"VN100: registr {reg} - necitelna hodnota '{casti[k]}'.";
                         return false;
                     }
+                }
 
                 values = v;
                 return true;

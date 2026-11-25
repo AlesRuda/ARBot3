@@ -474,6 +474,13 @@ Obnovuje se každou sekundu.
   objekt hlásí do Trace a posílá `WheelSlipMsg` do záznamu. Jen hlásí. ⚠️ Na zařízení neběželo;
   ověřeno testy a přehráním záznamů.
 
+- **Rozchod GPS s pózou v hlavičce** (od 25. 11. 2026, `lok-gps-rozchod-s-pozou`): oranžově
+  „GPS nesouhlasí s pózou o 24 m už 45 s (GPS je 4,1 m před a 26,0 m vpravo)“, když medián
+  rozdílu fixu a pózy za 30 s drží nad 10 m aspoň 30 s. V tabulce je „GPS proti póze [m]“ i bez
+  alarmu, aby bylo vidět, jak blízko prahu je. Počítá to `GpsDivergenceMonitor`
+  (`ARBot.Common/Diagnostics`, pravidla a prahy v [ekf-fusion.md](ekf-fusion.md)); tentýž objekt
+  hlásí do Trace. Jen hlásí. ⚠️ Na zařízení neběželo; ověřeno testy a přehráním záznamů.
+
 ![Webový náhled headless: půdorys s occupancy gridem, senzory, stav](media/headless-web-nahled.png)
 
 *Snímek z běhu v simulaci (`virtualhw=true mission=freerun`, rovná mapa): zelená je potvrzeně

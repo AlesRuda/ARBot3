@@ -1,7 +1,7 @@
 # Konfigurace aplikace — parametry, profily, panel
 
 > **Stav 2026-09-01:** **hotové a otestované** (`ARBot.Common/Configuration`, panel *Tools →
-> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **115 k 11. 10. 2026** po `odoratestd`)
+> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **115 k 11. 10. 2026** po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5)
 > a strážný test hlídá, že se neroze­jde se zdrojovým kódem.
 >
 > **Ověřeno za běhu:** aplikace nastartuje s profilem (`config=`), bezobslužný self-test s ním
@@ -350,6 +350,7 @@ booleovským přepínačem (stejně jako `mission=`):
 | `nnchannels=` | `rgb` | pořadí kanálů na vstupu sítě (`rgb` je pořadí z ARBot2); je tu na A/B |
 | `npumodel=` | `models/Model61.1.rknn` | model pro `backproject=npu` (vlastní parametr, aby nešel `.onnx` podstrčit do NPU a naopak) |
 | `camerafps=` | 30 | snímková frekvence kamer D435 [sn/s] — **jen 6, 15, 30, 60** |
+| `swapproj=` | `legacy` | projekce levé D435 s otočeným obrazem: `legacy` = původní (převrácení hlavního bodu se zruší, barva a hloubka nesedí o 23–28 px), `fixed` = oprava (`W−1−PP`, extrinsiky `S·M·S`); zapínat s přeměřením montáže, viz [traversability-grid.md](traversability-grid.md) |
 
 `camerafps=` se hodí, když segmentace nestíhá: dražší model (Model96.2 na NPU ~44 ms/snímek)
 sráží skutečnou frekvenci na ~16 sn/s a zbytek snímků se zahodí. Snížením se kamera rovnou ptá
@@ -389,6 +390,14 @@ Fúze posuzuje, **jak dobrý fix dostala**, místo aby brala každý stejně:
 | `imuheadingstd=` | 5 | **podlaha σ kurzu z kompasu ve STUPNÍCH**; 0 = vypnuto |
 | `imuheadinghz=` | 1 | **kadence absolutního kurzu z kompasu** [Hz]; 0 = neomezeno |
 | `odoratestd=` | 0,3 | **σ úhlové rychlosti z kol** (`Odo/rate`) [rad/s]; 0,1 = chování do 11. 10. 2026 |
+| `ekfgyrobias=` | false | **bias gyra jako stav EKF** (gyro měří ω + bias); vypnuto do A/B, viz [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md) |
+| `ekfstill=` | false | **detekce klidu**: kola stojí a gyro se neotáčí ⇒ do fúze ω = 0 (`Odo/still`) místo `Odo/rate` |
+| `ekfcompassbias=` | false | **bias kompasu jako stav EKF** (kompas měří kurz + bias, Gauss–Markov 4°/600 s, ve stání bez predikce); bias nad 15° déle než 10 s hlásí `Trace`; kurz ze `start=` pak do EKF nejde, převezme ho kompas; vypnuto do A/B |
+| `ekftilt=` | false | **náklon (pitch, roll) jako stav EKF**, nezávislý na svislici VPE: predikce gyrem x/y, korekce směrem tíže z akcelerometru s odečtenou dynamikou z kol (`IMU/tilt` 10 Hz); `ControlLoop` pak náklon nepřepisuje posledním IMU; vypnuto do A/B, viz [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md) |
+| `imuheadingsrc=` | `vn` | **zdroj absolutního kurzu z IMU**: `vn` = yaw VN100, `field` = kurz z magnetometru s vlastní svislicí (s `ekftilt=true` ze stavu, bez něj z komplementárního filtru); sdílí `imuheadingstd`, `imuheadinghz` a `ekfcompassbias` |
+| `imufieldoffset=` | 3,42 | konstanta D kurzu z pole ve stupních (deklinace + montáž; 3,42 = deklinace, kterou aplikuje VN) |
+| `imufieldbref=` | 0,4896 | pevná reference \|B\| kalibrace [G]; pole mimo ±10 % = zneplatněná kalibrace, kurz z pole se nevydá; 0 = brána vypnuta |
+| `vpewatch=` | false | **hlídač svislice VPE** (třídy OK / VPE / POLE / BRÁNA do Trace a na stránku náhledu); fúzi nemění |
 
 ⚠️ **`odoratestd=` (od 11. 10. 2026):** s 0,1 nesla kola **24 %** integrálu úhlové rychlosti fúze,
 ne ~3 % — mezi měřeními (~5 ms) naroste nejistota `ω` víc, než je `R` kol, takže rozhoduje poslední
@@ -411,6 +420,17 @@ přijímač, který počet družic nebo DOP nehlásí (nula), branou projde.
 Pozor na to, co v „DOP" je: u-blox (`uBloxGps`) plní do `Hdop` **PDOP** (prostorový, vždy ≥
 HDOP), takže práh je přísnější, než by byl proti HDOP. Proč to vzniklo a co to řeší:
 [ekf-fusion.md](ekf-fusion.md#kvalita-gps-fixu-brána-a-sigma-podle-dop-2026-09-06).
+
+### Ladění VPE ve VN100 (`vnvelaid=`, `vnregs=`, `vnout=`, od 25. 11. 2026)
+
+Příprava pokusů z tématu `hw-vn100-vpe-ladeni` (fáze 5, [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md)),
+vše výchozí vypnuto a **na senzoru neověřené**:
+
+| klíč | výchozí | význam |
+|---|---|---|
+| `vnvelaid=` | false | rychlost z kol do registru 50 (velocity aiding, 5 Hz, jen RAM); při tichu kol 1 s a při zastavení 0. Driver registr nuluje při **každém** `Configure()` (registr v RAM přežije pád procesu, senzor zůstává pod napětím) a **vždy** před `VNWNV` (od revize 25. 11. 2026; dřív jen v procesu, který sám zapisoval) |
+| `vnregs=` | false | po startu přečíst registry VN (21, 23, 25, 26, 35–40, 44, 50, 51, 75, 83–85; jen `VNRRG`) do Trace, tedy do záznamu; registr 75 se čte a vypisuje hexadecimálně (tak ho VN posílá). Čtení registrů je v driveru serializované (zámek přes celou transakci) a `Stop()` snímek zruší |
+| `vnout=` | `v5` | binární výstup VN: `v6` = místo `UncompMag` (je shodné s `Mag`) `UncompAccel` a `VpeStatus` (98 B, 85 % linky; `IMUState` verze 6) |
 
 ## Vypnutí zařízení ze stránky (`poweroffcmd=`)
 

@@ -39,6 +39,259 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-25
+
+- **Fáze 3 plánu chyb senzorů (chyba GPS polohy jako stav EKF): specifikace a měření A0**
+  (`lok-bias-senzoru-jako-stav-ekf`, `lok-gps-casova-korelace`,
+  [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md)). Specifikace vznikla panelem: čtyři návrhy, dvě
+  oponentury a syntéza. Původní čísla plánu nesedí: σ 3–4 m je naměřená už při PDOP ~3,7 a model
+  3,5 m / 40 s předpovídá změnu chyby 2,3 m za 10 s proti naměřeným ≤ 0,2–0,6 m. Návrh kotví
+  dlouhodobou autoritu GPS na dnešní `gpsposstd=30`, takže zisk je jen v pásmu 10–100 s
+  a čeká se malý. V kódu fúze nic.
+  - **A0:** do `ARBot.Analyze gps` přibyl blok **A1c**: stání bez skoků pózy, dráha, výchylka
+    a putování za 60 s. Původní A1 započítal do dráhy i inicializaci, Kolo 4 tak vyšlo 65 m/min.
+    S `gpsposstd=30` GPS stojícího robota netahá, putování je 0,02–0,09 m za minutu (4 záznamy
+    18.–19. 9.). Výjimkou je usazování po inicializaci: v Kole 4 1,9 m za 2,5 min.
+  - **Rozhodnutí autora:** fáze 3 se odkládá a jde se na fázi 4 (měřítko odometrie). Ze specifikace
+    se bere jen hlídač rozchodu GPS s pózou bez nového stavu ([decisions.md](decisions.md),
+    25. 11. 2026).
+- **Hlídač rozchodu GPS s pózou** (`lok-gps-rozchod-s-pozou`, [ekf-fusion.md](ekf-fusion.md)).
+  `GpsDivergenceMonitor` páruje fixy, které by vzala fúze, s pózou v čase fixu a hlídá medián
+  rozdílu za 30 s. Nad 10 m aspoň 30 s jde hláška do Trace a oranžový řádek na stránku náhledu,
+  fúze se nemění. Medián, ne průměr: brána hlídá jen druh fixu, družice a DOP, takže jednotlivý
+  úlet polohy projde.
+  - **Prahy z přehrání** (`ARBot.Analyze gpsrozchod`, 33 záznamů s mapou, zaznamenané pózy):
+    při 10 m 14 epizod, u 13 je příčina v repu doložená (porucha kurzu 23. 9., rozbitý kompas
+    17. 9., obvod kola a razítka 25. 9., nejednoznačné přiřazení 29. 9., razítka 1. 10., špatná GPS
+    19. 9. a 27. 9.). Záznamy bez epizody mají medián nejvýš 10,1 m, rezerva je tedy malá.
+  - **Vnesený skok fixů o 24 m** (souběžná ulice, tři jízdy, dva směry): alarm vždy za 45 s.
+    Postupný odjezd pózy přehrání bez nové fúze nezměří.
+  - **Adversariální revize** (tři recenzenti, ke každému nálezu oponent): 12 potvrzených nálezů.
+    V kódu: mezera ve fixech se počítala do „drží 30 s“ (test bez opravy padá na falešném alarmu),
+    běžící alarm při výpadku GPS ze stránky tiše zmizel a skok pózy se po mezeře ve stavech fúze
+    nekontroloval. Zbytek byly nepřesnosti v příčinách epizod. Přehrání s opraveným kódem dalo
+    na všech záznamech totéž.
+  - Ověřeno testy (17 nových; Common 2010, Runtime 175, HAL 184) a přehráním. Na zařízení
+    neběželo.
+- **Fáze 4 plánu chyb senzorů (měřítko odometrie): rozbor, stav teď nezavádět**
+  (`lok-bias-senzoru-jako-stav-ekf`, [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)).
+  Tři měření nad záznamy 10. 9.–1. 10. (`k_v` proti GPS, `k_ω` proti gyru, dopad do pózy), syntéza
+  a dvě oponentury. Verdikt „jen kalibrace“ oponentury nezměnily, opravily ale část zdůvodnění.
+  - `k_v` je na Modřanech konstanta: kola / tětiva GPS p50 0,999 (0,997–1,001). Činitel 0,923
+    je odvozený z jedné z těch jízd, nezávislé jízdy po opravě dávají zbytek ~−0,2 %. Zatížení,
+    povrch a jiná místa změřené nejsou.
+  - Fúze dnes vidí hlavně vadu razítek (+1,9 %), oprava je v driveru a na robotu nejela. A/B stavu
+    nad dnešními záznamy by ovládla právě ona, proto rozhodnout až po první jízdě s časem jednotky.
+  - `k_ω` kinematicky ~1,00 (0,995 a 1,001). Těch „3–7 % víc otočení v zatáčkách“ z dokumentace
+    jsou razítka v integrálu drženém dopředu a do 26. 9. starý obvod. Opraveno v `ekf-fusion.md`,
+    v plánu, v registru a ve výpisu `gyrokola`.
+  - **Rozhodnutí autora:** pokračovat fází 5; stav měřítka se teď nezavádí, hlídač měřítka kol se
+    nedělá.
+- **Fáze 5 plánu chyb senzorů (náklony): specifikace a měření A0**
+  (`lok-ekf-pitch-roll-stav`, [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md)). Panel čtyř
+  návrhů, dvě oponentury a syntéza; prototypové skripty v `doc/skripty/faze5/`.
+  - **Náklon dnes nikdo nečte** (`ControlLoop` ho doplní do `RobotState`, `RobotStateMsg` ho nenese
+    a dál ho nic nepoužívá). Doslovná fáze 5 by tedy nic nezměnila a náklon z VPE by zdědil její chybu
+    svislice 6–48°. Specifikace doporučuje **5a**: kurz z magnetometru s vlastní svislicí místo VN
+    yaw (za parametrem, s `b_c`) a hlídač svislice VPE; **5b** (náklony ve stavu) jen podmíněně.
+  - **A0** (`ARBot.Analyze svislice`, nový; `ekfbench`, nový): nad dev sadou extrém 23. 9. p90
+    108° → 5°, zdravé jízdy o 0,3–0,6° horší než VN, 14. 9. (železo kabelů) pevná brána |B| zavřená
+    celou jízdu, hlídač bez falešného poplachu. Konvence svislice VPE a znaménko roll ověřené na
+    náklonech ±30° (10. 9.). Klopení za jízdy p99 2,1–3,1° (ve 3 m 0,11–0,16 m), EKF při rozměru
+    13 ×3,1 proti 5.
+  - **A0 našlo vadu ve specifikaci:** brána korekce porovnávala průměr zrychlení za okno s mediánem
+    okamžitých |f|, které vibrace za jízdy nafouknou o ~2 %. Korekce pak platila za jízdy v 11 % oken
+    a filtr ujel o 5–7° i na zdravé jízdě 18. 9.; po opravě tam v 75 % (na celé dev sadě 42–77 % oken,
+    opraveno po revizi). Navržené zesílení je Kp 1,0 / Ki 0,01
+    místo 0,1 / 0,002.
+  - Test sada se neotevřela (předregistrace); výjimky jsou zapsané ve specifikaci (§ 2.6).
+  - **Rozhodnutí autora:** 5b (náklony do EKF z vlastního gyra a akcelerometru, z nich kurz
+    z magnetometru) a příprava ladění VPE ([decisions.md](decisions.md), 25. 11. 2026). Doslovné
+    „náklony z VN100“ by převzalo chybu VPE; náklon v EKF autor chce i kvůli budoucímu reflexu proti
+    překlopení.
+- **Fáze 5b v kódu** (`lok-ekf-pitch-roll-stav`, `lok-kurz-z-pole-vlastni-svislice`, výchozí vypnuto):
+  - stav `[p, r, ω_x, ω_y, b_x, b_y]` (`ekftilt=`), gyro x/y/z jedním měřením, směr tíže
+    z akcelerometru (`IMU/tilt`), implicitní kurz z pole (`imuheadingsrc=field`), brány pole,
+    `RobotStateMsg` verze 4 s náklonem a jeho původem, `ControlLoop` s náklonem z fúze;
+  - hlídač svislice VPE (`vpewatch=`), řádek na stránce náhledu;
+  - příprava ladění VPE: `vnvelaid=` (rychlost z kol do registru 50), `vnregs=` (snímek registrů do
+    záznamu), `vnout=v6` (`VpeStatus` a `UncompAccel`, `IMUState` verze 6), zámek zápisu v driveru
+    a registr 50 na nulu před `VNWNV`;
+  - jedno mapování klíčů pro runtime i přehrávání (`TiltParams`).
+  - **A/B nad dev sadou** (`ARBot.Analyze naklonab`): extrém 23. 9. kurz fúze p90 74 → 12,8°
+    (bez GPS kurzu 75,5 → 22,3°), zdravé jízdy ±0,2°, samotný náklon ve stavu kurz nemění.
+  - Ověřeno testy (Common 2031, Runtime 177, HAL 186), build x64 i OrangePI. Na zařízení neběželo.
+- **Revize 5b před test sadou** (adversariální, 21 nálezů, 19 potvrzených, všechny opravené;
+  [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md) § 2.8):
+  - kurz z pole zaostával v zatáčce o ω·W/2 (průměr pole dává kurz ve středu okna) — teď se přičítá
+    natočení z gyra; kinematika náklonu v tělesovém tvaru (falešná singularita v roll ±90°); NaN
+    v oknech; brána směru tíže (konvence `VirtualImu` dávala zrcadlový kurz); důvod nevydání kurzu
+    z pole do Trace; blokace při `mission=magcal` (pevná brána ji nezaručovala); `IMU/gyroxy`;
+    registr 50 na nulu při startu driveru a vždy před `VNWNV`; zámek čtení registrů; registr 75 hex;
+  - opravené dokumentace: τ 5b je ~0,36 s, ne ~1 s (řídí ji CWNA, ne náhodná procházka; na kurz vliv
+    nemá), zdůvodnění Kp 1, čísla v § 2.6;
+  - **poučení z měřidla:** korekce zpoždění kurz z pole proti Doppler kurzu zhoršila — reference je
+    vyhlazený a zpožděný kurz nad zemí (s posunem až 0,6 s se zlepšuje i VN yaw), takže N1 trestá
+    každý okamžitý kurz. Ve fúzi opravy posunuly kurz o ±0,2°.
+- **Test sada fáze 5 jednou** (§ 12.9): **(b) nesplněno → „neutrální“, nezapínat.** Na senzoru kurz
+  z pole hrubé chyby VN odstraní (p90 77,6 → 6,7°, 20,6 → 6,1°, 19,6 → 7,5°), ale `143515` a `144638`
+  kritérium nesplní a ve fúzi většinu zisku přinese už bias kompasu (V1); F+bc proti V1 o ≥ 20 % jen
+  na 1 ze 4 epizod. Nesplněno i (g) (dostupnost 78 %, mezery až 36 s) a zčásti (i) (poplach za
+  129 s). 5b je od 5a k nerozeznání. ⚠️ Negativní kontrola bez GPS kurzu: s kurzem z pole a zavřenou
+  pevnou branou fúze kurz ztratí (p90 179°) — kdyby se zapínal, potřebuje zálohu.
+- **Medián kurzu (způsob ARBot2) proti EKF** (`ARBot.Analyze kurzmedian`, 20 jízd, na dotaz autora;
+  [ekf-fusion.md](ekf-fusion.md)), po něm na pokyn autora i **EKF s biasem kompasu (V1)**:
+  - **První závěr „s GPS je medián přesnější (16 z 20)“ byl artefakt reference** — adversariální
+    kontrola (tři agenti: přepočet statistiky, metodika, ověření V1) ukázala, že směr posunu GPS na
+    přímých úsecích nadržuje mediánu (bere GPS kurz z téhož fixu, Disp nevidí kývání těla). Do
+    `kurzmedian` přibyly férovější reference (Disp + kývání, kurz z koridoru, celá jízda přemostěná
+    gyrem) a řádek kvality; souhrn `doc/skripty/kurzmedian/souhrn.py` (exaktní testy po jízdách).
+    Čísla z C# se s nezávislým výpočtem agentů shodují.
+  - **Výsledek:** na zdravých jízdách remíza (V1 s menším biasem, 9 z 10), na špatném kompasu V1
+    lépe (přes celou jízdu p90 o 6,5°, kde medián nemá GPS kurz o 17°), plynulost EKF na všech 19
+    jízdách. **EKF s biasem kompasu tedy přesnost mediánu dorovná a plynulost si nechá.**
+  - ⚠️ V1 selže, když chyba kompasu není pomalý bias (17. 9. `b_c` ujede na −147°, 23. 9. V1 od V0
+    přes 15° po 44–67 % jízdy mimo referenční body).
+  - Testy Common 2043, HAL 189, Runtime 177; build x64 i OrangePI; ratchet komentářů OK. Na zařízení
+    neběželo.
+
+## 2026-11-24
+
+- **Chyby senzorů jako stavy EKF: plán a fáze 0 a 1** (`lok-bias-senzoru-jako-stav-ekf`,
+  [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)). Autor rozšířil záběr z VN100 na všechny
+  senzory ve fúzi (gyro, kompas, GPS, odometrie) a rozhodl: po fázích, každý stav za parametrem
+  a vypnutý do A/B, náklony jako poslední fáze ([decisions.md](decisions.md), 24. 11. 2026).
+  - **Fáze 0, infrastruktura:**
+    - `StateLayout`: chybové stavy za jádrem `[X, Y, θ, v, ω]`, jádro beze změny indexů;
+    - měření posunuté o bias (`ScalarStateMeasurement.biasIndex`);
+    - `RobotState.SensorErrors` a `RobotStateMsg` verze 3;
+    - sloupce telemetrie `bias gyra [°/h]`;
+    - A/B měřidlo `ARBot.Analyze chybyab`: kurz proti směru posunu GPS, kurz bez absolutních
+      referencí od poloviny jízdy a bias proti gyru v oknech klidu. Sdílené body měření kurzu
+      jsou vytažené do `HeadingPoints` (i pro `compassab`).
+  - **Fáze 1, bias gyra a detekce klidu** (`ekfgyrobias=`, `ekfstill=`, obojí výchozí `false`).
+    Testy našly dvě pasti:
+    - klid jen v časech kol bias nenaučí, protože nejistota `ω` mezi měřeními naroste na
+      ~0,14 rad/s; `Odo/still` proto jde i v čase každého vzorku gyra;
+    - na začátku otáčení rukou by čtení gyra spadlo do biasu, proto má gyro v klidu tvrdou bránu
+      (skok biasu 2,4 → 0,35·10⁻³ rad/s). Během otáčení bias dál táhnou kola
+      (`lok-fuze-rucni-otoceni`).
+  - **A/B nad pěti jízdami 18. 9.–1. 10.:** nezapínat.
+    - Bias kompenzovaného gyra v klidu po startu je jiný než za jízdy (29. 9. −260 proti ~−14 °/h),
+      VPE si ho přepočítává.
+    - Kurz bez referencí: samotný bias třikrát lepší, dvakrát horší (1. 10. 1,59 → −0,09 °/min);
+      s klidem dvakrát lepší, jednou horší (29. 9. 0,24 → 2,14 °/min), dvakrát stejný. Na běžném
+      kurzu ≤ 0,45°.
+    - Odhad biasu má poctivou σ (odchylka RMS ~0,8 σ), ale za jízdy jen 70–110 °/h.
+    - Syrové gyro s náhodnou procházkou biasu je horší (teplota).
+  - Ověřeno: testy (`SensorErrorStateTests`, celé sady pod x64) a přehráním záznamů. Výchozí
+    konfigurace přehraje jízdu do 0,000° (p90) proti záznamu. Na robotu neběželo.
+  - **Další krok rozhodne autor:** teplotní model syrového gyra (fáze 1b), nebo rovnou bias kompasu
+    (fáze 2).
+- **Fáze 2: bias kompasu jako stav EKF** (`ekfcompassbias=`, výchozí `false`; autor zvolil fázi 2
+  před 1b). Plán: [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md), fáze 2.
+  - **Postup:**
+    - návrh panelem: čtyři nezávislé návrhy (minimální, teorie odhadu, poruchové režimy,
+      validace), dvě oponentury a syntéza;
+    - implementace;
+    - adversariální revize celého necommitnutého diffu (fáze 0–2): 4 oblasti, 4 skeptici,
+      potvrzeno 16 vad, vše opraveno.
+  - **Model:** `IMU/heading` měří `θ + b_c`. `b_c` je Gauss–Markov 4° / 600 s a ve stání se
+    nepredikuje (bez zmrazení by pohltil drift gyra). Žádná nová brána ani ořez. Alarm
+    `CompassBiasAlarm` hlásí nad 15° po 10 s do `Trace`, telemetrie má sloupce „bias kompasu“.
+  - **A/B** (`ARBot.Analyze kompasab`, 12 jízd 18. 9.–1. 10.):
+    - kde je kompas vedle, |p50| −1,2 až −2,8° (29. 9. `151634` 4,21 → 1,38°, 23. 9. `143515`
+      1,84 → 0,01°), extrém 23. 9. `144934` p90 39 → 14°;
+    - zdravé jízdy ±0,3°;
+    - hold-out na jízdách s biasem 0,3–0,7× V0;
+    - alarm jen na dvou poruchových jízdách;
+    - τ i σ necitlivé, Soft brána nic, σ GPS kurzu ×2,5 horší.
+    - ⚠️ Bez koridoru jedna regrese (27. 9. `172546` +1,44°) a hold-out zdravých jízd o 0,2–1,2°
+      horší. **Podmíněně přijatelné, zapnutí rozhodne autor.**
+  - **Revize našla i vady fáze 1:**
+    - NaN z gyra natrvalo vypnul detekci klidu;
+    - po výpadku kol se klid obnovil bez odpočtu;
+    - `gyrokola` při posunu gyra zahodil index biasu (nově `ScalarStateMeasurement.WithValue`);
+    - měřidlo `sd(z)` párovalo odhad s empirií z jiných okamžiků. Do opravy hlásilo „filtr je
+      přehnaně jistý“ (až 3,1), po ní je 0,64–1,60.
+  - **Nový nález:** `lok-gps-kurz-jizda-vzad` (rychlost z u-bloxu je bez znaménka, couvání by
+    poslalo kurz o 180° vedle).
+  - Ověřeno: testy (`CompassBiasStateTests`, `SensorErrorStateTests`, celé sady pod x64 1986 /
+    184 / 175), build UI x64 a Headless OrangePI. Na robotu neběželo.
+  - **Rozhodnutí autora k otevřeným otázkám:**
+    - **zkušební jízda** s `ekfcompassbias=true` čeká, robot teď není funkční;
+    - **O3:** kurz ze `start=` se zapnutým biasem nechat na kompasu. Runtime vloží jen polohu, do
+      biasu pak jde ~0,5 % rozporu místo ~33 % (kurz z hrany nesouvisí s tím, kam robot míří,
+      a může být o 180° vedle, to by bylo ~59° falešného biasu). Nový test, ověřeno během
+      v simulaci;
+    - **O4** (Schmidt pro koridor) chtěl autor vysvětlit. Rozbor: svůj účel nesplní, protože
+      informace koridoru projde do biasu přes inovaci kompasu (statický model: chyba mapy v biasu
+      1,77 → 1,58°; nezávislá kontrola čísla potvrdila). Silnější páka by byla chyba azimutu
+      mapy jako stav. Návrh Schmidt nedělat a nejdřív změřit M8; rozhodne autor.
+  - **M8 změřeno** (`kompasab --jenm8`, souhrn `m8souhrn`, 10 jízd se současným profilem
+    koridoru).
+    - **Postup:**
+      - návrh měřidla prošel kritikou a byl přestavěn: přenos se měří se známou odpovědí, ne
+        rozdílem V1 − V2, a velikost chyby bez GPS;
+      - kód prošel revizí; vnesená chyba původně šla jen do kurzu a kontrola nebyla srovnatelná
+        s přechody, obojí opraveno před měřením;
+      - závěry prošly oponenturou; čísla seděla, šest ze sedmi tvrzení se zúžilo a tvrzení
+        o souvislosti společného posunu s deformací držáků kamer bylo špatně.
+    - **Výsledky:**
+      - dokud koridor měří, nese kurz ~0,8 chyby mapy už bez biasu a `b_c` přidá +0,07;
+      - `b_c` pojme ~0,4 chyby mapy a ~0,2 chyby typu natočení kamery;
+      - škoda je v mezerách bez koridoru (p50 ~0,27 chyby) a po delším stání (0,11–0,86; tam kompas
+        dál převádí kurz z koridoru do biasu);
+      - chyba mezi úseky je jen horní mez ~0,3° (hlavní cesta v Modřanech) až 0,6–0,8° dohromady;
+      - společný posun proti GPS je −0,6 až +3,3° na jízdu, příčina neznámá;
+      - test skoku biasu na přechodu nemá sílu.
+    - **Závěr pro O4:** Schmidt ani stav pro chybu mapy se nevyplatí. Větší možná škoda je
+      společný posun; nejdřív zjistit jeho příčinu (yaw kamer). Rozhodne autor.
+  - **Rozklad společného posunu kurzu koridoru na kameru a mapu** (`rozkladkoridoru`,
+    `rozkladsouhrn`, 12 jízd; autor chtěl zkusit).
+    - **Metoda:**
+      - chyba směru hrany se měří bez GPS a bez mapy z `dd/ds = sin φ`;
+      - chyba mapy z GPS tětivy průjezdu a odstupu hran, bez směru z kamery.
+    - **Jak vznikla:**
+      - kritika návrhu našla čtyři věci: páku zakřivení, závislost levé hrany na vzdálenosti, kontroly,
+        které jsou algebraickými identitami, a míchání kamer;
+      - oponentura výsledků našla přecenění páky (střed úsečky místo účinných ~3 m) a pád na jízdě
+        bez pravé hrany. Obojí opraveno.
+    - **Výsledky:**
+      - na 1. 10. je posun +1,8° chyba směru hran, ne mapa;
+      - mapa v Modřanech je nulová v mezích ~0,5°;
+      - levá hrana má chybu −1,2 °/m vzdálenosti (není to natočení; kandidát
+        `vid-leva-kamera-hlavni-bod`);
+      - od 29. 9. jsou směry hran při stejné vzdálenosti níž (vpravo o 0,3–0,7°, vlevo o 1–2°;
+        příčina otevřená, sklopení držáků to vysvětlit nemůže);
+      - Kolo4 nejsou kamery.
+    - Test se známou odpovědí ověřuje jen aritmetiku; co by otevřené body rozhodlo, je v
+      `map-correlation-localization.md`.
+  - **Oprava projekce levé kamery přehráním** (`rozkladkoridoru --snimky`; autor chtěl zkusit).
+    Body hran se přepočítaly ze snímků; varianta „jak jelo“ zopakovala body robota bez jediné
+    neshody na 12 jízdách.
+    - **Oprava je správná:** hlavní bod barvy i hloubky `W−1−PP` a extrinsiky `S·M·S`. Ověřeno
+      syntetickým snímkem přes skutečný `ColorPixelTo3D` (přímka do 0,14°, dnes o 1–5,6° vedle) a
+      registrací barvy na hloubku na skutečných snímcích (dnes 23–28 px vedle, s opravou 3–6 px,
+      pravá kamera 0–4 px).
+    - **Hypotéza vyvrácená:** závislost chyby směru levé hrany na vzdálenosti oprava neodstraní,
+      prohloubí ji (−1,33 → −1,78 °/m, párově −0,55, 90% CI −1,23 až −0,13). Vada sama přidává
+      kladnou.
+    - Zbývající kandidáti jsou chyba hloubky s dosahem, kalibrace levé jednotky a proložení na
+      vzdálené hraně.
+    - Oprava je potřebná kvůli registraci barvy s hloubkou a musí se spojit s přeměřením montáže.
+  - **Oprava projekce levé kamery v driveru za parametrem** (`swapproj=legacy|fixed`, výchozí
+    `legacy`; autor: „zaveď opravu za parametr“).
+    - Výpočet je v novém `SwapProjection` (`ARBot.Common/Coordinates`). Drivery D435 pro Armbian
+      i Windows ho volají jen u kamery se `Swap` a `SwapFix`; původní větev zůstala beze změny.
+    - `ARBotHW` zapne `SwapFix` jen levé kameře a se `fixed` napíše řádek do `Trace`.
+    - `SwapProjectionTests` (6 testů) na umělém snímku rovné země: body hloubky pod 1 mm, hrana
+      do 0,3° a 2 cm; původní projekce o víc než 1° vedle. Zkoušel jsem tři neúplné opravy
+      (bez extrinsik, vzorec `W−PP`, bez znaménka tangenciálního zkreslení): test padne u každé.
+    - `montaz`, `projekce` a `rozkladkoridoru --snimky` poznají záznam se `swapproj=fixed`
+      z výpisu konfigurace a nepřevracejí hlavní bod levé kamery podruhé.
+    - Na zařízení neběželo. Zapnout patří spolu s přeměřením montáže.
+
 ## 2026-11-22
 
 - **Výpadky D435 bez hubu přeměřené podruhé** (`hw-d435-vypadky-za-provozu`,

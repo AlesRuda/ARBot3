@@ -30,8 +30,30 @@ namespace ARBot.Common.Fusion
         public double Omega;
         /// <summary>Casovy okamzik, ke kteremu stav plati</summary>
         public DateTime TimeStamp;
-        /// <summary>Kovariance stavu (5x5), muze byt null.</summary>
+        /// <summary>
+        /// Kovariance stavu, muze byt null. Jadro je 5x5 (<see cref="EKFModel.IX"/> az
+        /// <see cref="EKFModel.IW"/>); s chybovymi stavy senzoru je vetsi (<see cref="StateLayout"/>).
+        /// </summary>
         public Matrix<double> Covariance;
+
+        /// <summary>
+        /// Odhady chybovych stavu senzoru (bias gyra a dalsi podle <see cref="StateLayout"/>);
+        /// <c>null</c>, kdyz je fuze nema (vychozi konfigurace) nebo stav neprisel z fuze.
+        /// </summary>
+        public SensorErrorEstimate[] SensorErrors;
+
+        /// <summary>
+        /// Najde odhad chyboveho stavu podle jmena (konstanty v <see cref="StateLayout"/>).
+        /// </summary>
+        /// <returns><c>false</c>, kdyz stav takovou slozku nema.</returns>
+        public bool TryGetSensorError(string name, out SensorErrorEstimate estimate)
+        {
+            if (SensorErrors != null)
+                foreach (var e in SensorErrors)
+                    if (e.Name == name) { estimate = e; return true; }
+            estimate = default;
+            return false;
+        }
 
         /// <summary>
         /// Poloha v <b>odometricke soustave</b> na vychod [m] (viz <see cref="OdomPose"/>):
@@ -86,24 +108,37 @@ namespace ARBot.Common.Fusion
                 Omega = Omega,
                 TimeStamp = TimeStamp,
                 Covariance = Covariance,
+                SensorErrors = SensorErrors,
                 Roll = Roll,
                 Pitch = Pitch,
+                RollStd = RollStd,
+                PitchStd = PitchStd,
+                TiltSource = TiltSource,
                 OdomX = OdomX,
                 OdomY = OdomY,
                 OdomTheta = OdomTheta,
             };
         }
 
-        /// <summary>Naklon vlevo/vpravo [rad] (z posledniho IMU, NE z EKF - viz pozn. u <see cref="Pitch"/>).</summary>
+        /// <summary>Naklon vlevo/vpravo [rad], pravy bok dolu kladny; odkud je, rika <see cref="TiltSource"/>.</summary>
         public double Roll { get; set; }
         /// <summary>
-        /// Predozadni naklon [rad] (z posledniho IMU, NE z EKF).
-        /// <para>OTEVRENY UKOL: na rozdil od ostatnich slozek nejsou Pitch/Roll fuzovane - plni je
-        /// <c>ControlLoop</c> z posledniho dosleho <c>IMUState</c>, ktery navic nenese identitu zdroje
-        /// (pri dvou IMU neni poznat od ktereho). Meli by byt ve stavu EKF. Viz
-        /// doc/ekf-fusion.md → "Pitch/Roll patri do stavu EKF".</para>
+        /// Predozadni naklon [rad], nos nahoru kladny; odkud je, rika <see cref="TiltSource"/>.
+        /// <para>Bez naklonu ve stavu (<c>ekftilt=false</c>, vychozi) ho plni <c>ControlLoop</c>
+        /// z posledniho dosleho <c>IMUState</c> (<see cref="Fusion.TiltSource.LastImu"/>): bez gatingu,
+        /// kovariance a dopredikovani, a se svislici VPE, ktera byla v epizodach o 6–48° vedle. S naklonem
+        /// ve stavu (faze 5b, doc/plan-ekf-faze5-naklony.md) je z fuze. Tema lok-ekf-pitch-roll-stav.</para>
         /// </summary>
         public double Pitch { get; set; }
+
+        /// <summary>Sigma <see cref="Roll"/> [rad]; NaN, kdyz naklon neni z fuze.</summary>
+        public double RollStd { get; set; } = double.NaN;
+
+        /// <summary>Sigma <see cref="Pitch"/> [rad]; NaN, kdyz naklon neni z fuze.</summary>
+        public double PitchStd { get; set; } = double.NaN;
+
+        /// <summary>Odkud jsou <see cref="Pitch"/> a <see cref="Roll"/>.</summary>
+        public TiltSource TiltSource { get; set; }
 
         /// <summary>Svetova orientace [rad], matematicky. Namapovana na <see cref="Theta"/>.</summary>
         public double Orientation { get => Theta; set => Theta = value; }
@@ -132,5 +167,16 @@ namespace ARBot.Common.Fusion
         {
             return string.Format("X={0:F2} Y={1:F2} theta={2:F3} v={3:F2} omega={4:F3}", X, Y, Theta, V, Omega);
         }
+    }
+
+    /// <summary>Puvod naklonu v <see cref="RobotState"/> a <c>RobotStateMsg</c> (verze 4).</summary>
+    public enum TiltSource
+    {
+        /// <summary>Naklon neni znamy (starsi zprava nebo zadne IMU).</summary>
+        None = 0,
+        /// <summary>Z posledniho dosleho <c>IMUState</c> (svislice VPE), doplnil <c>ControlLoop</c>.</summary>
+        LastImu = 1,
+        /// <summary>Ze stavu EKF (faze 5b, <c>ekftilt=true</c>).</summary>
+        Fusion = 2,
     }
 }

@@ -292,9 +292,10 @@ namespace ARBot.Common.Tests.Fusion
         // --- RobotStateMsg verze 2 ---
 
         [Test]
-        public void RobotStateMsg_VerzeFormatuJe2()
-            => Assert.That(new RobotStateMsg().Verze, Is.EqualTo(2),
-                           "pridani pole = zvednuta verze, jinak by se stare zaznamy cetly spatne");
+        public void RobotStateMsg_VerzeFormatuJe4()
+            => Assert.That(new RobotStateMsg().Verze, Is.EqualTo(4),
+                           "pridani pole = zvednuta verze, jinak by se stare zaznamy cetly spatne "
+                           + "(3 = chybove stavy senzoru, SensorErrorStateTests; 4 = naklon, TiltStateTests)");
 
         [Test]
         public void RobotStateMsg_RoundTripNeseOdometrii()
@@ -305,7 +306,7 @@ namespace ARBot.Common.Tests.Fusion
                 OdomX = -4.5, OdomY = 7.25, OdomTheta = -1.2,
             });
 
-            var zpet = Kolecko(msg, 2);
+            var zpet = Kolecko(msg, 4);
             Assert.Multiple(() =>
             {
                 Assert.That(zpet.HasOdom, Is.True);

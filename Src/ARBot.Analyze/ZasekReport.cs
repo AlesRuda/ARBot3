@@ -1185,6 +1185,8 @@ namespace ARBot.Analyze
         /// (<c>Swap = true</c>, ARBotHW) prevrati hlavni bod v <b>obou</b> intrinsikach - kdyz je
         /// model bez zkresleni, vraci <c>Inverse()</c> tentyz objekt, takze se prevraceni zrusi.
         /// Replikuje se to doslova, ne „opravene"; spravnost overuje srovnani gridu se snapshoty.
+        /// Se <c>swapproj=fixed</c> (od 24. 11. 2026) uz popis nese opravene hodnoty (hlavni bod, extrinsiky)
+        /// a zrusene prevraceni je propusti beze zmeny, takze replika sedi i na takove zaznamy.
         /// </summary>
         private sealed class Kamera
         {

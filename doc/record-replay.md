@@ -630,7 +630,32 @@ gyro a přírůstky gyra (podklad pro `OdoRateStd` a `SigmaAngAccel`) a varianty
 `IMUState` a `MotorStateBase`: epizody (začátek, délka, druh, rychlost, ∫kola, ∫gyro, rozdíl),
 souhrn po druzích, řádky do Trace po škrcení a s `--sweep` varianty prahů (`--abs=`, `--rel=`,
 `--minon=`, `--okno=`, `--minuhel=`); poslední řádek `SOUHRN;…` je pro souhrn přes víc záznamů.
-Hlídač od téhož dne posílá do záznamu **`WheelSlipMsg`** (verze 1). **`predstih`** (11. 10. 2026)
+Hlídač od téhož dne posílá do záznamu **`WheelSlipMsg`** (verze 1). **`svislice`** (25. 11. 2026,
+fáze 5, [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md)) spočítá z `IMUState`, kol a GPS kurz
+z magnetometru s vlastní svislicí (kauzální komplementární filtr gyro + akcelerometr s odečtenou
+dynamikou z kol) a porovná ho s VN yaw proti Doppler kurzu GPS: brány pole, konvence svislice VPE,
+chyba po minutách a v koších dynamiky, harmonické, autokorelace, hlídač δψ / Δ, bias gyra, dynamické
+klopení a s `--vnes=acc:3:x|y` vnesení náklonu se známou odpovědí; řádky `N1|…`, `N8|…`, `N9|…` jsou
+pro souhrn přes víc záznamů. **`ekfbench`** (týž den, záznam nepotřebuje) změří poměr ceny kroku EKF
+podle rozměru stavu. **`naklonab`** (týž den) přehraje fúzi ve variantách fáze 5 (V0, + bias
+kompasu, náklon ve stavu, kurz z pole s filtrem a s náklonem ve stavu, citlivost, bez GPS kurzu, bez
+koridoru) a měří kurz proti Doppler kurzu GPS; řádky `NA|…`. ⚠️ **Od 25. 11. 2026 `RobotStateMsg`
+verze 4** (náklon, σ, `TiltSource`; starší verze se čtou s `TiltSource.None`) a **`IMUState` verze 6**
+(`AccelerationRaw`, `VpeStatus`; plní je jen `vnout=v6`). **`kurzmedian`** (týž den) přehraje
+kurz jako medián přes zdroje (způsob ARBot2: VN yaw, GPS kurz, koridor) proti EKF (V0, V1 s biasem
+kompasu, V0 k10, i bez GPS kurzu) a měří přesnost (blok 1 proti směru posunu GPS polohy, resp.
+Doppleru; blok 3 proti posunu opravenému o kývání těla; blok 4 proti kurzu z koridoru s odhady bez
+koridoru; blok 5 přes celou jízdu proti referenci přemostěné gyrem, po kategoriích podle toho, zda
+medián má GPS kurz), plynulost (|Δkurz − ∫gyro| za 0,1 s) a kvalitu jízdy (M10); řádky `MED|`,
+`MEDW|`, `MEDK|`, `MEDKREF|`, `MEDB|`, `MEDJ|`, `MEDQ|`. Souhrn přes jízdy
+`doc/skripty/kurzmedian/souhrn.py`, výsledek v [ekf-fusion.md](ekf-fusion.md). ⚠️ Blok 1 sám
+zvýhodňuje medián (reference ze stejného GPS jako jeho vstup). **`gpsrozchod`** (25. 11. 2026)
+přehraje hlídač rozchodu GPS s pózou (`GpsDivergenceDetector`, tentýž kód jako runtime) nad
+`GPSState` a `RobotStateMsg`: rozdělení mediánu rozdílu fix − póza za jízdy a ve stání, po
+minutách (podélně, příčně, DOP), epizody alarmu, s `--sweep=` varianty prahu a s `--vnes=<m>
+--vnesod=<s> --vnesaz=<°>` stálý posun fixů (zkouška souběžné ulice). GPS jde do ENU přes počátek
+z `MapMsg`, brána fixu je ze záznamu; poslední řádek `SOUHRN;…` je pro souhrn přes víc záznamů
+([ekf-fusion.md](ekf-fusion.md)). **`predstih`** (11. 10. 2026)
 napodobí nad záznamem bez času motorové jednotky opravu razítek odometrie (perioda jednotky z časů
 příchodu, zdržené vs. ztracené vzorky, ztracené periody rozdělené podle enkodéru, `DeviceClock`,
 rychlost z enkodérů přes interval jednotky)
@@ -783,6 +808,92 @@ se **směrem posunu GPS polohy** (tětiva ±1 s, přímočaře, nad `--minspeed=
 reference), s GPS kurzem a s IMU yaw, zvlášť po směrech posunu (V/S/Z/J). Řádek „IMU yaw" je
 kompas sám. Ověřuje se proti `RobotStateMsg` varianta, se kterou se jelo. Nález:
 `lok-kompas-sigma-podlaha`, viz [ekf-fusion.md](ekf-fusion.md).
+
+**`chybyab`** (od 24. 11. 2026) — **A/B biasu gyra a detekce klidu** (`ekfgyrobias=`, `ekfstill=`;
+fáze 1 [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)). Přehraje fúzi ve variantách jak
+jelo / + klid / + bias gyra / obojí / syrové gyro. Tiskne:
+1. kurz proti směru posunu GPS polohy;
+2. **kurz bez absolutních referencí** od `--dr=` (výchozí polovina jízdy), tedy bez kompasu,
+   celého GPS, koridoru, `Odo/rate` a VIO. Sklon chyby v °/min × 60 je chyba biasu gyra, se
+   kterou fúze integrovala;
+3. bias gyra po minutách proti mediánu kompenzovaného gyra v oknech klidu.
+
+**`kompasab`** (od 24. 11. 2026) — **A/B biasu kompasu jako stavu EKF** (`ekfcompassbias=`; fáze 2
+téhož plánu). Varianty:
+- V0 jak jelo a V1 bias 4°/600 s;
+- V0n a V2 bez koridoru;
+- V3 bez zmrazení ve stání;
+- V4 τ 300/1800 s a σ 2,5/6°;
+- V5 Soft brána na kompasu;
+- V6 σ GPS kurzu ×2,5;
+- V8 + bias gyra a klid.
+
+Měřítka:
+- **M1** kurz proti směru posunu GPS (rozdíl |p50| a p90 proti základu);
+- **M2** po směrech jízdy (konstanta a půlrozdíl protilehlých směrů);
+- **M3 hold-out**: bloky `--holdout=` 60 s bez GPS a bez koridoru, kompas zůstává; měří
+  predikci, ne fit;
+- **M6** kurz v oknech klidu ≥ 60 s;
+- **M10** shoda V0 se záznamem;
+- **M11** alarmy `CompassBiasAlarm`;
+- bias po minutách proti empirii `IMU yaw − směr posunu` ve stejných bodech, se `sd(z)`.
+
+Co neměří (reference z koridoru, chyba po obrátce), vypíše na konci.
+
+**`kompasab --jenm8`** (od 24. 11. 2026) — **M8: kolik chyby reference z koridoru skončí v biasu
+kompasu** (otázka O4 téhož plánu). Přehraje fúzi bez biasu (V0) a s ním (V1), obě i s vnesenou
+chybou (`--delta=` 2°), a V2 bez koridoru. Vnesená chyba je dvojí: typ mapa = úsek pootočený
+kolem svého středu (mění se kurz i příčné měření), typ kamera = jen kurz. Tiskne:
+1. **přenos** vnesené chyby do kurzu a do biasu po kategoriích: s koridorem, v mezerách 10–60 s
+   a nad 60 s, stání do 30 s a déle. Kategorii určují obě varianty. Vzory: všude +δ, všude +5°,
+   ±δ podle úseku (s odezvou podle doby od změny znaménka) a +δ jen do kurzu;
+2. **chybu azimutu mezi úseky bez GPS**: skok `kurz koridoru − ∫gyro` na přechodu mezi úseky
+   proti témuž skoku uvnitř úseku se stejnou stavbou oken (15 s, 7 s od kraje úseku). Bias gyra
+   za jízdy bere z GPS, ne z mapy, a tiskne i měřítko gyra proti GPS. Skok roste s úhlem lomu
+   mapy, takže je to horní mez chyby mapy;
+3. **skok biasu** na přechodu ve V1 a ve V2;
+4. **společný posun** kurzu koridoru proti směru posunu GPS po druzích koridoru.
+
+`--set=` přehraje jízdu s jiným nastavením (jako `fusionreplay`), třeba se současným profilem
+koridoru. Strojové řádky `M8A|` … `M8G|` sbírá **`m8souhrn <adresář>`** (jeden `.txt` na jízdu):
+souhrn přes jízdy, interval spolehlivosti z bootstrapu přes jízdy a permutační test.
+⚠️ Vážený medián přes jízdy padá často na jedinou jízdu, proto souhrn tiskne i tabulku po jízdách.
+Výsledky: [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md), fáze 2, O4.
+
+**`rozkladkoridoru`** (od 24. 11. 2026) — **rozklad posunu kurzu koridoru na chybu směru hran
+a chybu azimutu mapy** (`vid-kalibrace-kamer-bias`). Tiskne tři bloky:
+1. **chybu směru hrany bez GPS a bez mapy.** Z `dd/ds = sin φ` v oknech `--okno=` 8 m se počítá jen
+   z přímky kamery, která zprávu spustila (index záznamu). Před výpočtem se data robustně čistí a běh
+   se dělí na skoku odstupu. Dráha a kurz jsou z odometrické pózy přehrané fúze. `--yawtest=1`
+   pootočí přímky levé kamery o 1° kolem kamery (test se známou odpovědí);
+2. **chybu azimutu mapy** po průjezdech úseků: azimut − (GPS tětiva + `asin(Δd/Δs)`), u toho
+   i varianta s Dopplerem;
+3. **posun proti GPS**, který slouží jako srovnání s M8.
+
+**`rozkladsouhrn <adresář>`** sbírá výstupy (jeden `.txt` na jízdu) a počítá tři věci:
+- model s pevnými efekty jízdy nad surovým odhadem: konstantní člen jízdy, závislost na vzdálenosti
+  hrany, účinná páka zakřivení a otáčení;
+- závislost na vzdálenosti mezi jízdami;
+- chybu mapy po úsecích přes jízdy (před a po 29. 9.) a rozklad posunu po jízdách.
+
+**`rozkladkoridoru --snimky`** body hran přepočítá ze snimků přes `ColorPixelTo3D`. Pracuje
+s uloženými pixely hran, hloubkovým obrazem a popisem projekce. Vlastní hranu každé kamery pak
+proloží znovu přes `CorridorFinder` a výsledek vypíše po variantách projekce levé kamery:
+- `S0` jak jelo; musí zopakovat body robota, kontrola se tiskne;
+- `S1` hlavní bod barvy;
+- `S2` navíc extrinsiky;
+- `S3` celá oprava `vid-leva-kamera-hlavni-bod`;
+- `R3` tatáž změna vnesená do pravé kamery (kontrola citlivosti).
+
+Řádky `KRW|` nesou jízdu jako `jízda@varianta`. Před `rozkladsouhrn` je potřeba je rozdělit do
+adresářů po variantách. Volba `--krok=` čte každý n-tý snímek (snímek má ~1,5 MB).
+
+Záznam se `swapproj=fixed` (od 24. 11. 2026) už nese opravenou projekci levé kamery. `S0` je pak
+oprava a `S1`–`S3` by ji otočily podruhé, proto se počítá jen `S0` a `R3`. Stejně to poznají `montaz`
+(jen varianta A) a `projekce` (vypíše, se kterou projekcí se jelo).
+
+⚠️ Konstantní člen není absolutní natočení kamery, obsahuje i posuny segmentace. Výsledky:
+[map-correlation-localization.md](map-correlation-localization.md), „Rozklad posunu kurzu koridoru“.
 
 **`assocwhy`** (od 29. 9. 2026) — **s čím vítězná hrana při přiřazení soutěží?** Přepočítá
 `EdgeAssociator` nad zaznamenanými cykly koridoru (oboustranný **i jedna hrana**, na rozdíl od

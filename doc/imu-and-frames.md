@@ -1190,3 +1190,14 @@ a tři nezávislé oponentury. Měřidlo byl jednorázový program mimo repo —
   podporu VectorNav** (S/N 100016133, FW 3.0.0.0) s tabulkou offsetu syrového gyra a `|a|`.
 
 Registr: `hw-vn100-vpe-ladeni` (plán), `lok-freerun-kurz-staci-na-zapad` (vada).
+
+**Navazuje fáze 5 (25. 11. 2026, [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md)):** vlastní
+svislice z gyra a akcelerometru jako stav EKF (`ekftilt=`), kurz z magnetometru s ní
+(`imuheadingsrc=field`) a hlídač svislice VPE (`vpewatch=`). Měření `ARBot.Analyze svislice` potvrdilo
+konvenci svislice VPE `[sin p, sin r·cos p, cos r·cos p]` i znaménko roll na náklonech ±30°. Pro pokusy
+s laděním VPE jsou připravené `vnvelaid=` (rychlost z kol do registru 50), `vnregs=` (snímek registrů
+do záznamu) a `vnout=v6` (`VpeStatus` a `UncompAccel` v binárním výstupu); vše vypnuto a na senzoru
+neověřené. Z požadavků výše je od revize 25. 11. 2026 v driveru `50 = 0` při každém `Configure()`
+a bezpodmínečně před `VNWNV` a zámek přes celou transakci čtení registru (`ReadRegister`
+i `WriteRegister`); **serializovaná fronta příkazů, alarm proti baseline a snímek po každém zápisu
+zatím nejsou** — snímek se čte jen po `Start(Run)` s `vnregs=true` a `Stop()` ho zruší.

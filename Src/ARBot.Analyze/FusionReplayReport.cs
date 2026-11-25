@@ -46,7 +46,7 @@ namespace ARBot.Analyze
     /// hodnotu z logu (napr. <c>assocfloorlong=3</c> nad jizdou z doby pred nim). <c>--maxedge</c> vychozi podle data binarky v logu
     /// (8 m do 25. 9. 2026 vcetne, pak nekonecno).</para>
     /// </summary>
-    public static class FusionReplayReport
+    public static partial class FusionReplayReport
     {
         private struct Sample
         {
@@ -56,6 +56,10 @@ namespace ARBot.Analyze
             public double SigmaAlong;
             /// <summary>Odometricka poza z prehravane fuze (blok 10); u zaznamu se neplni.</summary>
             public double OX, OY, OTh;
+            /// <summary>Bias gyra z fuze a jeho sigma [rad/s] (<c>chybyab</c>); NaN = stav ho nema.</summary>
+            public double Bg, BgStd;
+            /// <summary>Bias kompasu z fuze a jeho sigma [rad] (<c>kompasab</c>); NaN = stav ho nema.</summary>
+            public double Bc, BcStd;
         }
 
         private sealed class Emitted
@@ -65,6 +69,14 @@ namespace ARBot.Analyze
             public double Z, Sigma;
             /// <summary>Normala hrany (pricne merenie) a limit kroku; NaN = bez limitu.</summary>
             public double NX, NY, MaxStep = double.NaN;
+            /// <summary>Cesta (OSM way) vitezne hrany a azimut jejiho useku mod pi [rad] (M4/M8 v
+            /// <c>kompasab</c>; normala je orientovana podle kurzu, takze se smer bere bez orientace).</summary>
+            public long WayId;
+            public double SegAz = double.NaN;
+            /// <summary>Druh koridoru: <see cref="CorridorSide.None"/> = oboustranny, jinak jedna hrana.</summary>
+            public CorridorSide Side;
+            /// <summary>Vnesena chyba v <see cref="Z"/> [rad] (<see cref="CorridorReplay.HeadingOffset"/>), jinak 0.</summary>
+            public double Offset;
         }
 
         /// <summary>Ucinek jednoho odeslani koridoru na AKTUALNI pozu (pred / po vlozeni do fuze).</summary>
@@ -159,7 +171,8 @@ namespace ARBot.Analyze
             => c.TryGetValue(key, out var v) && v.Origin != "default";
 
         /// <summary>FusionConfig presne jako <c>ARBotRuntime.ApplyGpsQualityParams</c> + <c>ApplyImuHeadingParams</c>
-        /// + <c>ApplyOdoRateParam</c>.</summary>
+        /// + <c>ApplyOdoRateParam</c> + <c>ApplyErrorStateParams</c> (chybove stavy senzoru; zaznam bez
+        /// klice jel bez nich). Ladici konstanty, ktere nejsou parametry, bere z teto binarky.</summary>
         internal static FusionConfig BuildFusionConfig(Dictionary<string, (string Value, string Origin)> c, GeoReference origin)
         {
             var f = new FusionConfig();
@@ -178,6 +191,12 @@ namespace ARBot.Analyze
             // zaznam). Klic, ktery v logu je, plati vzdy - i s puvodem "default" je to hodnota, se
             // kterou robot jel, a pozdejsi zmena vychozi hodnoty na ni nema vliv.
             f.OdoRateStd = c.ContainsKey("odoratestd") ? GetD(c, "odoratestd", f.OdoRateStd) : FusionConfig.OdoRateStdLegacy;
+            // Chybove stavy senzoru (24. 11. 2026, vychozi vypnuto): zaznam bez klice jel bez nich.
+            f.GyroBiasState = GetB(c, "ekfgyrobias", false);
+            f.StillRateStd = GetB(c, "ekfstill", false) ? FusionConfig.StillRateStdDefault : 0;
+            f.CompassBiasState = GetB(c, "ekfcompassbias", false);
+            // Faze 5: totez mapovani jako runtime (TiltParams); zaznam bez klice jel bez naklonu a s VN yaw.
+            TiltParams.Apply(f, k => c.TryGetValue(k, out var v) ? v.Value : null);
             f.GeoReference = origin;
             return f;
         }
@@ -263,6 +282,22 @@ namespace ARBot.Analyze
 
             /// <summary>Posilat pricnou korekci (rozbor: varianta „jen kurz" ji vypne).</summary>
             public bool SendLateral = true;
+
+            /// <summary>
+            /// <b>Vnesena chyba kurzu koridoru</b> [rad] podle casu merenia, cesty a azimutu useku (M8 v <c>kompasab</c>):
+            /// pricte se k merenemu kurzu pred vlozenim do fuze; <c>null</c> = nic. Znamá odpoved, proti
+            /// ktere se meri, kolik chyby reference skonci v biasu kompasu a v kurzu.
+            /// </summary>
+            public Func<DateTime, long, double, double> HeadingOffset;
+
+            /// <summary>Vnesena chyba jen do kurzu (jako natoceni kamery); jinak se usek pootoci
+            /// i pro pricne merenie (jako chyba azimutu v mape).</summary>
+            public bool HeadingOffsetOnly;
+
+            /// <summary>Kazdy prijaty cyklus (i ten, ktery skrceni neposle): cas, cesta, azimut useku mod pi,
+            /// druh koridoru a kurz, ktery z nej plyne (bez <see cref="HeadingOffset"/>). Pro M8.</summary>
+            public readonly List<(DateTime T, long WayId, double SegAz, CorridorSide Side, double Z)> OkCycles =
+                new List<(DateTime, long, double, CorridorSide, double)>();
 
             public CorridorReplay(RoadNetwork net, GeoReference origin, CorridorLocalizerConfig cfg)
             {
@@ -378,6 +413,11 @@ namespace ARBot.Analyze
                 var pc = pose.Covariance;
                 if (pc != null && pc.RowCount > EKFModel.IY)
                     OkPoseSigma.Add(Math.Sqrt(0.5 * (pc[EKFModel.IX, EKFModel.IX] + pc[EKFModel.IY, EKFModel.IY])));
+                {
+                    double dz = Conversions.NormalizeHalfOrientation(axis.HeadingRelRad - corridor.DirectionRad);
+                    OkCycles.Add((m.TimeStamp, axis.WayId, SegmentAzimuth(axis), SideOf(corridor),
+                                  Conversions.NormalizePrimaryOrientation(pose.Theta, pose.Theta + dz)));
+                }
                 if (cfg.SendCorrections) Send(engine, m.TimeStamp, pose.Theta, axis, corridor, lateral, sigmaLat);
             }
 
@@ -404,26 +444,44 @@ namespace ARBot.Analyze
                 if (posledniLimitCas == default || t > posledniLimitCas || JeSeek(t, posledniLimitCas))
                     posledniLimitCas = t;
 
+                // Vnesena chyba mapy (M8): usek pootoceny o offset kolem sveho stredu. Otoci se normala
+                // a primka prochazi stredem, takze pricne merenie s kurzem souhlasi jako u skutecne chyby
+                // azimutu v mape (jen kurz by odpovidal natoceni kamery a pricny kanal by ho stahoval zpet).
+                double segAz = SegmentAzimuth(a);
+                double offset = HeadingOffset?.Invoke(t, a.WayId, segAz) ?? 0;
+                double nX = a.NormalX, nY = a.NormalY, pX = a.AxisX, pY = a.AxisY;
+                if (offset != 0 && !HeadingOffsetOnly)
+                {
+                    var mid = SegmentMidpoint(a, segAz);
+                    if (mid.HasValue) { pX = mid.Value.X; pY = mid.Value.Y; } else MidpointMissing++;
+                    double co = Math.Cos(offset), so = Math.Sin(offset);
+                    nX = co * a.NormalX - so * a.NormalY;
+                    nY = so * a.NormalX + co * a.NormalY;
+                }
+
                 if (SendLateral)
                 {
-                    double value = a.NormalX * a.AxisX + a.NormalY * a.AxisY + lateral;
+                    double value = nX * pX + nY * pY + lateral;
                     double sLat = Nafoukni(sigmaLateral, cfg.SigmaLateralExtraM);
-                    engine.Enqueue(new AxisOffsetMeasurement(a.NormalX, a.NormalY, value, sLat, t, cfg.MeasurementSource)
+                    engine.Enqueue(new AxisOffsetMeasurement(nX, nY, value, sLat, t, cfg.MeasurementSource)
                     { GateThreshold = gate, GateMode = cfg.GateMode, MaxStep = maxLat,
                       MaxPositionStep = cfg.PositionSlewLimit ? maxLat : null });
                     Out.Add(new Emitted { T = t, Heading = false, Z = value, Sigma = sLat,
-                                          NX = a.NormalX, NY = a.NormalY, MaxStep = maxLat ?? double.NaN });
+                                          NX = nX, NY = nY, MaxStep = maxLat ?? double.NaN,
+                                          WayId = a.WayId, SegAz = segAz, Side = SideOf(c), Offset = offset });
                 }
 
                 if (cfg.SendHeading)
                 {
                     double d = Conversions.NormalizeHalfOrientation(a.HeadingRelRad - c.DirectionRad);
                     double heading = Conversions.NormalizePrimaryOrientation(poseTheta, poseTheta + d);
+                    if (offset != 0) heading = Conversions.NormalizeOrientation(heading + offset);
                     double sH = Nafoukni(c.SigmaDirectionRad, cfg.SigmaHeadingExtraRad);
                     engine.Enqueue(new HeadingMeasurement(heading, sH, t, cfg.MeasurementSource)
                     { GateThreshold = gate, GateMode = cfg.GateMode, MaxStep = maxHdg,
                       MaxPositionStep = cfg.PositionSlewLimit ? maxLat : null });
-                    Out.Add(new Emitted { T = t, Heading = true, Z = heading, Sigma = sH });
+                    Out.Add(new Emitted { T = t, Heading = true, Z = heading, Sigma = sH,
+                                          WayId = a.WayId, SegAz = segAz, Side = SideOf(c), Offset = offset });
                 }
             }
 
@@ -436,6 +494,48 @@ namespace ARBot.Analyze
             }
 
             private bool JeSeek(DateTime t, DateTime posledni) => (posledni - t).TotalSeconds > cfg.SeekBackSec;
+
+            /// <summary>Kolikrat se k vnesene chybe nenasel stred useku (pootoceni pak kolem bodu prumetu).</summary>
+            public int MidpointMissing;
+
+            /// <summary>
+            /// Stred useku, ke kteremu patri osa <paramref name="a"/> (lokalni ENU [m]): hrana tehoz way,
+            /// azimut do 0,3° (mod pi), bod prumetu do 0,3 m od primky, a z takovych ta, za jejimz koncem
+            /// lezi nejmene. <c>RoadAxisMatch</c> hranu nenese, proto se hleda zpet.
+            /// </summary>
+            private (double X, double Y)? SegmentMidpoint(RoadAxisMatch a, double segAz)
+            {
+                (double X, double Y)? best = null; double bestOver = double.PositiveInfinity;
+                foreach (var e in net.Edges)
+                {
+                    if (e.WayId != a.WayId) continue;
+                    var p0 = origin.ToLocal(e.From.Location); var p1 = origin.ToLocal(e.To.Location);
+                    double ex = p1.X - p0.X, ey = p1.Y - p0.Y, len = Math.Sqrt(ex * ex + ey * ey);
+                    if (len < 1e-6) continue;
+                    double az = Math.Atan2(ey, ex); if (az < 0) az += Math.PI; if (az >= Math.PI) az -= Math.PI;
+                    if (Math.Abs(Conversions.NormalizeHalfOrientation(az - segAz)) > Deg(0.3)) continue;
+                    ex /= len; ey /= len;
+                    double ux = a.AxisX - p0.X, uy = a.AxisY - p0.Y;
+                    if (Math.Abs(-ey * ux + ex * uy) > 0.3) continue;
+                    double along = ex * ux + ey * uy;
+                    double over = along < 0 ? -along : along > len ? along - len : 0;
+                    if (over < bestOver) { bestOver = over; best = ((p0.X + p1.X) / 2, (p0.Y + p1.Y) / 2); }
+                }
+                return best;
+            }
+
+            /// <summary>Azimut useku mod pi [rad] z leve normaly: (nx, ny) = (-ey, ex), tedy (ex, ey) = (ny, -nx).
+            /// Normala je orientovana podle kurzu robotu, proto bez orientace.</summary>
+            private static double SegmentAzimuth(RoadAxisMatch a)
+            {
+                double az = Math.Atan2(-a.NormalX, a.NormalY);
+                if (az < 0) az += Math.PI;
+                if (az >= Math.PI) az -= Math.PI;
+                return az;
+            }
+
+            private static CorridorSide SideOf(RoadCorridor c)
+                => c.Reason == CorridorReason.Ok ? CorridorSide.None : c.SingleSide;
 
             private static double Nafoukni(double sigma, double prirazek)
                 => prirazek > 0 ? Math.Sqrt(sigma * sigma + prirazek * prirazek) : sigma;
@@ -507,23 +607,7 @@ namespace ARBot.Analyze
             var imu = ctx.Msgs.OfType<IMUState>().Where(m => m.HasAbsoluteHeading && m.Rotation.HasValue)
                          .Select(m => (T: m.TimeStamp, Yaw: m.YPR()?.Yaw ?? double.NaN))
                          .Where(m => !double.IsNaN(m.Yaw)).OrderBy(m => m.T).ToList();
-            // Body mereni: fix uprostred primocareho useku (tetiva -1 .. +1 s, poloviny se lisi o < 5°).
-            var pts = new List<(DateTime T, double Disp, double? Cog)>();
-            for (int i = 0, j0 = 0, j1 = 0; i < gps.Count; i++)
-            {
-                var g = gps[i];
-                if (!(g.V >= minSpeed)) continue;
-                while (j0 < i && (g.T - gps[j0].T).TotalSeconds > 1.0) j0++;
-                if (j1 < i) j1 = i;
-                while (j1 + 1 < gps.Count && (gps[j1 + 1].T - g.T).TotalSeconds <= 1.0) j1++;
-                var a = gps[j0]; var b = gps[j1];
-                if ((g.T - a.T).TotalSeconds < 0.8 || (b.T - g.T).TotalSeconds < 0.8) continue;
-                double d1 = Math.Sqrt(Sq(g.X - a.X) + Sq(g.Y - a.Y)), d2 = Math.Sqrt(Sq(b.X - g.X) + Sq(b.Y - g.Y));
-                if (d1 < 0.8 || d2 < 0.8) continue;
-                double az1 = Math.Atan2(g.Y - a.Y, g.X - a.X), az2 = Math.Atan2(b.Y - g.Y, b.X - g.X);
-                if (Math.Abs(Wrap(az2 - az1)) > 5 * Math.PI / 180) continue;
-                pts.Add((g.T, Math.Atan2(b.Y - a.Y, b.X - a.X), g.Cog));
-            }
+            var pts = HeadingPoints(gps, minSpeed);
             Console.WriteLine($"bodu mereni (GPS fix za jizdy >= {minSpeed:F1} m/s, primocare): {pts.Count}; IMU vzorku {imu.Count}");
             if (pts.Count < 20) { Console.WriteLine("malo bodu - zaznam bez jizdy nebo bez GPS"); return; }
 
@@ -597,6 +681,34 @@ namespace ARBot.Analyze
                         string.Format(CultureInfo.InvariantCulture, "{0} {1:F2} ({2})", sect[k], bySec[k].Median, bySec[k].Count)))));
             }
             Console.WriteLine("  (sd vs. posun GPS obsahuje i sum smeru posunu - u vsech variant stejny, takze rozdily mezi radky jsou ucinek kompasu)");
+        }
+
+        /// <summary>
+        /// Body mereni kurzu ze <b>smeru posunu GPS polohy</b>: fix uprostred primocareho useku
+        /// (tetiva −1 … +1 s, obe poloviny ≥ 0,8 m a smer se mezi nimi lisi o &lt; 5°), za jizdy nad
+        /// <paramref name="minSpeed"/>. Spolecne pro <c>compassab</c> a <c>chybyab</c>.
+        /// </summary>
+        // internal: stejne referencni body kurzu pouziva i SvisliceReport (faze 5).
+        internal static List<(DateTime T, double Disp, double? Cog)> HeadingPoints(
+            List<(DateTime T, double X, double Y, double? V, double? Cog)> gps, double minSpeed)
+        {
+            var pts = new List<(DateTime T, double Disp, double? Cog)>();
+            for (int i = 0, j0 = 0, j1 = 0; i < gps.Count; i++)
+            {
+                var g = gps[i];
+                if (!(g.V >= minSpeed)) continue;
+                while (j0 < i && (g.T - gps[j0].T).TotalSeconds > 1.0) j0++;
+                if (j1 < i) j1 = i;
+                while (j1 + 1 < gps.Count && (gps[j1 + 1].T - g.T).TotalSeconds <= 1.0) j1++;
+                var a = gps[j0]; var b = gps[j1];
+                if ((g.T - a.T).TotalSeconds < 0.8 || (b.T - g.T).TotalSeconds < 0.8) continue;
+                double d1 = Math.Sqrt(Sq(g.X - a.X) + Sq(g.Y - a.Y)), d2 = Math.Sqrt(Sq(b.X - g.X) + Sq(b.Y - g.Y));
+                if (d1 < 0.8 || d2 < 0.8) continue;
+                double az1 = Math.Atan2(g.Y - a.Y, g.X - a.X), az2 = Math.Atan2(b.Y - g.Y, b.X - g.X);
+                if (Math.Abs(Wrap(az2 - az1)) > 5 * Math.PI / 180) continue;
+                pts.Add((g.T, Math.Atan2(b.Y - a.Y, b.X - a.X), g.Cog));
+            }
+            return pts;
         }
 
         private static double Wrap(double a) => Math.IEEERemainder(a, 2 * Math.PI);
@@ -1113,7 +1225,7 @@ namespace ARBot.Analyze
             // ---------------- 10) odometricka poza: korekce v gridu a unik pres rychlosti
             var relOnly = RunVariant("jen kola+gyro", false, c, origin, net, maxEdge, msgs,
                                      keep: m => m.Source.StartsWith("Odo/", StringComparison.Ordinal)
-                                             || m.Source == "IMU/gyro" || m.Source == "VIO/yawrate");
+                                             || m.Source == "IMU/gyro" || m.Source == "IMU/gyroxy" || m.Source == "VIO/yawrate");
             OdomAnalysis(withC, noC, relOnly, moving);
         }
 
@@ -1858,11 +1970,14 @@ namespace ARBot.Analyze
                                           GeoReference origin, RoadNetwork net, double maxEdge, List<Message> msgs,
                                           bool lateral = true, bool heading = true, List<FrameMark> frames = null,
                                           Func<IMeasurement, bool> keep = null, Action<FusionConfig> tweak = null,
-                                          DateTime? dumpFrom = null)
+                                          DateTime? dumpFrom = null, Action<AsyncFusionEngine> onEngine = null,
+                                          Func<DateTime, long, double, double> headingOffset = null,
+                                          bool headingOffsetOnly = false)
         {
             var fcfg = BuildFusionConfig(c, origin);
             tweak?.Invoke(fcfg);      // varianta konfigurace fuze (A/B kompasu) - mapper ji bere odtud
             var engine = new AsyncFusionEngine(new EKFModel(fcfg));
+            onEngine?.Invoke(engine); // napr. odber verdiktu merenii (chybyab)
             var kcfg = BuildCorridorConfig(c, send, maxEdge);
             // Rozbor podelne chyby: ktera polovina mereni koridoru co dela. SendHeading je vlastnost
             // konfigurace (runtime ji ma taky), pricnou vypina jen replay.
@@ -1871,7 +1986,9 @@ namespace ARBot.Analyze
             {
                 Name = name, Send = send, Engine = engine,
                 Mapper = new DefaultMeasurementMapper(fcfg, engine),   // CERSTVY mapper (je stavovy)
-                Corridor = new CorridorReplay(net, origin, kcfg) { SendLateral = lateral, DumpFrom = dumpFrom },
+                Corridor = new CorridorReplay(net, origin, kcfg) { SendLateral = lateral, DumpFrom = dumpFrom,
+                                                                   HeadingOffset = headingOffset,
+                                                                   HeadingOffsetOnly = headingOffsetOnly },
             };
             bool depotSeen = false;
             DateTime lastPoseT = default;
@@ -1906,6 +2023,10 @@ namespace ARBot.Analyze
                         foreach (var meas in v.Mapper.ToMeasurements(s))
                             if (keep == null || keep(meas)) engine.Enqueue(meas);
                         break;
+                    case MagCalMsg mc:
+                        // Faze mise magcal blokuje kurz z pole (registr 23 vymazany); merenia z ni nejsou.
+                        foreach (var _ in v.Mapper.ToMeasurements(mc)) { }
+                        break;
                     case RoadCorridorMsg rc:
                     {
                         // Ucinek na AKTUALNI pozu (cas posledniho RobotStateMsg): stav pred a po
@@ -1938,12 +2059,19 @@ namespace ARBot.Analyze
                     case RobotStateMsg r:
                         lastPoseT = r.TimeStamp;
                         var st = engine.GetStateAt(r.TimeStamp);
-                        if (st != null) v.Samples.Add(new Sample
+                        if (st != null)
                         {
-                            T = r.TimeStamp, X = st.X, Y = st.Y, Th = st.Theta, V = st.V,
-                            SigmaAlong = SigmaAlong(st),
-                            OX = st.OdomX, OY = st.OdomY, OTh = st.OdomTheta,
-                        });
+                            bool bg = st.TryGetSensorError(StateLayout.GyroBiasName, out var bge);
+                            bool bc = st.TryGetSensorError(StateLayout.CompassBiasName, out var bce);
+                            v.Samples.Add(new Sample
+                            {
+                                T = r.TimeStamp, X = st.X, Y = st.Y, Th = st.Theta, V = st.V,
+                                SigmaAlong = SigmaAlong(st),
+                                OX = st.OdomX, OY = st.OdomY, OTh = st.OdomTheta,
+                                Bg = bg ? bge.Value : double.NaN, BgStd = bg ? bge.Std : double.NaN,
+                                Bc = bc ? bce.Value : double.NaN, BcStd = bc ? bce.Std : double.NaN,
+                            });
+                        }
                         break;
                     case MissionMsg mm:
                         // RobotourMission.ArmingAtDepot: InitializePosition(prumer fixu, max(rozptyl, 0,3 m)).

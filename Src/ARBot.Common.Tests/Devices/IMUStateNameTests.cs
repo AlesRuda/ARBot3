@@ -32,8 +32,8 @@ namespace ARBot.Common.Tests.Devices
         }
 
         [Test]
-        public void VerzeFormatuJe5()
-            => Assert.That(IMUState.FormatVersion, Is.EqualTo(5),
+        public void VerzeFormatuJe6()
+            => Assert.That(IMUState.FormatVersion, Is.EqualTo(6),
                            "pridani pole = zvednuta verze, jinak by se stare zaznamy cetly spatne");
 
         [Test]
@@ -115,6 +115,17 @@ namespace ARBot.Common.Tests.Devices
 
             Assert.That(vzorek.Clone().MagnetometerRaw, Is.EqualTo(vzorek.MagnetometerRaw),
                         "fuze a historie klonuji stavy - bez tohohle by se pole cestou ztratilo");
+        }
+
+        [Test]
+        public void Clone_PreneseVerzi6()
+        {
+            var vzorek = Vzorek();
+            vzorek.AccelerationRaw = new System.Numerics.Vector3(0.1f, -0.2f, 10.4f);
+            vzorek.VpeStatus = 0x1234;
+            var k = vzorek.Clone();
+            Assert.That(k.AccelerationRaw, Is.EqualTo(vzorek.AccelerationRaw));
+            Assert.That(k.VpeStatus, Is.EqualTo(vzorek.VpeStatus), "pole verze 6 se pri klonovani nesmi ztratit (revize faze 5b)");
         }
 
         /// <summary>Serializace a zpet - jedno misto pro vsechny round-trip testy.</summary>

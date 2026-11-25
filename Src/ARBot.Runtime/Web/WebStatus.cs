@@ -594,12 +594,16 @@ namespace ARBot.Robot.Web
             var stuck = Stuck();
             // Hlidac prokluzu taky PRED zamkem (vlastni zamek, viz vyse).
             var slip = Slip();
+            // Hlidac rozchodu GPS s pozou taky PRED zamkem (vlastni zamek, viz vyse).
+            var gpsDiv = GpsDivergence();
+            // Hlidac svislice VPE taky PRED zamkem.
+            var vpe = VpeTilt();
 
             lock (gate)
             {
                 sb.Append('{');
                 sb.Append("\"running\":").Append(running ? "true" : "false");
-                AppendHead(sb, mise, stuck, slip);
+                AppendHead(sb, mise, stuck, slip, gpsDiv, vpe);
                 Num(sb, "x", state?.X); Num(sb, "y", state?.Y); Num(sb, "theta", state?.Theta);
                 Num(sb, "v", state?.V); Num(sb, "omega", state?.Omega);
                 // Udaje planu jen z CERSTVEHO planu (jinak by po vypadku kamer zustala stara cisla)
@@ -630,6 +634,10 @@ namespace ARBot.Robot.Web
                         "{0:0.0} / {1:0.0} Ah, {2} cyklů", bmsMer.RemainingAh, bmsMer.NominalAh, bmsMer.Cycles));
                 }
                 AppendGps(sb);
+                // Median rozdilu GPS - poza za okno hlidace (lok-gps-rozchod-s-pozou): ukazuje se
+                // i bez alarmu, aby obsluha videla, jak blizko prahu je.
+                if (gpsDiv.HasValue && gpsDiv.Value.Valid)
+                    Num(sb, "gpsRozchod", Math.Round(gpsDiv.Value.DistM, 1));
                 if (perf != null) sb.Append(",\"missedTicks\":").Append(perf.MissedTicks);
                 if (mission != null)
                 {
@@ -699,7 +707,9 @@ namespace ARBot.Robot.Web
         /// <c>DateTime.Now</c>, protoze je to kalendarni cas pro cloveka (viz CLAUDE.md).</para>
         /// </summary>
         private void AppendHead(StringBuilder sb, MiseSnimek mise, ARBot.Common.Diagnostics.StuckReading? stuck,
-                                ARBot.Common.Diagnostics.WheelSlipReading? slip = null)
+                                ARBot.Common.Diagnostics.WheelSlipReading? slip = null,
+                                ARBot.Common.Diagnostics.GpsDivergenceReading? gpsDiv = null,
+                                ARBot.Common.Diagnostics.VpeTiltReading? vpe = null)
         {
             var b = BuildInfo.Current;
             sb.Append(",\"head\":{");
@@ -792,6 +802,17 @@ namespace ARBot.Robot.Web
                 sb.Append(",\"slip\":\"").Append(Escape(slip.Value.Text)).Append('"');
                 if (slip.Value.Recent) sb.Append(",\"slipRecent\":true");
             }
+
+            // GPS NESOUHLASI S POZOU (hlidac rozchodu): median rozdilu fix - poza drzi nad prahem.
+            // S gpsposstd=30 GPS pozu skoro netahne, takze jizda po soubezne ulici nebo drift
+            // odometrie by jinak nebyly videt (lok-gps-rozchod-s-pozou). Text sklada C#, stranka
+            // jen vybarvi oranzove.
+            if (gpsDiv.HasValue && gpsDiv.Value.Active && gpsDiv.Value.Text.Length > 0)
+                sb.Append(",\"gpsDiv\":\"").Append(Escape(gpsDiv.Value.Text)).Append('"');
+
+            // SVISLICE VPE (hlidac, jen s vpewatch=true): trida jina nez OK oranzove. Text sklada C#.
+            if (vpe.HasValue && vpe.Value.Valid && vpe.Value.Text.Length > 0)
+                sb.Append(",\"vpeTilt\":\"").Append(Escape(vpe.Value.Text)).Append('"');
 
             AppendMissionPick(sb);
             AppendMagCal(sb);
@@ -976,6 +997,52 @@ namespace ARBot.Robot.Web
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.WriteLine("WebStatus: cteni hlidace prokluzu selhalo: " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Zdroj hlidace <b>rozchodu GPS s pozou</b> (<see cref="ARBot.Common.Diagnostics.GpsDivergenceMonitor"/>).
+        /// Vychozi cte tentyz objekt, ktery hlasi do Trace; test si podstrci vlastni. Viz lok-gps-rozchod-s-pozou.
+        /// </summary>
+        public Func<ARBot.Common.Diagnostics.GpsDivergenceMonitor> GpsDivergenceSource { get; set; } = GpsDivergenceZRuntime;
+
+        private static ARBot.Common.Diagnostics.GpsDivergenceMonitor GpsDivergenceZRuntime()
+            => ARBotRuntime.HasCurrent ? ARBotRuntime.Current.GpsDivergence : null;
+
+        /// <summary>Stav hlidace rozchodu GPS, nebo <c>null</c> (zadny hlidac). Nesmi shodit stranku.</summary>
+        private ARBot.Common.Diagnostics.GpsDivergenceReading? GpsDivergence()
+        {
+            try
+            {
+                return GpsDivergenceSource?.Invoke()?.Read();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("WebStatus: cteni hlidace rozchodu GPS selhalo: " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Zdroj hlidace <b>svislice VPE</b> (<see cref="ARBot.Common.Diagnostics.VpeTiltMonitor"/>, jen s
+        /// <c>vpewatch=true</c>). Test si podstrci vlastni.
+        /// </summary>
+        public Func<ARBot.Common.Diagnostics.VpeTiltMonitor> VpeTiltSource { get; set; } = VpeTiltZRuntime;
+
+        private static ARBot.Common.Diagnostics.VpeTiltMonitor VpeTiltZRuntime()
+            => ARBotRuntime.HasCurrent ? ARBotRuntime.Current.VpeTilt : null;
+
+        /// <summary>Stav hlidace svislice VPE, nebo <c>null</c>. Nesmi shodit stranku.</summary>
+        private ARBot.Common.Diagnostics.VpeTiltReading? VpeTilt()
+        {
+            try
+            {
+                return VpeTiltSource?.Invoke()?.Read();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("WebStatus: cteni hlidace svislice VPE selhalo: " + ex.Message);
                 return null;
             }
         }
@@ -1467,7 +1534,7 @@ var popisky={running:'běží',x:'X [m]',y:'Y [m]',theta:'kurz [rad]',v:'rychlos
  batterySoc:'baterie [%] (BMS)',batteryCurrent:'proud baterie [A] (+ nabíjení)',batteryCells:'články',
  batteryTemp:'teplota BMS [°C]',batteryAh:'kapacita',
  gpsFix:'GPS fix',gpsSat:'GPS družic',gpsDop:'GPS DOP',gpsStd:'GPS sigma polohy [m]',
- gpsOdmitnuto:'GPS se NEPOUŽÍVÁ',
+ gpsOdmitnuto:'GPS se NEPOUŽÍVÁ',gpsRozchod:'GPS proti póze [m] (medián 30 s)',
  missionCode:'kód',missionAbort:'přerušeno',missionCodes:'QR kódy',missionReject:'kód ZAMÍTNUT',
  corridor:'koridor',corridorWidth:'šířka koridoru [m]',
  lateral:'odchylka [m]',cameras:'kamery',cameraShown:'na obrázku (čte QR)'};
@@ -1606,6 +1673,14 @@ function hlavicka(h){
  if(h.slip)
   m+=(m?'<br>':'')+(h.slipRecent?'<span>':'<span class=""ceka"">')
    +h.slip.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+ // Svislice VPE (hlidac, vpewatch=true): oranzove, jen hlasi.
+ if(h.vpeTilt)
+  m+=(m?'<br>':'')+'<span class=""ceka"">'
+   +h.vpeTilt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+ // GPS nesouhlasi s pozou (hlidac rozchodu): oranzove, jen hlasi - fuze se nemeni.
+ if(h.gpsDiv)
+  m+=(m?'<br>':'')+'<span class=""ceka"">'
+   +h.gpsDiv.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
  // Vybita baterie: v hlavicce, cervene - na Robotouru 19. 9. robot zastavil s vybitou baterii
  // a stranka napeti vubec neukazovala. Start mise se neblokuje, rozhoduje obsluha.
  if(h.batteryLow)

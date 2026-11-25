@@ -154,6 +154,14 @@ namespace ARBot.HAL.Devices.Camera
         public bool Swap;
 
         /// <summary>
+        /// Projekce otocene kamery (<see cref="Swap"/>) s opravenym hlavnim bodem a extrinsikami
+        /// (<see cref="SwapProjection"/>, parametr <c>swapproj=fixed</c>, nastavuje ARBotHW). false =
+        /// puvodni projekce, ve ktere se prevraceni hlavniho bodu zrusi (tema
+        /// <c>vid-leva-kamera-hlavni-bod</c>). Bez <see cref="Swap"/> nema vliv.
+        /// </summary>
+        public bool SwapFix;
+
+        /// <summary>
         /// Jmeno sensoru, ktere se zobrazuje v logu a GUI
         /// </summary>
         public override string Name => $"{nazev} {sn}";
@@ -650,7 +658,10 @@ namespace ARBot.HAL.Devices.Camera
         /// <summary>
         /// Sestavi projekci kamery z RealSense intrinsics/extrinsics. Pokud je zadana hloubkova
         /// intrinsika, vrati D435CameraProjection (3D), jinak zakladni CameraProjection.
-        /// Zohlednuje prevraceni obrazu (Swap).
+        /// Zohlednuje prevraceni obrazu (Swap): se <see cref="SwapFix"/> spravne pres
+        /// <see cref="SwapProjection"/>, jinak puvodnim kodem, ve kterem se prevraceni hlavniho bodu
+        /// zrusi (Inverse() vraci pro model bez zkresleni tentyz objekt) a barevna intrinsika
+        /// s extrinsikami zustanou surove.
         /// </summary>
         /// <param name="name">Popis pro ladici vypis.</param>
         /// <param name="colorIntrin">Vnitrni parametry barevne kamery.</param>
@@ -664,6 +675,22 @@ namespace ARBot.HAL.Devices.Camera
             Intel.RealSense.Extrinsics? depth2Color
             )
         {
+            if (Swap && SwapFix)
+            {
+                // swapproj=fixed (od 24. 11. 2026): hlavni bod barvy i hloubky (W-1-PP), inverze
+                // zvlast a extrinsiky S*M*S - viz ARBot.Common/Coordinates/SwapProjection.cs.
+                // Puvodni vetev nize zustava beze zmeny jako vychozi, dokud se oprava neoveri na
+                // zarizeni a nepremeri se montaz.
+                var color = Simplify(colorIntrin.Value);
+                Debug.WriteLine(name + " (swapproj=fixed, surove): " + Simplify((depthIntrin ?? colorIntrin).Value).ToString());
+                if (depthIntrin == null)
+                    return SwapProjection.CreateColor(color, Extrinsic2Transform(color2Depth.Value),
+                                                      Extrinsic2Transform(depth2Color.Value));
+                return SwapProjection.CreateDepth(color, Simplify(depthIntrin.Value),
+                                                  Extrinsic2Transform(color2Depth.Value),
+                                                  Extrinsic2Transform(depth2Color.Value));
+            }
+
             Intel.RealSense.Intrinsics? i = depthIntrin ?? colorIntrin;
 
             var i1 = Simplify(i.Value);

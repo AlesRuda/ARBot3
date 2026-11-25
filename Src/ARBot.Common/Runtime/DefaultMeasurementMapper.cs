@@ -38,6 +38,55 @@ namespace ARBot.Common.Runtime
         /// </summary>
         private DateTime posledniKurz;
 
+        /// <summary>
+        /// Rozlozeni stavu fuze, do ktere merenia jdou — z modelu enginu, bez enginu z konfigurace
+        /// (tataz cista funkce, kterou si ho spocte model). Rika, jestli gyro meri <c>ω + b_g</c>.
+        /// </summary>
+        private readonly StateLayout layout;
+
+        // --- detekce klidu (Odo/still, FusionConfig.StillRateStd) ---
+        // Stav bez zamku ze stejneho duvodu jako posledniKurz (jedno konzumni vlakno).
+
+        /// <summary>Posledni vzorky osy Z gyra (cas, rad/s) za <see cref="FusionConfig.StillGyroWindowSec"/>.</summary>
+        private readonly Queue<(DateTime T, double W)> gyroOkno = new Queue<(DateTime, double)>();
+        private double gyroOknoSoucet;
+        private DateTime gyroPosledni;
+        /// <summary>Od kdy stoji obe kola; <c>default</c> = ted se toci.</summary>
+        private DateTime kolaStojiOd;
+        /// <summary>Cas posledniho vzorku kol (klid v case gyra se bere jen z cerstveho).</summary>
+        private DateTime kolaPosledni;
+
+        // --- faze 5: naklon a kurz z pole (doc/plan-ekf-faze5-naklony.md) ---
+        // Zakladaji se jen s ekftilt= nebo imuheadingsrc=field; ve vychozi konfiguraci zustanou null
+        // a proud merenii je tentyz jako do 25. 11. 2026. Stav bez zamku (jedno konzumni vlakno).
+
+        /// <summary>Svislice z akcelerometru s odectenou dynamikou z kol.</summary>
+        private AccelTiltWindow accTilt;
+        /// <summary>Pole magnetometru za okno s branami.</summary>
+        private FieldWindow pole;
+        /// <summary>Komplementarni filtr svislice pro kurz z pole BEZ naklonu ve stavu.</summary>
+        private TiltObserver svislice;
+        /// <summary>Posledni platny odecet svislice z akcelerometru (linearizace kurzu z pole).</summary>
+        private TiltSample posledniSvislice;
+        /// <summary>Razitko posledniho <c>IMU/tilt</c> (skrceni <see cref="FusionConfig.TiltMeasMinPeriodSec"/>).</summary>
+        private DateTime posledniNaklon;
+        /// <summary>Hlaseni, proc se kurz z pole nevydal (skrcene, Trace).</summary>
+        private readonly Diagnostics.PoruchaHlasic hlasicPole = new Diagnostics.PoruchaHlasic(TimeSpan.FromSeconds(10));
+        /// <summary>Hlaseni, ze kurz z pole nema svislici nebo je vypnuty (skrcene, Trace; zvlast, aby ho nepremazaly brany pole).</summary>
+        private readonly Diagnostics.PoruchaHlasic hlasicSvislice = new Diagnostics.PoruchaHlasic(TimeSpan.FromSeconds(10));
+        /// <summary>Blokace kurzu z pole podle <see cref="MagCalMsg"/> ze zaznamu (prehravani); <c>null</c> = neblokuje.</summary>
+        private string magcalBlok;
+
+        /// <summary>
+        /// Proc se kurz z pole (<c>imuheadingsrc=field</c>) nema vydavat; <c>null</c> = vydava se.
+        /// Nastavuje runtime pri <c>mission=magcal</c>: mise vymaze registr 23 a pole je pak
+        /// nekompenzovane. Pevna brana |B| to sama nezastavi — |e + b| se s orientaci meni a pasmo
+        /// ±10 % protina (na magcal zaznamu 20260910-170809 propoustela ~55 % vzorku, revize faze 5b
+        /// 25. 11. 2026). Pri prehravani tutez blokaci nastavi <see cref="MagCalMsg"/> ve fazi sberu.
+        /// Cte se z konzumniho vlakna fuze; nastavuje se pred startem stupne.
+        /// </summary>
+        public string FieldHeadingBlockedReason { get; set; }
+
         /// <param name="config">Konfigurace fuze (sigma merenia, <see cref="FusionConfig.GeoReference"/>).</param>
         /// <param name="engine">
         /// Volitelne fuzni jadro. Je-li zadane, mapper zaridi <b>fallback inicializaci polohy</b>
@@ -50,6 +99,7 @@ namespace ARBot.Common.Runtime
         {
             cfg = config ?? new FusionConfig();
             this.engine = engine;
+            layout = engine?.Model.Layout ?? StateLayout.From(cfg);
         }
 
         /// <inheritdoc/>
@@ -65,23 +115,116 @@ namespace ARBot.Common.Runtime
                     break;
 
                 case IMUState imu:
+                {
+                    // Faze 5: svislice z akcelerometru a pole se vedou, jen kdyz je nekdo potrebuje.
+                    bool naklonVeStavu = layout.HasTilt;
+                    bool kurzZPole = cfg.CompassHeadingSource == ImuHeadingSource.Field;
+                    TiltSample acc = default;
+                    if ((naklonVeStavu || kurzZPole) && imu.Acceleration.HasValue && imu.AngularVelocity.HasValue)
+                    {
+                        accTilt ??= new AccelTiltWindow(cfg.FieldAccWindowSec, cfg.FieldAccGate, cfg.FieldDynAccMax,
+                                                        cfg.FieldWheelWindowSec, cfg.FieldDynComp);
+                        acc = accTilt.Add(imu.TimeStamp, imu.Acceleration.Value, imu.AngularVelocity.Value);
+                        if (acc.Valid) posledniSvislice = acc;
+                        if (kurzZPole && !naklonVeStavu)
+                        {
+                            svislice ??= new TiltObserver(cfg.FieldTiltKp, cfg.FieldTiltKi);
+                            svislice.Step(imu.TimeStamp, imu.AngularVelocity.Value, acc);
+                        }
+                    }
+                    if (kurzZPole && imu.Magnetometer.HasValue)
+                    {
+                        pole ??= new FieldWindow(cfg.FieldAccWindowSec, cfg.FieldBRefG, cfg.FieldBRefTol,
+                                                 cfg.FieldBShortTol, cfg.FieldDipTolRad);
+                        // Gyro z (kompenzovane) do okna kvuli zpozdeni prumeru v zatacce (FieldWindow.PhaseLag).
+                        pole.Add(imu.TimeStamp, imu.Magnetometer.Value,
+                                 imu.AngularVelocity.HasValue ? imu.AngularVelocity.Value.Z : double.NaN);
+                    }
+
+                    if (kurzZPole)
+                    {
+                        // Kurz z magnetometru MISTO yaw VN100 (zdroj je vzdy jen jeden - oba stoji
+                        // na temz magnetometru). Tataz kadence a podlaha jako VN yaw.
+                        if (VydatKurz(imu.TimeStamp))
+                        {
+                            var fh = KurzZPole(imu.TimeStamp);
+                            if (fh != null) yield return fh;
+                        }
+                    }
                     // Kurz z absolutni atitude (ENU): yaw = matematicka orientace.
-                    if (imu.Rotation.HasValue)
+                    else if (imu.Rotation.HasValue)
                     {
                         var ypr = imu.YPR();
                         if (ypr != null && VydatKurz(imu.TimeStamp))
                         {
-                            yield return new HeadingMeasurement(ypr.Yaw, HeadingStd(imu),
-                                                               imu.TimeStamp, "IMU/heading");
+                            // S biasem kompasu ve stavu meri theta + b_c (FusionConfig.CompassBiasState);
+                            // jen tohle merenie - GPS kurz a koridor jsou to, z ceho se b_c pozna.
+                            var kurz = new HeadingMeasurement(ypr.Yaw, HeadingStd(imu),
+                                                              imu.TimeStamp, "IMU/heading", layout.CompassBias);
+                            if (cfg.CompassHeadingGate > 0)
+                            {
+                                kurz.GateThreshold = cfg.CompassHeadingGate;
+                                kurz.GateMode = GateMode.Soft;
+                            }
+                            yield return kurz;
                         }
                     }
-                    // Uhlova rychlost (yaw rate) z gyroskopu (slozka Z v BODY framu).
+
+                    // Naklon ve stavu (faze 5b): smer tize z akcelerometru, nejvys 10 Hz.
+                    if (naklonVeStavu && acc.Valid && VydatNaklon(imu.TimeStamp))
+                    {
+                        var tm = new TiltMeasurement(layout, acc.Pitch, acc.Roll, cfg.TiltAccStdFloor, imu.TimeStamp);
+                        if (cfg.TiltMeasGate > 0) { tm.GateThreshold = cfg.TiltMeasGate; tm.GateMode = GateMode.Soft; }
+                        yield return tm;
+                    }
+                    // Uhlova rychlost (yaw rate) z gyroskopu (slozka Z v BODY framu). S biasem gyra
+                    // ve stavu meri omega + b_g (FusionConfig.GyroBiasState); bez nej layout.GyroBias = -1.
                     if (imu.AngularVelocity.HasValue)
                     {
-                        yield return ScalarStateMeasurement.AngularRate(
-                            imu.AngularVelocity.Value.Z, cfg.GyroRateStd, imu.TimeStamp, "IMU/gyro");
+                        PridejGyro(imu.TimeStamp, imu.AngularVelocity.Value.Z);
+                        bool klid = JeKlid(imu.TimeStamp);
+                        // V klidu jde PRED gyrem "omega = 0" v temze case. Bez nej by se bias neucil:
+                        // omega je nahodna prochazka se SigmaAngAccel 2 rad/s^2, za 5 ms od posledniho
+                        // merenia kol naroste jeji nejistota na ~0,14 rad/s a cteni gyra pak skonci
+                        // v omega, ne v biasu (zisk biasu ~5e-5 na vzorek). V temze case je omega
+                        // pripnuta na nulu a to, co gyro ukaze, je bias.
+                        if (klid) yield return Klid(imu.TimeStamp);
+                        // Syrove gyro (FusionConfig.GyroUseRaw, zatim jen A/B) meri jen merenie;
+                        // klid se pozna z kompenzovaneho - syrove ma offset tisice °/h.
+                        double w = cfg.GyroUseRaw && imu.AngularVelocityRaw.HasValue
+                                   ? imu.AngularVelocityRaw.Value.Z : imu.AngularVelocity.Value.Z;
+                        var gyro = ScalarStateMeasurement.AngularRate(
+                            w, klid ? cfg.StillGyroStd : cfg.GyroRateStd,
+                            imu.TimeStamp, "IMU/gyro", layout.GyroBias);
+                        // V klidu i gyro s tvrdou branou: kdyz se robot zacne otacet (rukou, kola
+                        // stoji), prumer gyra prepne klid az po par vzorcich a do te doby je omega
+                        // pripnuta na nulu - cele cteni gyra (0,35 rad/s pri 20 °/s) by spadlo
+                        // do biasu, kazdy vzorek az o ~0,005 rad/s. Odlehle cteni se zahodi.
+                        if (klid) { gyro.GateThreshold = cfg.StillGate; gyro.GateMode = GateMode.Reject; }
+                        if (!naklonVeStavu)
+                        {
+                            yield return gyro;
+                        }
+                        else
+                        {
+                            // S naklonem ve stavu meri gyro i osy x, y (rychlostni stavy naklonu). Za jizdy
+                            // jedno 3-D merenie = jeden uzel okna; v klidu zustane osa z samostatne s tvrdou
+                            // branou klidu (beze zmeny) a osy x, y jdou vedle ni.
+                            var wv = cfg.GyroUseRaw && imu.AngularVelocityRaw.HasValue
+                                     ? imu.AngularVelocityRaw.Value : imu.AngularVelocity.Value;
+                            if (klid)
+                            {
+                                yield return gyro;
+                                yield return new GyroRateMeasurement(layout, wv.X, wv.Y, null, cfg.TiltGyroXyStd, cfg.GyroRateStd, imu.TimeStamp);
+                            }
+                            else
+                            {
+                                yield return new GyroRateMeasurement(layout, wv.X, wv.Y, w, cfg.TiltGyroXyStd, cfg.GyroRateStd, imu.TimeStamp);
+                            }
+                        }
                     }
                     break;
+                }
 
                 case GPSState gps:
                     foreach (var m in FromGps(gps))
@@ -93,6 +236,13 @@ namespace ARBot.Common.Runtime
                 case IMotorState odo:
                     foreach (var m in FromOdometry(odo, msg))
                         yield return m;
+                    break;
+
+                // Prehravani zaznamu mise magcal: ve fazi sberu je registr 23 vymazany (viz
+                // FieldHeadingBlockedReason). Merenia z teto zpravy nejsou.
+                case MagCalMsg mc:
+                    magcalBlok = mc.Phase == (int)Missions.MagCalPhase.Collecting || mc.Phase == (int)Missions.MagCalPhase.Ready
+                                 ? "probiha mise magcal (registr 23 vymazany, pole nekompenzovane)" : null;
                     break;
             }
         }
@@ -129,6 +279,105 @@ namespace ARBot.Common.Runtime
             if ((t - posledniKurz).TotalSeconds + 1e-9 < perioda) return false;
             posledniKurz = t;
             return true;
+        }
+
+        /// <summary>Ma se z tohohle vzorku vydat <c>IMU/tilt</c>? Skrceni na <see cref="FusionConfig.TiltMeasMinPeriodSec"/>.</summary>
+        private bool VydatNaklon(DateTime t)
+        {
+            double perioda = cfg.TiltMeasMinPeriodSec;
+            if (!(perioda > 0)) return true;
+            if (posledniNaklon == default || t < posledniNaklon) { posledniNaklon = t; return true; }
+            if ((t - posledniNaklon).TotalSeconds + 1e-9 < perioda) return false;
+            posledniNaklon = t;
+            return true;
+        }
+
+        /// <summary>
+        /// <b>Kurz z magnetometru</b> (faze 5, <c>imuheadingsrc=field</c>): pole za okno se svislici
+        /// linearizace — s naklonem ve stavu posledni platna svislice z akcelerometru (merenie je pak
+        /// implicitni a naklon bere ze stavu), bez nej komplementarni filtr <see cref="TiltObserver"/>.
+        /// Nevyda nic, kdyz pole neprojde branou (<see cref="FieldWindow.Gate"/>); duvod jde skrcene do
+        /// Trace. Na yaw VN100 se pri zavrene brane neprepina — ma jinou konstantu a vznikly by skoky;
+        /// kurz mezitim drzi gyro.
+        ///
+        /// <para>⚠️ Mise <c>magcal</c> vymaze registr 23 (pole je pak nekompenzovane). Pevna brana |B|
+        /// to NEZASTAVI: puvodni zduvodneni „tvrde zelezo ~0,28 G posune |B| daleko mimo ±10 %“ bralo
+        /// bias vadneho exportu z ARBot2, ne zelezo robotu (0,12 G podle kalibrace z 11. 9. 2026),
+        /// a |e + b| pasmo s orientaci protina (magcal zaznam 20260910-170809: brana zavrena jen ve
+        /// 44,8 % vzorku). Vypina se proto vyslovne, <see cref="FieldHeadingBlockedReason"/>.</para>
+        ///
+        /// <para>Bez kurzu z pole je zdroj absolutniho kurzu z IMU prazdny (yaw VN100 se nepouzije),
+        /// proto kazdy duvod, proc se nevydal, jde skrcene do Trace (CLAUDE.md: proc neco nejede).</para>
+        /// </summary>
+        private FieldHeadingMeasurement KurzZPole(DateTime t)
+        {
+            string blok = FieldHeadingBlockedReason ?? magcalBlok;
+            if (blok != null)
+            {
+                hlasicSvislice.Hlas("blok", "Fuze: kurz z pole se nevydava - " + blok + ".");
+                return null;
+            }
+            if (pole == null)
+            {
+                hlasicSvislice.Hlas("bez pole", "Fuze: kurz z pole se nevydava - IMU neposila magnetometr.");
+                return null;
+            }
+            double ux, uy, uz, p0, r0;
+            string accDuvod = accTilt == null ? "IMU neposila akcelerometr nebo gyro" : accTilt.Last.Reason ?? "-";
+            // Robot nakloneny nad 60° (na boku, nesen): kurz z pole ani linearizace tam nedava smysl.
+            // Bere se okamzita svislice okna (i neplatna), ne posledni platna.
+            if (accTilt != null && accTilt.Last.Count > 0 && accTilt.Last.Uz < AccelTiltWindow.MinUpZ)
+            {
+                hlasicSvislice.Hlas("naklon", "Fuze: kurz z pole se nevydava - svislice z akcelerometru nad 60° od osy z.");
+                return null;
+            }
+            if (layout.HasTilt)
+            {
+                if (posledniSvislice.T == default)
+                {
+                    hlasicSvislice.Hlas("nenabehla|" + accDuvod, "Fuze: kurz z pole se nevydava - svislice z akcelerometru jeste neprosla branou ("
+                                                     + accDuvod + ").");
+                    return null;
+                }
+                ux = posledniSvislice.Ux; uy = posledniSvislice.Uy; uz = posledniSvislice.Uz;
+                p0 = posledniSvislice.Pitch; r0 = posledniSvislice.Roll;
+            }
+            else
+            {
+                if (svislice == null || !svislice.Initialized)
+                {
+                    hlasicSvislice.Hlas("nenabehla|" + accDuvod, "Fuze: kurz z pole se nevydava - filtr svislice nenabehl (akcelerometr: "
+                                                     + accDuvod + ").");
+                    return null;
+                }
+                double stari = (t - svislice.LastCorrection).TotalSeconds;
+                if (cfg.FieldTiltMaxAgeSec > 0 && stari > cfg.FieldTiltMaxAgeSec)
+                {
+                    hlasicSvislice.Hlas("stara", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "Fuze: kurz z pole se nevydava - svislice {0:F0} s bez korekce z akcelerometru (posledni duvod: {1}).", stari, accDuvod));
+                    return null;
+                }
+                if (svislice.Uz < AccelTiltWindow.MinUpZ)
+                {
+                    hlasicSvislice.Hlas("naklon", "Fuze: kurz z pole se nevydava - naklon nad 60°.");
+                    return null;
+                }
+                ux = svislice.Ux; uy = svislice.Uy; uz = svislice.Uz;
+                p0 = svislice.Pitch; r0 = svislice.Roll;
+            }
+            string duvod = pole.Gate(t, ux, uy, uz, out double bn, out _);
+            if (duvod != null)
+            {
+                hlasicPole.Hlas(duvod, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "Fuze: kurz z pole se nepouziva - {0} (|B| {1:F3} G, reference {2:F3} G).", duvod, bn, cfg.FieldBRefG));
+                return null;
+            }
+            var (mx, my, mz) = pole.Mean;
+            double vlastni = cfg.FieldHeadingOwnStd, podlaha = cfg.CompassHeadingStdFloor;
+            double std = podlaha > 0 ? Math.Sqrt(vlastni * vlastni + podlaha * podlaha) : vlastni;
+            var m = new FieldHeadingMeasurement(layout, mx, my, mz, p0, r0, cfg.FieldHeadingOffsetRad, std, t, pole.PhaseLag);
+            if (cfg.CompassHeadingGate > 0) { m.GateThreshold = cfg.CompassHeadingGate; m.GateMode = GateMode.Soft; }
+            return m;
         }
 
         /// <summary>
@@ -422,10 +671,100 @@ namespace ARBot.Common.Runtime
 
             double vL = odo.LeftWheelSpeed, vR = odo.RightWheelSpeed;
             double v = 0.5 * (vL + vR);
+            // Faze 5: dynamika z kol pro svislici z akcelerometru (vlastni buffer, nezavisly na ekfstill).
+            if (layout.HasTilt || cfg.CompassHeadingSource == ImuHeadingSource.Field)
+            {
+                accTilt ??= new AccelTiltWindow(cfg.FieldAccWindowSec, cfg.FieldAccGate, cfg.FieldDynAccMax,
+                                                cfg.FieldWheelWindowSec, cfg.FieldDynComp);
+                accTilt.AddWheels(t, v);
+            }
             double omega = cfg.OdoOmegaSign * (vR - vL) / cfg.WheelBase;
 
             yield return ScalarStateMeasurement.Velocity(v, cfg.OdoSpeedStd, t, "Odo/speed");
-            yield return ScalarStateMeasurement.AngularRate(omega, cfg.OdoRateStd, t, "Odo/rate");
+
+            // V klidu misto Odo/rate presnejsi "robot se neotaci" (viz JeKlid). Neposilaji se
+            // obe: je to tataz informace z tychz kol, filtr by si ji zapocital dvakrat.
+            AktualizujKola(vL, vR, t);
+            if (JeKlid(t))
+                yield return Klid(t);
+            else
+                yield return ScalarStateMeasurement.AngularRate(omega, cfg.OdoRateStd, t, "Odo/rate");
+        }
+
+        /// <summary>Merenie "robot se neotaci" (<c>Odo/still</c>) s tvrdou branou.</summary>
+        private ScalarStateMeasurement Klid(DateTime t)
+            => new ScalarStateMeasurement(EKFModel.IW, 0.0, cfg.StillRateStd, t, "Odo/still")
+               { GateThreshold = cfg.StillGate, GateMode = GateMode.Reject };
+
+        /// <summary>Zapamatuje si, od kdy stoji obe kola (pro <see cref="JeKlid"/>).</summary>
+        private void AktualizujKola(double vL, double vR, DateTime t)
+        {
+            if (!(cfg.StillRateStd > 0)) return;
+            bool kolaStoji = Math.Abs(vL) < cfg.StillWheelMaxSpeed && Math.Abs(vR) < cfg.StillWheelMaxSpeed;
+            // Mezera v datech kol (vypadek jednotky, skok casu vpred pri prehravani) odpocet
+            // zacina znovu - behem ni mohl nekdo robotem pohnout a telo se po polozeni houpe.
+            if (kolaPosledni != default && (t - kolaPosledni).TotalSeconds > StillWheelMaxAgeSec)
+                kolaStojiOd = default;
+            // Skok casu vzad (seek) zacina pocitani znovu.
+            if (!kolaStoji || (kolaStojiOd != default && t < kolaStojiOd))
+                kolaStojiOd = kolaStoji ? t : default;
+            else if (kolaStojiOd == default)
+                kolaStojiOd = t;
+            kolaPosledni = t;
+        }
+
+        /// <summary>
+        /// Jak stary smi byt posledni vzorek kol, aby z nej plynul klid v case gyra [s]. Kola chodi
+        /// ~91 Hz; vypadek motorove jednotky klid ukonci (radeji zadny klid nez klid z doby, kdy
+        /// o kolech nic nevime).
+        /// </summary>
+        private const double StillWheelMaxAgeSec = 0.1;
+
+        /// <summary>Zaradi vzorek gyra do okna prumeru pro detekci klidu.</summary>
+        private void PridejGyro(DateTime t, double w)
+        {
+            if (!(cfg.StillRateStd > 0)) return;
+            // Nekonecny vzorek (poskozeny ramec) do okna nepatri: klouzavy soucet by zustal NaN
+            // navzdy (NaN - NaN = NaN) a klid by se uz nikdy nepotvrdil. Engine takove merenie
+            // zahodi sam (DroppedNotFinite).
+            if (!double.IsFinite(w)) return;
+            // Skok casu vzad (seek pri prehravani) okno zahodi, jinak by v nem visely vzorky
+            // z budoucnosti.
+            if (gyroOkno.Count > 0 && t < gyroOkno.Peek().T) { gyroOkno.Clear(); gyroOknoSoucet = 0; }
+            gyroOkno.Enqueue((t, w));
+            gyroOknoSoucet += w;
+            gyroPosledni = t;
+            while (gyroOkno.Count > 0 && (t - gyroOkno.Peek().T).TotalSeconds > cfg.StillGyroWindowSec)
+                gyroOknoSoucet -= gyroOkno.Dequeue().W;
+        }
+
+        /// <summary>
+        /// <b>Je robot v case <paramref name="t"/> v klidu?</b> Obe kola stoji aspon
+        /// <see cref="FusionConfig.StillMinDurationSec"/> (a posledni vzorek kol je cerstvy, do
+        /// <see cref="StillWheelMaxAgeSec"/>) a prumer gyra za posledni
+        /// <see cref="FusionConfig.StillGyroWindowSec"/> je pod <see cref="FusionConfig.StillGyroMaxRate"/>.
+        /// Vypnuto, kdyz <see cref="FusionConfig.StillRateStd"/> = 0. Vola se v case kol i v case gyra.
+        ///
+        /// <para><b>Proc i podminka na gyro.</b> Kola stojici v pozicni smycce neprozradi, ze se
+        /// robotem otaci rukou (kalibrace kompasu `mission=magcal`, 1. 10. 2026 v 15:27:34) — kdyby se
+        /// v takove chvili poslalo ω = 0, naucil by se filtr otaceni rukou jako bias gyra. Prumer
+        /// gyra prepne az po par vzorcich; zacatek otaceni do te doby zachyti tvrda brana na gyru
+        /// v klidu (<see cref="FusionConfig.StillGate"/>). ⚠️ <b>Otaceni POMALEJSI nez mez</b>
+        /// (&lt; 0,5 °/s) projde obojim a nauci se jako bias — mez je proto desetinasobek nejvetsiho
+        /// nameraneho biasu, ne vic.</para>
+        ///
+        /// <para>Gyro bez vzorku v okne (vypadek, zadne IMU) klid nepotvrdi.</para>
+        /// </summary>
+        private bool JeKlid(DateTime t)
+        {
+            if (!(cfg.StillRateStd > 0)) return false;
+            if (kolaStojiOd == default || t < kolaStojiOd) return false;
+            if (Math.Abs((t - kolaPosledni).TotalSeconds) > StillWheelMaxAgeSec) return false;
+            if ((t - kolaStojiOd).TotalSeconds < cfg.StillMinDurationSec) return false;
+
+            if (gyroOkno.Count == 0) return false;
+            if (Math.Abs((t - gyroPosledni).TotalSeconds) > cfg.StillGyroWindowSec) return false;
+            return Math.Abs(gyroOknoSoucet / gyroOkno.Count) < cfg.StillGyroMaxRate;
         }
     }
 }

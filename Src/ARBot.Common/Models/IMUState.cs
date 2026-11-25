@@ -59,6 +59,21 @@ namespace ARBot.Common.Models
         /// <c>AngularVelocity − AngularVelocityRaw</c> je prave ten odhad.</para>
         /// </summary>
         public Vector3? AngularVelocityRaw;
+
+        /// <summary>
+        /// Zrychleni BEZ kompenzace z filtru VN (<c>UncompAccel</c>, ICD 2.4.2), merna sila v tele FLU
+        /// [m/s²]; jen s <c>vnout=v6</c> (od verze 6), jinak <c>null</c>. <see cref="Acceleration"/> nese
+        /// i dynamickou kompenzaci biasu z VPE, takze naklon proti nemu je zcasti sebereferencni
+        /// (doc/imu-and-frames.md, „Rozbor 14. 10. 2026“).
+        /// </summary>
+        public Vector3? AccelerationRaw;
+
+        /// <summary>
+        /// Stav VPE (<c>VpeStatus</c>, ICD 2.5.1, novejsi nazev AhrsStatus): 16 bitu - kvalita atitudy,
+        /// uroven magneticke a akceleracni poruchy, saturace. Jen s <c>vnout=v6</c> (od verze 6), jinak
+        /// <c>null</c>. Bity dekoduje rozbor zaznamu, ne driver.
+        /// </summary>
+        public ushort? VpeStatus;
         /// <summary>
         /// Teplota senzoru [°C]; <c>null</c> = zdroj ji neposila (T265, virtualni IMU, format &lt; 5).
         /// Bias gyra na teplote zavisi - bez ni se drift biasu neda vysvetlit.
@@ -144,8 +159,10 @@ namespace ARBot.Common.Models
         /// <c>null</c> (starsi zaznamy nekompenzovane pole opravdu neobsahuji).
         /// <b>5</b> = pribyly <see cref="AngularVelocityRaw"/> a <see cref="Temperature"/> (24. 9. 2026);
         /// starsi verze je nenesou a ctou se jako <c>null</c>.
+        /// <b>6</b> = pribyly <see cref="AccelerationRaw"/> a <see cref="VpeStatus"/> (25. 11. 2026, faze 5,
+        /// <c>vnout=v6</c>); starsi verze je nenesou a ctou se jako <c>null</c>.
         /// </summary>
-        public const int FormatVersion = 5;
+        public const int FormatVersion = 6;
 
         /// <summary>
         /// Konstruktor
@@ -189,6 +206,8 @@ namespace ARBot.Common.Models
             v.Magnetometer = Magnetometer;
             v.MagnetometerRaw = MagnetometerRaw;   // bez nej by se kalibrace prokladala z niceho
             v.AngularVelocityRaw = AngularVelocityRaw;
+            v.AccelerationRaw = AccelerationRaw;   // verze 6 (vnout=v6)
+            v.VpeStatus = VpeStatus;
             v.Temperature = Temperature;
             v.OrientationUncertainty = OrientationUncertainty;
             v.Name = Name;              // puvodce mereni se klonovanim nesmi ztratit
@@ -378,6 +397,8 @@ namespace ARBot.Common.Models
             Write(bw, MagnetometerRaw);       // verze 4
             Write(bw, AngularVelocityRaw);    // verze 5
             Write(bw, Temperature);
+            Write(bw, AccelerationRaw);       // verze 6
+            Write(bw, VpeStatus.HasValue ? (double?)VpeStatus.Value : null);
         }
 
         /// <inheritdoc/>
@@ -418,6 +439,19 @@ namespace ARBot.Common.Models
             {
                 AngularVelocityRaw = null;
                 Temperature = null;
+            }
+
+            // Verze 1-5 nekompenzovany akcelerometr ani stav VPE nenesou.
+            if (Verze >= 6)
+            {
+                AccelerationRaw = ReadNullableVector3(br);
+                double? st = ReadDouble(br);
+                VpeStatus = st.HasValue ? (ushort?)(ushort)st.Value : null;
+            }
+            else
+            {
+                AccelerationRaw = null;
+                VpeStatus = null;
             }
         }
     }

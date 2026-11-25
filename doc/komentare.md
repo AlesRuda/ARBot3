@@ -14,29 +14,29 @@ Počty v řádcích knihoven (CS1591) a všech projektů (vadné XML) jsou laťk
 
 | skupina | projekt | souborů | řádků kódu | `///` na 100 ř. kódu | CS1591 | vadné XML | metody ≥ 40 ř. bez komentáře |
 |---|---|---:|---:|---:|---:|---:|---:|
-| knihovny | ARBot.Common | 288 | 29 770 | 50,6 | 762 | 0 | 13 |
-| knihovny | ARBot.HAL | 42 | 3 423 | 42,9 | 82 | 0 | 1 |
-| knihovny | ARBot.HALArmbian | 6 | 866 | 59,6 | 0 | 0 | 0 |
-| knihovny | ARBot.HALWindows | 4 | 720 | 38,6 | 12 | 0 | 0 |
-| knihovny | ARBot.Runtime | 18 | 4 735 | 39,8 | 28 | 0 | 0 |
-| **knihovny celkem** |  | 358 | 39 514 | 48,6 | 884 | 0 | 14 |
-| aplikace a nástroje | ARBot | 78 | 10 933 | 21,5 | 220 | 0 | 2 |
-| aplikace a nástroje | ARBot.Analyze | 58 | 21 573 | 13,9 | 75 | 0 | 11 |
+| knihovny | ARBot.Common | 298 | 31 526 | 50,8 | 752 | 0 | 16 |
+| knihovny | ARBot.HAL | 43 | 3 508 | 43,1 | 81 | 0 | 1 |
+| knihovny | ARBot.HALArmbian | 6 | 878 | 59,8 | 0 | 0 | 0 |
+| knihovny | ARBot.HALWindows | 4 | 732 | 39,2 | 12 | 0 | 0 |
+| knihovny | ARBot.Runtime | 19 | 4 926 | 39,3 | 28 | 0 | 0 |
+| **knihovny celkem** |  | 370 | 41 570 | 48,8 | 873 | 0 | 17 |
+| aplikace a nástroje | ARBot | 78 | 10 965 | 21,5 | 220 | 0 | 2 |
+| aplikace a nástroje | ARBot.Analyze | 70 | 24 848 | 13,4 | 75 | 0 | 11 |
 | aplikace a nástroje | ARBot.Headless | 1 | 210 | 12,9 | 0 | 0 | 0 |
 | aplikace a nástroje | ARBot.Record | 1 | 101 | 8,9 | 0 | 0 | 0 |
-| **aplikace a nástroje celkem** |  | 138 | 32 817 | 16,4 | 295 | 0 | 13 |
-| testy | ARBot.Common.Tests | 212 | 30 562 | 13,9 | 0 | 0 | 7 |
-| testy | ARBot.HAL.Tests | 30 | 3 172 | 14,2 | 0 | 0 | 0 |
-| testy | ARBot.Runtime.Tests | 17 | 2 428 | 12,9 | 0 | 0 | 0 |
-| **testy celkem** |  | 259 | 36 162 | 13,9 | 0 | 0 | 7 |
-| **celkem** |  | 755 | 108 493 | 27,3 | 1 179 | 0 | 34 |
+| **aplikace a nástroje celkem** |  | 150 | 36 124 | 15,8 | 295 | 0 | 13 |
+| testy | ARBot.Common.Tests | 217 | 32 190 | 13,3 | 0 | 0 | 7 |
+| testy | ARBot.HAL.Tests | 30 | 3 256 | 13,9 | 0 | 0 | 0 |
+| testy | ARBot.Runtime.Tests | 18 | 2 473 | 12,8 | 0 | 0 | 0 |
+| **testy celkem** |  | 265 | 37 919 | 13,4 | 0 | 0 | 7 |
+| **celkem** |  | 785 | 115 613 | 26,9 | 1 168 | 0 | 37 |
 
 ## Nejvíc chybějící XML dokumentace (CS1591, bez testů)
 
 | CS1591 | soubor |
 |---:|---|
 | 51 | [ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/NativeComputeUnit.cs) |
-| 47 | [ARBot.Common/Fusion/Measurements.cs](../Src/ARBot.Common/Fusion/Measurements.cs) |
+| 45 | [ARBot.Common/Fusion/Measurements.cs](../Src/ARBot.Common/Fusion/Measurements.cs) |
 | 23 | [ARBot.Common/Logs/PerfMsg.cs](../Src/ARBot.Common/Logs/PerfMsg.cs) |
 | 21 | [ARBot.Common/Missions/MissionState.cs](../Src/ARBot.Common/Missions/MissionState.cs) |
 | 21 | [ARBot.Runtime/Robot/ARBotHW.cs](../Src/ARBot.Runtime/Robot/ARBotHW.cs) |
@@ -59,12 +59,12 @@ Počty v řádcích knihoven (CS1591) a všech projektů (vadné XML) jsou laťk
 | 14 | [ARBot/ViewModels/TelemetryDocument.cs](../Src/ARBot/ViewModels/TelemetryDocument.cs) |
 | 13 | [ARBot.Common/Maps/OsmNav/Osm/TravelProfile.cs](../Src/ARBot.Common/Maps/OsmNav/Osm/TravelProfile.cs) |
 | 12 | [ARBot.Common/Common/RGB.cs](../Src/ARBot.Common/Common/RGB.cs) |
-| 12 | [ARBot.Common/Fusion/EKFModel.cs](../Src/ARBot.Common/Fusion/EKFModel.cs) |
 | 12 | [ARBot.Common/Maps/OsmNav/Graph/RoadNetwork.cs](../Src/ARBot.Common/Maps/OsmNav/Graph/RoadNetwork.cs) |
 | 12 | [ARBot.HALWindows/Devices/Joystick/Joystick.cs](../Src/ARBot.HALWindows/Devices/Joystick/Joystick.cs) |
 | 12 | [ARBot/Views/Controls/SceneProfileControl.cs](../Src/ARBot/Views/Controls/SceneProfileControl.cs) |
 | 11 | [ARBot.Common/Algorithms/ComputeUnit/AggregateItem.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/AggregateItem.cs) |
 | 11 | [ARBot.Common/Algorithms/ComputeUnit/IComputeUnit.cs](../Src/ARBot.Common/Algorithms/ComputeUnit/IComputeUnit.cs) |
+| 11 | [ARBot.Common/Common/BGR.cs](../Src/ARBot.Common/Common/BGR.cs) |
 
 ## CS1591 po souborech v knihovnách (133 souborů)
 
@@ -123,10 +123,10 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 | 2 | [ARBot.Common/Diagnostics/WheelSlipMonitor.cs](../Src/ARBot.Common/Diagnostics/WheelSlipMonitor.cs) |
 | 7 | [ARBot.Common/Export/GpxExport.cs](../Src/ARBot.Common/Export/GpxExport.cs) |
 | 6 | [ARBot.Common/Fusion/AsyncFusionEngine.cs](../Src/ARBot.Common/Fusion/AsyncFusionEngine.cs) |
-| 12 | [ARBot.Common/Fusion/EKFModel.cs](../Src/ARBot.Common/Fusion/EKFModel.cs) |
+| 4 | [ARBot.Common/Fusion/EKFModel.cs](../Src/ARBot.Common/Fusion/EKFModel.cs) |
 | 6 | [ARBot.Common/Fusion/Ekf.cs](../Src/ARBot.Common/Fusion/Ekf.cs) |
 | 8 | [ARBot.Common/Fusion/FusionConfig.cs](../Src/ARBot.Common/Fusion/FusionConfig.cs) |
-| 47 | [ARBot.Common/Fusion/Measurements.cs](../Src/ARBot.Common/Fusion/Measurements.cs) |
+| 45 | [ARBot.Common/Fusion/Measurements.cs](../Src/ARBot.Common/Fusion/Measurements.cs) |
 | 1 | [ARBot.Common/Fusion/RobotState.cs](../Src/ARBot.Common/Fusion/RobotState.cs) |
 | 1 | [ARBot.Common/Fusion/SlipDetector.cs](../Src/ARBot.Common/Fusion/SlipDetector.cs) |
 | 1 | [ARBot.Common/Localization/CorridorFinder.cs](../Src/ARBot.Common/Localization/CorridorFinder.cs) |
@@ -184,7 +184,7 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 | 5 | [ARBot.Common/Vision/SceneProfile.cs](../Src/ARBot.Common/Vision/SceneProfile.cs) |
 | 1 | [ARBot.Common/Vision/Synthetic/SyntheticFrameRenderer.cs](../Src/ARBot.Common/Vision/Synthetic/SyntheticFrameRenderer.cs) |
 | 1 | [ARBot.HAL/CameraSettings.cs](../Src/ARBot.HAL/CameraSettings.cs) |
-| 3 | [ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs](../Src/ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs) |
+| 2 | [ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs](../Src/ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs) |
 | 1 | [ARBot.HAL/Devices/AHRS/VirtualMagCalControl.cs](../Src/ARBot.HAL/Devices/AHRS/VirtualMagCalControl.cs) |
 | 1 | [ARBot.HAL/Devices/AHRS/VnMagCalControl.cs](../Src/ARBot.HAL/Devices/AHRS/VnMagCalControl.cs) |
 | 14 | [ARBot.HAL/Devices/Bms/JbdProtocol.cs](../Src/ARBot.HAL/Devices/Bms/JbdProtocol.cs) |
@@ -218,11 +218,11 @@ kde počet vzrostl. Rozhoduje ale počet za projekt (přesun členu mezi soubory
 
 ## Dlouhé metody bez komentáře (tělo ≥ 40 řádků, bez testů)
 
-Celkem 27, z toho 9 bez komentáře i v hlavičce. Seřazeno podle délky:
+Celkem 30, z toho 11 bez komentáře i v hlavičce. Seřazeno podle délky:
 
 | řádků | metoda | hlavička | soubor |
 |---:|---|---|---|
-| 235 | `Program.Usage` | — | [ARBot.Analyze/Program.cs](../Src/ARBot.Analyze/Program.cs#L435) |
+| 265 | `Program.Usage` | — | [ARBot.Analyze/Program.cs](../Src/ARBot.Analyze/Program.cs#L524) |
 | 113 | `OkluzeReport.Tisk` | — | [ARBot.Analyze/OkluzeReport.cs](../Src/ARBot.Analyze/OkluzeReport.cs#L524) |
 | 91 | `Extensions.PathEdges3` | ano | [ARBot.Common/Logs/Extensions.cs](../Src/ARBot.Common/Logs/Extensions.cs#L679) |
 | 67 | `SceneProfileControl.DrawHover` | — | [ARBot/Views/Controls/SceneProfileControl.cs](../Src/ARBot/Views/Controls/SceneProfileControl.cs#L231) |
@@ -235,19 +235,22 @@ Celkem 27, z toho 9 bez komentáře i v hlavičce. Seřazeno podle délky:
 | 52 | `HeadingReferencesReport.DriftAgainstGyro` | ano | [ARBot.Analyze/HeadingReferencesReport.cs](../Src/ARBot.Analyze/HeadingReferencesReport.cs#L466) |
 | 51 | `Vn100Report.FieldVsTemperature` | ano | [ARBot.Analyze/Vn100Report.cs](../Src/ARBot.Analyze/Vn100Report.cs#L146) |
 | 51 | `ScreenRecorder.StopAsync` | ano | [ARBot/Diagnostics/ScreenRecorder.cs](../Src/ARBot/Diagnostics/ScreenRecorder.cs#L299) |
-| 50 | `AssocDump.Build` | — | [ARBot.Analyze/FusionReplayReport.cs](../Src/ARBot.Analyze/FusionReplayReport.cs#L635) |
+| 50 | `AssocDump.Build` | — | [ARBot.Analyze/FusionReplayReport.cs](../Src/ARBot.Analyze/FusionReplayReport.cs#L747) |
+| 50 | `VpeTiltDetector.UzavriSekundu` | — | [ARBot.Common/Diagnostics/VpeTiltMonitor.cs](../Src/ARBot.Common/Diagnostics/VpeTiltMonitor.cs#L144) |
 | 48 | `CorridorStdReport.Blok4Pricne` | — | [ARBot.Analyze/CorridorStdReport.cs](../Src/ARBot.Analyze/CorridorStdReport.cs#L189) |
 | 47 | `BackProjectCompare.Run` | ano | [ARBot.Analyze/BackProjectCompare.cs](../Src/ARBot.Analyze/BackProjectCompare.cs#L40) |
 | 47 | `CameraProjection.UnDistort` | ano | [ARBot.Common/Coordinates/CameraProjection.cs](../Src/ARBot.Common/Coordinates/CameraProjection.cs#L206) |
+| 46 | `AccelTiltWindow.Add` | ano | [ARBot.Common/Fusion/TiltSources.cs](../Src/ARBot.Common/Fusion/TiltSources.cs#L88) |
 | 45 | `PerfReport.Run` | ano | [ARBot.Analyze/PerfReport.cs](../Src/ARBot.Analyze/PerfReport.cs#L46) |
+| 44 | `GpsDivergenceDetector.Vyhodnot` | — | [ARBot.Common/Diagnostics/GpsDivergenceMonitor.cs](../Src/ARBot.Common/Diagnostics/GpsDivergenceMonitor.cs#L345) |
 | 44 | `MissionState.ToLogMessage` | ano | [ARBot.Common/Missions/MissionState.cs](../Src/ARBot.Common/Missions/MissionState.cs#L97) |
 | 43 | `ZasekReport.Dijkstra` | ano | [ARBot.Analyze/ZasekReport.cs](../Src/ARBot.Analyze/ZasekReport.cs#L769) |
 | 43 | `MessageIndex.TryReadHeader` | ano | [ARBot.Common/Communication/MessageIndex.cs](../Src/ARBot.Common/Communication/MessageIndex.cs#L345) |
-| 43 | `IMUState.QuaternionFromRotationMatrix` | — | [ARBot.Common/Models/IMUState.cs](../Src/ARBot.Common/Models/IMUState.cs#L313) |
+| 43 | `IMUState.QuaternionFromRotationMatrix` | — | [ARBot.Common/Models/IMUState.cs](../Src/ARBot.Common/Models/IMUState.cs#L332) |
 | 43 | `JbdProtocol.TryParseBasic` | ano | [ARBot.HAL/Devices/Bms/JbdProtocol.cs](../Src/ARBot.HAL/Devices/Bms/JbdProtocol.cs#L129) |
 | 42 | `CorrectionsReport.Run` | — | [ARBot.Analyze/CorrectionsReport.cs](../Src/ARBot.Analyze/CorrectionsReport.cs#L36) |
 | 41 | `SyntheticFrameRenderer.RenderDepth` | ano | [ARBot.Common/Vision/Synthetic/SyntheticFrameRenderer.cs](../Src/ARBot.Common/Vision/Synthetic/SyntheticFrameRenderer.cs#L53) |
-| 40 | `FusionReplayReport.RunPredstih` | ano | [ARBot.Analyze/FusionReplayReport.cs](../Src/ARBot.Analyze/FusionReplayReport.cs#L1552) |
+| 40 | `FusionReplayReport.RunPredstih` | ano | [ARBot.Analyze/FusionReplayReport.cs](../Src/ARBot.Analyze/FusionReplayReport.cs#L1664) |
 | 40 | `TrapezoidMotionProfile.Compute` | ano | [ARBot.Common/Regulators/TrapezoidMotionProfile.cs](../Src/ARBot.Common/Regulators/TrapezoidMotionProfile.cs#L139) |
 
 ## Typy bez odkazu z jiného místa (0, kandidáti na mrtvý kód)
@@ -262,19 +265,19 @@ v `.axaml`. Reflexi a použití z jiného repozitáře to nevidí, takže **ově
 
 | projekt | řádků komentářů | s diakritikou | anglicky (odhad) |
 |---|---:|---:|---:|
-| ARBot.Common | 18 350 | 6,3 % | 2,6 % |
-| ARBot.HAL | 2 180 | 15,5 % | 6,5 % |
-| ARBot.HALArmbian | 709 | 10,4 % | 4,5 % |
-| ARBot.HALWindows | 431 | 1,4 % | 4,6 % |
-| ARBot.Runtime | 2 653 | 8,5 % | 1,4 % |
-| ARBot | 3 471 | 22,3 % | 0,9 % |
-| ARBot.Analyze | 4 525 | 13,0 % | 1,2 % |
+| ARBot.Common | 19 409 | 6,0 % | 2,5 % |
+| ARBot.HAL | 2 248 | 15,6 % | 6,3 % |
+| ARBot.HALArmbian | 722 | 10,2 % | 4,4 % |
+| ARBot.HALWindows | 444 | 1,4 % | 4,5 % |
+| ARBot.Runtime | 2 752 | 8,2 % | 1,4 % |
+| ARBot | 3 481 | 22,2 % | 0,9 % |
+| ARBot.Analyze | 5 001 | 11,9 % | 1,2 % |
 | ARBot.Headless | 87 | 10,3 % | 0,0 % |
 | ARBot.Record | 13 | 7,7 % | 0,0 % |
-| ARBot.Common.Tests | 6 615 | 13,8 % | 1,7 % |
-| ARBot.HAL.Tests | 673 | 16,0 % | 1,5 % |
-| ARBot.Runtime.Tests | 429 | 18,2 % | 0,9 % |
-| **celkem** | 40 136 | 10,6 % | 2,3 % |
+| ARBot.Common.Tests | 6 760 | 13,5 % | 1,7 % |
+| ARBot.HAL.Tests | 680 | 15,9 % | 1,5 % |
+| ARBot.Runtime.Tests | 433 | 18,0 % | 0,9 % |
+| **celkem** | 42 030 | 10,2 % | 2,2 % |
 
 Nejvíc anglických řádků (mimo testy):
 

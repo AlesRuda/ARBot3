@@ -25,7 +25,10 @@ namespace ARBot.Analyze
     /// <item><b>Podil z protifaktu</b>: kolum (resp. gyru) se podstrci stály posun <c>--delta</c>
     /// a meri se, kolik z nej skonci v integralu <c>ω</c> celeho enginu (vcetne kompasu a GPS).</item>
     /// <item><b>Epizody otaceni</b> ze zaznamu: ∫gyro, ∫kola, ∫fuze a z toho primo zmereny podil kol
-    /// <c>λ = (∫fuze − ∫gyro)/(∫kola − ∫gyro)</c>; u jizdy i pomer kola/gyro (smyk podvozku).</item>
+    /// <c>λ = (∫fuze − ∫gyro)/(∫kola − ∫gyro)</c>; u jizdy i pomer kola/gyro. ⚠️ ∫kola je drzene
+    /// dopredu, takze v zaznamech bez casu motorove jednotky nese vadu razitek (~+3,2 %,
+    /// lok-fuze-poza-pred-koly); po jejim odecteni je pomer v zatackach ~1,00 (rozbor faze 4,
+    /// doc/plan-ekf-chyby-senzoru.md, 25. 11. 2026).</item>
     /// <item><b>Varianty</b> <c>SigmaAngAccel</c> a <c>OdoRateStd</c>: podil, sledovani gyra, zpozdeni
     /// kurzu v zadanych oknech.</item>
     /// </list>
@@ -145,6 +148,8 @@ namespace ARBot.Analyze
             f.OdoRateStd = odoStd;
             var engine = new AsyncFusionEngine(new EKFModel(f));
             var mapper = new DefaultMeasurementMapper(f, engine);
+            if (f.StillRateStd > 0 && sbirat)
+                Console.WriteLine("POZOR: zaznam jel s ekfstill=true - ve stani jde misto Odo/rate Odo/still, podil kol tam neni co merit.");
             var b = new Beh { Sigma = sigma, OdoStd = odoStd, DOdo = dOdo, DGyro = dGyro };
             bool depotSeen = false;
             foreach (var m in msgs)
@@ -191,8 +196,14 @@ namespace ARBot.Analyze
             return b;
         }
 
+        // Kopie s posunutou hodnotou; zachova index biasu gyra a branu klidu (ekfgyrobias/ekfstill
+        // ze zaznamu), jinak by varianta merila jinou fuzi nez zakladni beh.
+        // S naklonem ve stavu (ekftilt=true) je IMU/gyro 3-D GyroRateMeasurement s Value[0] = ω_z;
+        // posouva se jen osa z.
         private static IMeasurement Posun(IMeasurement m, double d)
-            => ScalarStateMeasurement.AngularRate(m.Value[0] + d, Math.Sqrt(m.NoiseCovariance[0, 0]), m.TimeStamp, m.Source);
+            => m is ScalarStateMeasurement s ? s.WithValue(s.Value[0] + d)
+               : m is GyroRateMeasurement g && g.HasZ ? g.WithZ(g.Value[0] + d)
+               : throw new InvalidOperationException($"gyrokola: merenie {m.Source} neni skalarni.");
 
         // ------------------------------------------------------------------ 1) shoda
 
@@ -603,7 +614,7 @@ namespace ARBot.Analyze
             var lR = new Stats("lambda ruka/smyk"); foreach (var r in ruka) lR.Add(r.L);
             var zR = new Stats("|Sfuze - Sgyro| ruka/smyk [deg]"); foreach (var r in ruka) zR.Add(Math.Abs(r.F - r.G) * Deg);
             Console.WriteLine();
-            Console.WriteLine(string.Format(Ci, "   jizda: Skola/Sgyro p10 {0:F3}  p50 {1:F3}  p90 {2:F3} (n {3}) - pomer > 1 = kola hlasi vic otoceni nez telo (smyk podvozku / rozchod)",
+            Console.WriteLine(string.Format(Ci, "   jizda: Skola/Sgyro p10 {0:F3}  p50 {1:F3}  p90 {2:F3} (n {3}) - pomer > 1 = kola hlasi vic otoceni nez telo; Skola je drzene dopredu, takze bez casu jednotky nese i vadu razitek ~+3,2 % (fusionreplay blok 9)",
                 pomer.Percentile(10), pomer.Median, pomer.Percentile(90), pomer.Count));
             Console.WriteLine(string.Format(Ci, "   lambda jizda p50 {0:F3} (p10 {1:F3}, p90 {2:F3}, n {3});  lambda kola stala+smyk p50 {4:F3} (n {5});  |fuze - gyro| tamtez p50 {6:F1} deg, max {7:F1} deg",
                 lJ.Median, lJ.Percentile(10), lJ.Percentile(90), lJ.Count, lR.Median, lR.Count, zR.Median, zR.Max));

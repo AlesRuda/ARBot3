@@ -13,10 +13,14 @@ namespace ARBot.Common.Logs
     public class RobotStateMsg : Message, IHasCaptureTime
     {
         /// <summary>
-        /// Format verze 2 (4. 10. 2026): pridana odometricka poza <see cref="OdomX"/>,
-        /// <see cref="OdomY"/>, <see cref="OdomTheta"/> (lp-grid-odometricka-soustava).
+        /// Format verze 4 (25. 11. 2026): naklon <see cref="Pitch"/>, <see cref="Roll"/>, jejich sigma
+        /// a <see cref="TiltSource"/> (faze 5, doc/plan-ekf-faze5-naklony.md); ve verzich 1–3 naklon
+        /// nebyl a cte se jako <see cref="Fusion.TiltSource.None"/>. Verze 3 (24. 11. 2026): pridane odhady chybovych stavu senzoru
+        /// <see cref="SensorErrors"/> (doc/plan-ekf-chyby-senzoru.md). Verze 2 (4. 10. 2026):
+        /// odometricka poza <see cref="OdomX"/>, <see cref="OdomY"/>, <see cref="OdomTheta"/>
+        /// (lp-grid-odometricka-soustava).
         /// </summary>
-        public const int FormatVersion = 2;
+        public const int FormatVersion = 4;
 
         /// <summary>Poloha na vychod [m].</summary>
         public double X;
@@ -30,7 +34,10 @@ namespace ARBot.Common.Logs
         public double Omega;
         /// <summary>Cas, ke kteremu stav plati.</summary>
         public DateTime TimeStamp;
-        /// <summary>Kovariance stavu (5x5), muze byt null.</summary>
+        /// <summary>
+        /// Kovariance stavu, muze byt null. Jadro 5x5; s chybovymi stavy senzoru vetsi
+        /// (rozmer se zapisuje s matici, takze starsi i novejsi zpravy se ctou stejne).
+        /// </summary>
         public Matrix<double> Covariance;
         /// <summary>Poloha v odometricke soustave na vychod [m] (viz <see cref="OdomPose"/>).</summary>
         public double OdomX;
@@ -38,6 +45,21 @@ namespace ARBot.Common.Logs
         public double OdomY;
         /// <summary>Orientace v odometricke soustave [rad], matematicky.</summary>
         public double OdomTheta;
+        /// <summary>
+        /// Odhady chybovych stavu senzoru (viz <see cref="RobotState.SensorErrors"/>); <c>null</c>,
+        /// kdyz je fuze nema nebo je zprava starsi nez verze 3.
+        /// </summary>
+        public SensorErrorEstimate[] SensorErrors;
+        /// <summary>Predozadni naklon [rad], nos nahoru kladny (od verze 4).</summary>
+        public double Pitch;
+        /// <summary>Naklon do boku [rad], pravy bok dolu kladny (od verze 4).</summary>
+        public double Roll;
+        /// <summary>Sigma <see cref="Pitch"/> [rad]; NaN, kdyz naklon neni z fuze (od verze 4).</summary>
+        public double PitchStd = double.NaN;
+        /// <summary>Sigma <see cref="Roll"/> [rad]; NaN, kdyz naklon neni z fuze (od verze 4).</summary>
+        public double RollStd = double.NaN;
+        /// <summary>Odkud naklon je (od verze 4; starsi zpravy <see cref="Fusion.TiltSource.None"/>).</summary>
+        public TiltSource TiltSource;
 
         /// <summary>
         /// Nese zprava odometrickou pozu? Ve verzi 1 neni — tam jsou <see cref="OdomX"/> atd. nuly
@@ -64,6 +86,12 @@ namespace ARBot.Common.Logs
             OdomX = s.OdomX;
             OdomY = s.OdomY;
             OdomTheta = s.OdomTheta;
+            SensorErrors = s.SensorErrors;
+            Pitch = s.Pitch;
+            Roll = s.Roll;
+            PitchStd = s.PitchStd;
+            RollStd = s.RollStd;
+            TiltSource = s.TiltSource;
         }
 
         /// <summary>Typovany pohled na obsah zpravy.</summary>
@@ -78,7 +106,13 @@ namespace ARBot.Common.Logs
             Covariance = Covariance,
             OdomX = OdomX,
             OdomY = OdomY,
-            OdomTheta = OdomTheta
+            OdomTheta = OdomTheta,
+            SensorErrors = SensorErrors,
+            Pitch = Pitch,
+            Roll = Roll,
+            PitchStd = PitchStd,
+            RollStd = RollStd,
+            TiltSource = TiltSource,
         };
 
         public override void ToData(BinaryWriter bw)
@@ -98,6 +132,25 @@ namespace ARBot.Common.Logs
                 bw.Write(OdomY);
                 bw.Write(OdomTheta);
             }
+            if (Verze >= 3)
+            {
+                int n = SensorErrors?.Length ?? 0;
+                bw.Write(n);
+                for (int i = 0; i < n; i++)
+                {
+                    bw.Write(SensorErrors[i].Name ?? "");
+                    bw.Write(SensorErrors[i].Value);
+                    bw.Write(SensorErrors[i].Std);
+                }
+            }
+            if (Verze >= 4)
+            {
+                bw.Write((byte)TiltSource);
+                bw.Write(Pitch);
+                bw.Write(Roll);
+                bw.Write(PitchStd);
+                bw.Write(RollStd);
+            }
         }
 
         public override void FromData(BinaryReader br)
@@ -116,6 +169,26 @@ namespace ARBot.Common.Logs
                 OdomX = br.ReadDouble();
                 OdomY = br.ReadDouble();
                 OdomTheta = br.ReadDouble();
+            }
+            // Verze 1 a 2 chybove stavy nenesou - zustava null.
+            if (Verze >= 3)
+            {
+                int n = br.ReadInt32();
+                if (n > 0)
+                {
+                    SensorErrors = new SensorErrorEstimate[n];
+                    for (int i = 0; i < n; i++)
+                        SensorErrors[i] = new SensorErrorEstimate(br.ReadString(), br.ReadDouble(), br.ReadDouble());
+                }
+            }
+            // Verze 1 az 3 naklon nenesou - zustava TiltSource.None.
+            if (Verze >= 4)
+            {
+                TiltSource = (TiltSource)br.ReadByte();
+                Pitch = br.ReadDouble();
+                Roll = br.ReadDouble();
+                PitchStd = br.ReadDouble();
+                RollStd = br.ReadDouble();
             }
         }
 

@@ -27,6 +27,13 @@ namespace ARBot.Analyze
             string path = args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")) ?? Newest();
             double oldWindow = Arg(args, "--old-window", 60);
 
+            // Cena kroku EKF podle rozmeru stavu (faze 5, A0-10) zaznam nepotrebuje.
+            if (cmd == "ekfbench")
+            {
+                EkfBenchReport.Run(Text(args, "--n"), (int)Arg(args, "--iter", 200000));
+                return 0;
+            }
+
             // Mereni proti pravde zaznam nepotrebuje — cte adresar s testovaci sadou.
             if (cmd == "backproject" && Text(args, "--truth") != null)
             {
@@ -47,6 +54,20 @@ namespace ARBot.Analyze
                                         Arg(args, "--gross", 0),
                                         Arg(args, "--huberk", 1.5),
                                         (int)Arg(args, "--regate", 2));
+                return 0;
+            }
+
+            // Souhrn rozkladu posunu koridoru cte adresar s vystupy rozkladkoridoru, ne zaznam.
+            if (cmd == "rozkladsouhrn")
+            {
+                RozkladSummary.Run(args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")));
+                return 0;
+            }
+
+            // Souhrn M8 pres jizdy cte adresar s vystupy kompasab --jenm8, ne zaznam.
+            if (cmd == "m8souhrn")
+            {
+                M8Summary.Run(args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")));
                 return 0;
             }
 
@@ -268,6 +289,42 @@ namespace ARBot.Analyze
                         FusionReplayReport.RunCompassAB(rec, Text(args, "--map"), Arg(args, "--maxedge", double.NaN),
                                                         Arg(args, "--minspeed", 0.8));
                         return 0;
+                    case "kurzmedian":
+                        FusionReplayReport.RunMedianHeading(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
+                                                            Arg(args, "--maxedge", double.NaN), Arg(args, "--minspeed", 0.8));
+                        return 0;
+                    case "naklonab":
+                        FusionReplayReport.RunTiltAB(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
+                                                     Arg(args, "--maxedge", double.NaN), Arg(args, "--minspeed", 0.8), Text(args, "--set"));
+                        return 0;
+                    case "kompasab":
+                        // --jenm8: jen M8 (prenos chyby kurzu koridoru do biasu kompasu, skok na prechodu useku).
+                        if (args.Contains("--jenm8"))
+                            FusionReplayReport.RunCompassBiasM8(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
+                                                                Arg(args, "--maxedge", double.NaN), Arg(args, "--minspeed", 0.8),
+                                                                Text(args, "--set"), Arg(args, "--delta", 2));
+                        else
+                            FusionReplayReport.RunCompassBiasAB(rec, Text(args, "--map"), Arg(args, "--maxedge", double.NaN),
+                                                                Arg(args, "--minspeed", 0.8), Arg(args, "--holdout", 60),
+                                                                Text(args, "--set"));
+                        return 0;
+                    case "rozkladkoridoru":
+                        // --snimky: body hran prepocitat ze snimku (s opravenou projekci leve kamery) a prolozit znovu.
+                        if (args.Contains("--snimky"))
+                        {
+                            FusionReplayReport.RunCorridorSplitFrames(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
+                                                                      Arg(args, "--maxedge", double.NaN), Text(args, "--set"),
+                                                                      Arg(args, "--okno", 8), (int)Arg(args, "--krok", 1));
+                            return 0;
+                        }
+                        FusionReplayReport.RunCorridorSplit(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
+                                                            Arg(args, "--maxedge", double.NaN), Arg(args, "--minspeed", 0.8),
+                                                            Text(args, "--set"), Arg(args, "--okno", 8), Arg(args, "--yawtest", 0));
+                        return 0;
+                    case "chybyab":
+                        FusionReplayReport.RunSensorErrorAB(rec, Text(args, "--map"), Arg(args, "--maxedge", double.NaN),
+                                                            Arg(args, "--minspeed", 0.8), Arg(args, "--dr", 0));
+                        return 0;
                     case "fusionreplay":
                         FusionReplayReport.Run(rec, Text(args, "--map"), Arg(args, "--maxedge", double.NaN),
                                                Arg(args, "--revisit", 60), Text(args, "--set"),
@@ -343,6 +400,38 @@ namespace ARBot.Analyze
                     case "predstih":
                         FusionReplayReport.RunPredstih(rec, Text(args, "--map"), Arg(args, "--maxedge", double.NaN), Text(args, "--set"));
                         return 0;
+                    case "svislice":
+                    {
+                        var v = new SvisliceReport.Volby();
+                        v.Kp = Arg(args, "--kp", v.Kp);
+                        v.Ki = Arg(args, "--ki", v.Ki);
+                        v.OknoS = Arg(args, "--okno", v.OknoS);
+                        v.LagK = Arg(args, "--lagk", v.LagK);
+                        v.RefShift = Arg(args, "--refshift", v.RefShift);
+                        v.DeclDeg = Arg(args, "--decl", v.DeclDeg);
+                        v.MinSpeed = Arg(args, "--minspeed", v.MinSpeed);
+                        v.BRef = Arg(args, "--bref", v.BRef);
+                        v.BRefTol = Arg(args, "--breftol", v.BRefTol);
+                        v.HlidacVpeDeg = Arg(args, "--vpe", v.HlidacVpeDeg);
+                        v.HlidacPoleDeg = Arg(args, "--pole", v.HlidacPoleDeg);
+                        v.Vnes = Text(args, "--vnes");
+                        SvisliceReport.Run(rec, System.IO.Path.GetFileNameWithoutExtension(path), v);
+                        return 0;
+                    }
+                    case "gpsrozchod":
+                    {
+                        var z = new ARBot.Common.Diagnostics.GpsDivergenceConfig();
+                        z.WindowSec = Arg(args, "--okno", z.WindowSec);
+                        z.OnM = Arg(args, "--prah", z.OnM);
+                        z.OnPerDopM = Arg(args, "--prahdop", z.OnPerDopM);
+                        z.OnSec = Arg(args, "--drzet", z.OnSec);
+                        z.OffRatio = Arg(args, "--konec", z.OffRatio);
+                        z.OffSec = Arg(args, "--konecs", z.OffSec);
+                        GpsRozchodReport.Run(rec, System.IO.Path.GetFileNameWithoutExtension(path), z, Text(args, "--sweep"),
+                                             Arg(args, "--vnes", 0.0), Arg(args, "--vnesod", 0.0), Arg(args, "--vnesaz", 0.0),
+                                             (int)Arg(args, "--vypis", 30));
+                        return 0;
+                    }
                     case "prokluz":
                         ProkluzReport.Run(rec, Arg(args, "--abs", new ARBot.Common.Diagnostics.WheelSlipConfig().AbsThresholdRadS),
                                           Arg(args, "--rel", new ARBot.Common.Diagnostics.WheelSlipConfig().RelThreshold),
@@ -460,6 +549,20 @@ namespace ARBot.Analyze
             Console.WriteLine("             --set=klic=hodnota;... prepise hodnotu z logu; --dumpassoc=auto|HH:mm:ss vypise");
             Console.WriteLine("             jedno prirazeni hrany se vsemi kandidaty, --svg=soubor.svg nakresli okoli,");
             Console.WriteLine("             --svghalf=50 polovina vyrezu [m], --svgtrack=15 drahy a GPS +-s)");
+            Console.WriteLine("  chybyab    A/B biasu gyra a detekce klidu (ekfgyrobias, ekfstill; doc/plan-ekf-chyby-senzoru.md):");
+            Console.WriteLine("             kurz proti smeru posunu GPS, kurz bez absolutnich referenci od --dr= (vychozi polovina");
+            Console.WriteLine("             jizdy) a bias gyra proti oknum klidu (--map=, --maxedge=, --minspeed=0.8)");
+            Console.WriteLine("  kompasab   A/B biasu kompasu jako stavu EKF (ekfcompassbias; faze 2): varianty V0-V8 (tau, sigma,");
+            Console.WriteLine("             zmrazeni, Soft brana, sigma GPS kurzu, bez koridoru), M1 kurz proti posunu GPS a po");
+            Console.WriteLine("             smerech, M3 hold-out (--holdout=60 s bez GPS a koridoru), M6 klid, M11 alarmy, bias");
+            Console.WriteLine("             po minutach proti empirii (--map=, --maxedge=, --minspeed=0.8)");
+            Console.WriteLine("             --jenm8: jen M8 = prenos vnesene chyby kurzu koridoru do biasu a kurzu (--delta=2),");
+            Console.WriteLine("             chyba mezi useky bez GPS (skok kurz koridoru - integral gyra), skok biasu; --set= jako fusionreplay");
+            Console.WriteLine("  m8souhrn   souhrn M8 pres jizdy: m8souhrn <adresar s vystupy kompasab --jenm8, jeden .txt na jizdu>");
+            Console.WriteLine("  rozkladkoridoru  rozklad posunu kurzu koridoru: chyba smeru hran bez GPS a mapy (dd/ds = sin phi, korekce paky),");
+            Console.WriteLine("             chyba azimutu mapy z GPS tetivy prujezdu (--okno=8 m, --yawtest=deg = test se znamou odpovedi, --set=)");
+            Console.WriteLine("             --snimky: body hran ze snimku znovu, varianty projekce leve kamery S0 (jak jelo) / S1-S3 (oprava) / R3 (test), --krok=1");
+            Console.WriteLine("  rozkladsouhrn    souhrn rozkladu pres jizdy: rozkladsouhrn <adresar s vystupy rozkladkoridoru>");
             Console.WriteLine("  compassab  A/B kompasu nad JEDNOU jizdou: podlaha sigmy imuheadingstd 5/0 x skrceni");
             Console.WriteLine("             imuheadinghz 1/0, s koridorem i bez; kurz proti smeru posunu GPS polohy (nezavisle),");
             Console.WriteLine("             GPS kurzu a IMU yaw, po smerech (--map=, --maxedge=, --minspeed=0.8)");
@@ -622,6 +725,22 @@ namespace ARBot.Analyze
             Console.WriteLine("  predstih   predstih pozy pred GPS a protifakt opravy razitek odometrie (cas jednotky, 9afb50c):");
             Console.WriteLine("             fuze S/BEZ koridoru s puvodni a opravenou odometrii, podelna chyba se znamenkem,");
             Console.WriteLine("             po minutach, tetiva pozy / kola; --map= --maxedge= --set=klic=hodnota");
+            Console.WriteLine("  kurzmedian kurz jako median zdroju (VN yaw, GPS kurz, koridor; jak pred fuzi) proti EKF jak jela");
+            Console.WriteLine("             a bez GPS kurzu: presnost proti nezavisle referenci a plynulost proti gyru; MED|, MEDJ|");
+            Console.WriteLine("  naklonab   faze 5: A/B naklonu ve stavu EKF a kurzu z magnetometru (V0, V1 bias kompasu, T naklon,");
+            Console.WriteLine("             F kurz z pole s filtrem, S kurz z pole s naklonem ve stavu, citlivost, -h bez GPS kurzu,");
+            Console.WriteLine("             -nc bez koridoru) proti Doppler kurzu GPS; radky NA|...; --map= --maxedge= --minspeed= --set=");
+            Console.WriteLine("  ekfbench   cena kroku EKF (predikce + skalarni mereni) podle rozmeru stavu, --n=5,7,9,11,13 --iter=200000");
+            Console.WriteLine("             (jen pomer mezi rozmery na tomto stroji; zaznam nepotrebuje)");
+            Console.WriteLine("  svislice   faze 5 (A0): kurz z pole s vlastni svislici (Mahony gyro + akcelerometr s odectenou");
+            Console.WriteLine("             dynamikou z kol) proti VN yaw a Doppler kurzu GPS: brany pole, konvence svislice VPE,");
+            Console.WriteLine("             N1 po minutach a kosich dynamiky, harmonicke, autokorelace, hlidac δψ/Δ, bias gyra;");
+            Console.WriteLine("             --kp=1.0 --ki=0.01 --okno=0.5 --decl=3.42 --minspeed=0.8 --bref=0.4896 --breftol=0.10");
+            Console.WriteLine("             --vpe=6 --pole=8 --vnes=acc:3:x|y (otoceni zrychleni, posun proti tan I * δ)");
+            Console.WriteLine("  gpsrozchod hlidac rozchodu GPS s pozou (GpsDivergenceDetector, tentyz kod jako runtime): median");
+            Console.WriteLine("             rozdilu fix - poza za jizdy a ve stani, po minutach, epizody alarmu; --sweep=6,8,10 prahy,");
+            Console.WriteLine("             --okno=30 --prah=[m] --prahdop=[m/DOP] --drzet=30 --konec=0.6 --konecs=30 --vypis=30,");
+            Console.WriteLine("             --vnes=<m> --vnesod=<s> --vnesaz=<deg ENU> staly posun fixu (zkouska soubezne ulice)");
             Console.WriteLine("  prokluz    hlidac prokluzu kol (WheelSlipDetector, tentyz kod jako runtime) nad IMU a motory:");
             Console.WriteLine("             epizody, souhrn po druzich, radky do Trace; --sweep = varianty prahu;");
             Console.WriteLine("             --abs= --rel= --minon= --okno= --minuhel=[deg] --vypis=30");

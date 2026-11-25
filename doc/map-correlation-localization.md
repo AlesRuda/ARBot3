@@ -772,6 +772,77 @@ ta pointa: **špatná mapa, špatná kalibrace kamer a špatná póza jsou z jed
 nerozlišitelné** — a korelace vyhraje vahou počtu. Otázku „pomohly korekce?" proto nelze měřit nad
 posunutou mapou; k tomu je potřeba `visionmap` = `map` a skutečný drift (`wheelslip=`, `imubias=`).
 
+#### Rozklad posunu kurzu koridoru na kameru a mapu (24. 11. 2026)
+
+M8 (fáze 2 [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md), O4) našlo, že kurz koridoru má
+proti směru posunu GPS polohy společný posun −0,6 až +3,3° na jízdu. Rozklad ho dělí na chybu
+směru hran a chybu azimutu mapy, každou z jiné informace (`ARBot.Analyze rozkladkoridoru`, souhrn
+`rozkladsouhrn`; 12 jízd 18. 9.–1. 10., současný profil koridoru). Návrh prošel kritikou a závěry
+oponenturou proti surovým výstupům; níže jsou formulace, které oponentura připustila.
+
+**Metoda:**
+- *Chyba směru hrany, bez GPS a bez mapy.* Každá hrana nese směr φ a odstup d od robotu podél své
+  levé normály. Při jízdě platí `dd/ds = sin φ` pro skutečný směr. Natočení kamery přímku otočí
+  kolem kamery (1,6 cm před a 10 cm vedle počátku), takže d se změní o milimetry, kdežto φ o celou
+  chybu. V oknech 8 m jízdy se porovná `∫ sin φ ds` s naměřenou změnou d:
+  - bere se jen přímka kamery, která zprávu spustila (jméno snímku v indexu záznamu);
+  - φ i d se čistí klouzavým mediánem, běh se dělí na skoku d (přechod na jiný rys);
+  - dráha a kurz jsou z odometrické pózy přehrané fúze.
+- *Zakřivení cesty* se tváří jako chyba kamery, protože proložená přímka je tečna ~3 m před robotem.
+  Účinnou páku proto souhrn odhaduje z dat: 3,0 m vlevo, 2,7 m vpravo. Střed úsečky (~4,5 m) by ji
+  přecenil a přebytek by se tvářil jako závislost na otáčení. Okna s otáčením nad 1 °/s se vyřazují.
+- *Chyba azimutu mapy bez směru z kamery:* azimut úseku − (směr GPS tětivy průjezdu +
+  `asin(Δd/Δs)` z odstupu hran). Kontrolou reference je táž věc s Dopplerem.
+- Kontroly „chyba mapy z levé = z pravé hrany“ a „oboustranný = průměr stran“ jsou algebraické
+  identity (φ se vykrátí), nic neověřují.
+- Test se známou odpovědí (`--yawtest=1`, přímky levé kamery pootočené o 1° kolem kamery) posune
+  odhad o 0,91–1,04° na 11 jízdách. Ověřuje ale jen aritmetiku oken, ne segmentaci ani proložení.
+
+**Výsledky:**
+- **Levá hrana má chybu směru závislou na vzdálenosti:** −1,2 °/m (90% CI −1,8 až −0,3; bootstrap
+  přes jízdy).
+  - Z velké části stojí na jedné jízdě se dvěma úseky (25. 9. `144658`, bez ní −0,5 °/m); pokles je
+    ale vidět na 4 jízdách na 3 mapách, takže je nejspíš skutečný.
+  - Natočení kamery to být nemůže, to na vzdálenosti nezávisí.
+  - ❌ **Vada projekce levé kamery to není** (přehrání s opravenou projekcí 24. 11. 2026,
+    `rozkladkoridoru --snimky`, viz [traversability-grid.md](traversability-grid.md)). Oprava je
+    ověřená a závislost prohloubí (−1,33 → −1,78 °/m, bez jízdy 25. 9. `144658` −1,22 → −1,85), protože
+    sama vada přidává kladnou. Zbývající kandidáti:
+    - chyba hloubky levé D435 rostoucí s dosahem (posun disparity);
+    - vlastní kalibrace levé jednotky;
+    - segmentace nebo proložení na vzdálené hraně (robot drží vpravo, takže levá hrana je ta
+      vzdálená: mediány jízd 0,6–2,7 m vlevo proti 0,8–1,7 m vpravo);
+    - rozdíl scény za hranami.
+  - Konstantní část levé po opravě závisí na referenční vzdálenosti (při 1,0 m −0,24°, tedy jako
+    pravá −0,20°; při 1,5 m −1,1°), takže ji jako natočení kamery číst nejde.
+  - U pravé hrany je závislost neurčená (+0,24 °/m, CI −0,4 až +1,0).
+- **Konstantní část chyby směru** (při 1,5 m, bez zakřivení) obsahuje natočení kamery i konstantní
+  posuny segmentace a projekce, takže čitelná je jen její **změna**:
+  - před 29. 9. symetrická složka p50 −0,1° (jízdy −0,5 až +0,1);
+  - od 29. 9. je při stejné vzdálenosti pravá hrana o 0,3–0,7° a levá o 1–2° níž. Data jsou ze tří
+    jízd ze dvou dní, všechny v Modřanech, informativní jsou dvě.
+  - Změna geometrie kamer je pravděpodobná (software ani trasa ji nevysvětlí). Jedno tuhé pootočení
+    to ale není, protože posuny vlevo a vpravo se liší. Zdokumentovaná deformace držáků
+    (`hw-naklon-robotu-od-29-9`) je sklopení, které přímky z hloubky neotáčí. Příčina otevřená.
+- **Chyba azimutu mapy** (27 průjezdů s dobrou GPS referencí, 23 z nich na cestě v Modřanech):
+  p50 −0,1°, robustní sd 0,5°. Na cestě v Modřanech je tedy v mezích ~0,5° nulová. Mezi jízdami
+  před a po 29. 9. se opakuje na 5 ze 6 úseků do 0,5°. Rozlišení omezuje GPS (krátké tětivy 1–2°),
+  chyba vázaná na ulici se tím vyloučit nedá. Ostatní cesty mají 1–3 průjezdy, nerozhodnuto.
+- **Posun po jízdách:**
+  - 1. 10. (+1,8°) je chyba směru hran, ne mapa (mapa +0,3°, s Dopplerem 0,0°). Jak se dělí mezi
+    změnu montáže a vzdálenou levou hranu, nerozhodnuto;
+  - Kolo4 (+3°) nejsou kamery; zbytek se mezi GPS referenci (Doppler − posun −1,7°) a mapu
+    rozdělit nedá;
+  - 25. 9. odpoledne je posun v mezích přesnosti.
+
+**Co by otevřené body rozhodlo:**
+- test se známou odpovědí na úrovni bodů (pootočit body `PathEdges` jedné kamery a proložit znovu);
+- simulace s vneseným natočením virtuální kamery na mapě se zatáčkami;
+- jízda podél jedné rovné hrany v několika odstupech oběma směry;
+- přehrání s opraveným hlavním bodem levé kamery;
+- přeměření po výměně držáků;
+- nezávislý azimut dlouhých úseků (ortofoto ČÚZK).
+
 ### „Jednotky cm za cyklus" je naděje, ne vynucený invariant
 
 Výše uvedené „σ nastavená tak, aby oprava tekla postupně" popisuje **záměr**, ne mechanismus.

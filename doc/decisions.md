@@ -13,6 +13,95 @@ Absolutní datum (ne „minulý týden"). Detailní doménovou dokumentaci nech 
 
 ## Rozhodnutí
 
+### 2026-11-25 — Fáze 5 jako 5b: náklony do EKF z vlastního gyra a akcelerometru, a k tomu ladění VPE
+
+**Co:** náklony (pitch, roll) jdou do stavu EKF jako vlastní odhad z gyra x/y a směru tíže
+z akcelerometru (s odečtenou dynamikou z kol), **nezávislý na svislici VPE** ve VN100; z něj se počítá
+kurz z magnetometru (`imuheadingsrc=field`) a hlídač svislice VPE. K tomu příprava pokusů s laděním
+VPE pro první jízdu (`vnvelaid=`, `vnregs=`, `vnout=v6`). Vše za parametry, výchozí vypnuto.
+Rozhodnutí autora 25. 11. 2026; specifikace [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md).
+
+**Proč:** doslovné „náklony z VN100 do stavu“ by nic nezměnilo (náklon dnes nikdo nečte) a převzalo by
+chybu svislice VPE (6–48° v epizodách). Náklon škodí přes kurz VN yaw (chyba × tan sklonu pole ≈ 2,2).
+Autor chce náklony v EKF kvůli budoucím spotřebitelům (reflex proti překlopení potřebuje spolehlivý
+absolutní pitch) a zároveň zkusit, jestli VPE nejde opravit nastavením (VPE nikdo neladil, za jízdy
+skoro nevěří akcelerometru, registr 50 se nikdy nezapisoval). Panel doporučoval nejdřív 5a bez stavu;
+A0 ukázal, že vlastní svislice epizody opraví (23. 9. 108° → 5° na senzoru).
+
+**Důsledky:** `RobotStateMsg` verze 4, `IMUState` verze 6 (jen s `vnout=v6`), 8 nových klíčů.
+Zapnutí 5b rozhodne autor po test sadě se schválenými kritérii. Stará cesta náklonu (`lastImu`) se
+nemaže, dokud novou nepotvrdí A/B.
+
+### 2026-11-25 — Fáze 3 (korelovaná chyba GPS jako stav EKF) se odkládá, bere se jen hlídač rozchodu
+
+**Co:** fáze 3 plánu [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md) se po kroku A0
+odkládá a pokračuje se fází 4 (měřítko odometrie). Specifikace
+[plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md) zůstává v repozitáři. Ze specifikace se bere jen
+hlídač rozchodu GPS s pózou (fáze 3b), a to **bez nového stavu**: místo odhadu `ε̂` měří vyhlazený
+rozdíl fixu a pózy. Rozhodnutí autora; téma `lok-bias-senzoru-jako-stav-ekf`, hlídač
+`lok-gps-rozchod-s-pozou`.
+
+**Proč:** dlouhodobá autorita GPS zůstává ve specifikaci kotvená na dnešní `gpsposstd=30`, takže
+čekaný zisk je jen v pásmu 10–100 s (odhad +13–19 % informace o kurzu, 0,2–0,8° na jízdách
+s vychýleným kompasem). A0 ukázal, že s `gpsposstd=30` GPS stojícího robota netahá, takže
+samostatná oprava stání potřeba není. Proti tomu stojí deset měřicích kroků, implementace a A/B
+nad záznamy, přičemž na robotu se nic neověří (24. 11. 2026 nefunkční). Hlídač chytí nejhorší
+případ, který fáze 3 jen hlásí (jízda po souběžné ulici), a funguje i s dnešním modelem.
+
+**Důsledky:** `gpsposstd=30` platí dál a podélnou polohu dál nese hlavně mrtvý odhad. Fáze 4
+proto nemůže počítat s tím, že GPS poloha změří měřítko kol; `k_v` musí jít z `GPS/speed`.
+Odkazy: [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md) (A0), [devlog.md](devlog.md) 25. 11. 2026.
+
+### 2026-11-24 — Oprava projekce levé D435 jde za parametr, výchozí je původní projekce
+
+**Co:** oprava otočené projekce levé kamery (hlavní bod barvy i hloubky `W−1−PP`, extrinsiky
+barva–hloubka `S·M·S`) je v driveru za parametrem `swapproj=`. Výchozí `legacy` je dosavadní
+projekce, `fixed` oprava. Rozhodnutí autora; téma `vid-leva-kamera-hlavni-bod`.
+
+**Proč:** oprava je ověřená přehráním (barva a hloubka dnes nesedí o 23–28 px, s opravou o 3–6 px).
+Montáž v `Profile` je ale změřená proti původní projekci: s opravou vychází sklon levé kamery
+o +0,40° jinak. Zapnout opravu bez přeměření montáže by vyměnilo jednu chybu za jinou. Montáž se
+navíc má zapsat až po opravě dílů z PLA (`hw-naklon-robotu-od-29-9`).
+
+**Důsledky:** záznam nese opravené hodnoty v popisu projekce a `swapproj=` ve výpisu konfigurace.
+Nástroje, které hlavní bod levé kamery převracejí samy (`montaz`, `rozkladkoridoru --snimky`), se
+podle toho řídí. Původní větev driveru se nemaže, dokud oprava neběží na zařízení.
+Odkazy: [traversability-grid.md](traversability-grid.md), `ARBot.Common/Coordinates/SwapProjection.cs`.
+
+### 2026-11-24 — S biasem kompasu ve stavu se kurz ze `start=` nechává na kompasu
+
+**Co:** se zapnutým `ekfcompassbias=` vloží runtime ze `start=` do EKF jen polohu. Kurz, z hrany
+i zadaný, nevkládá a nechá ho na kompasu. Bez `ekfcompassbias=` se nemění nic. Rozhodnutí autora,
+otázka O3 ve fázi 2 [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md).
+
+**Proč:** kompas měří kurz + bias, takže rozpor mezi zadaným kurzem a kompasem si filtr rozdělí
+podle nejistot. Se σ 0,1 rad z `InitializeHeading` jde ve stání do biasu ~33 % rozporu. Kurz
+z hrany navíc nesouvisí s tím, kam robot míří (z obou směrů obousměrné cesty vyhraje prakticky
+vždy ten od severu k jihu), takže může být o 180° vedle a do biasu by šlo ~59°. Bez inicializace
+(σ kurzu 1 rad) jde do biasu ~0,5 %.
+
+**Cena:** když kompas nepřijde vůbec, zahodí se i ručně zadaný kurz a kurz zůstane neznámý do
+prvního GPS kurzu. Provozní profil `start=` nemá.
+Ověřeno testy a během v simulaci, na zařízení neběželo.
+
+### 2026-11-24 — Chyby senzorů jako stavy EKF: po fázích, každý stav vypnutý do A/B
+
+**Co:** chybové stavy senzorů ve fúzi (bias gyra, bias kompasu, korelovaná chyba GPS polohy,
+měřítko odometrie) se zavádějí **po fázích**. Každý stav má vlastní parametr s výchozím
+**vypnuto** a zapne se až po offline A/B nad záznamy z robotu (`ARBot.Analyze chybyab`).
+Náklony (pitch/roll) jsou poslední fáze téhož plánu. Rozhodnutí autora; téma
+`lok-bias-senzoru-jako-stav-ekf`.
+
+**Proč:** jedna velká změna by v A/B nešla rozložit na to, co pomohlo a co uškodilo. Stav navíc
+nese všechno ostatní, takže vypnutý stav musí dát přesně dnešní výsledek. Hned první fáze ukázala,
+že to opatrnost nebyla zbytečná: bias kompenzovaného gyra se nechová jako pomalá náhodná procházka
+a zapnutý stav by na jedné až dvou z pěti jízd kurz bez referencí zhoršil.
+
+**Důsledky:** `RobotStateMsg` verze 3 nese odhady chybových stavů. Jádro stavu `[X, Y, θ, v, ω]`
+zůstává na indexech 0–4. Parametry `ekfgyrobias=`, `ekfstill=` a `ekfcompassbias=` jsou výchozí
+`false`.
+Plán, čísla a další krok: [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md).
+
 ### 2026-10-12 — Po zotavení kamer držet stop do prvního snímku; pokusy detektoru A nulovat pohybem
 
 **Co:** (1) `CameraRecoverySupervisor` drží `StopHold` po recyklaci kontextu RealSense, dokud kterákoli

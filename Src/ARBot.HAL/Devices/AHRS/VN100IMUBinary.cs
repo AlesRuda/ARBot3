@@ -31,7 +31,7 @@ namespace ARBot.HAL.Devices.AHRS
     /// výstup je robotem zarovnaný FRD (X vpřed, Y vpravo, Z dolů) / NED. Surové vektory se pak
     /// převádějí na projektové FLU (negace Y, Z). Pokud se montáž/nastavení VN změní, uprav zde.
     /// </summary>
-    public class VN100IMUBinary : UartSensorBase<IMUState>, IIMU, IMagneticModel
+    public class VN100IMUBinary : UartSensorBase<IMUState>, IIMU, IMagneticModel, IVnTuning
     {
         private const byte Sync = 0xFA;
 
@@ -50,13 +50,38 @@ namespace ARBot.HAL.Devices.AHRS
             typeof(BinaryOutputConfig.InsGroupOptions),
         };
 
-        public VN100IMUBinary(IUart uart) : base(uart)
+        /// <param name="uart">Port senzoru.</param>
+        /// <param name="vpeStatusOutput">
+        /// Binarni vystup s <c>VpeStatus</c> a <c>UncompAccel</c> misto <c>UncompMag</c> (<c>vnout=v6</c>,
+        /// faze 5, tema hw-vn100-vpe-ladeni). <c>UncompMag</c> je v binarnim vystupu bit po bitu shodne
+        /// s <c>Mag</c> (12. 9. 2026), takze se nic neztrati; paket naroste z 96 na 98 B (85,1 % linky
+        /// 115 200 Bd). ⚠️ Na senzoru neoveřeno — vychozi <c>false</c> je dosavadni vystup.
+        /// </param>
+        public VN100IMUBinary(IUart uart, bool vpeStatusOutput = false) : base(uart)
         {
+            this.vpeStatusOutput = vpeStatusOutput;
             Configure();
             Start();
         }
 
         public override string Name => "VN100 IMU (binary)";
+
+        private readonly bool vpeStatusOutput;
+
+        // Zapis prikazu z vic vlaken (cteci smycka, mise magcal, model pole, velocity aiding): jedna
+        // radka se nesmi promichat s jinou. Uart.WriteLine zamek nema.
+        private readonly object zapisLock = new object();
+
+        // Behem VNWNV (ulozeni RAM do flash) se registr 50 nezapisuje: s nenulovou rychlosti by se
+        // ulozil a po zapnuti by VPE verila stale jizde. Kontrola i zapis jsou pod zapisLock, jinak
+        // by zapis rychlosti mohl projit kontrolou a dopadnout az za nulu pred VNWNV. Viz SendCommand.
+        private volatile bool ukladaniFlash;
+
+        // Jedna transakce cteni registru (sber odposlechu, VNRRG, cekani, konec sberu) naraz:
+        // odposlech je jeden, takze souběžny ctenar (snimek registru vnregs= proti misi magcal)
+        // by mu buffer smazal nebo sber vypnul (revize faze 5b, 25. 11. 2026). Poradi zamku:
+        // registrLock -> zapisLock (opacne se nikde nezamyka).
+        private readonly object registrLock = new object();
 
         /// <summary>Vypne ASCII async výstup a zapne binární výstup 1 s požadovanými skupinami.</summary>
         private void Configure()
@@ -69,8 +94,11 @@ namespace ARBot.HAL.Devices.AHRS
                            | BinaryOutputConfig.ImuGroupOptions.Gyro
                            | BinaryOutputConfig.ImuGroupOptions.Mag
                            // NEKOMPENZOVANE pole (pred registrem 23) kvuli kalibraci
-                           // magnetometru — viz doc/plan-vn100-kalibrace.md.
-                           | BinaryOutputConfig.ImuGroupOptions.UncompMag
+                           // magnetometru — viz doc/plan-vn100-kalibrace.md. Ve variante vnout=v6
+                           // misto nej nekompenzovany akcelerometr (shodny s Mag je, Accel nese
+                           // i dynamickou kompenzaci biasu z filtru VN).
+                           | (vpeStatusOutput ? BinaryOutputConfig.ImuGroupOptions.UncompAccel
+                                              : BinaryOutputConfig.ImuGroupOptions.UncompMag)
                            // Gyro BEZ dynamickeho biasu z filtru VN a teplota senzoru (24. 9. 2026).
                            // `Gyro` (AngularRate, ICD 2.4.11) je kompenzovane odhadem biasu z VPE,
                            // takze 23. 9. nebylo poznat, jestli ~1 °/s drift je gyro, nebo chybny
@@ -82,11 +110,21 @@ namespace ARBot.HAL.Devices.AHRS
                 // (~11 520 B/s) by s nim a s UncompGyro+Temp byla na 94 % (108 B × 100 Hz).
                 // Bez nej 96 B × 100 Hz = 83 % (drive 92 B = 80 %).
                 AttitudeGroup = BinaryOutputConfig.AttitudeGroupOptions.Ypr
-                                | BinaryOutputConfig.AttitudeGroupOptions.YprU,
+                                | BinaryOutputConfig.AttitudeGroupOptions.YprU
+                                // Stav VPE (ICD 2.5.1, dnes AhrsStatus): kvalita atitudy, uroven
+                                // magneticke a akceleracni poruchy - nejlevnejsi zpusob, jak se
+                                // priste dozvedet, co VPE „videla“ (imu-and-frames.md, 14. 10.).
+                                | (vpeStatusOutput ? BinaryOutputConfig.AttitudeGroupOptions.VpeStatus
+                                                   : BinaryOutputConfig.AttitudeGroupOptions.None),
             };
 
             WriteCommand("VNWRG,06,0");                            // ADOR = 0 → vypnout ASCII async
             WriteCommand("VNWRG,75," + cfg.ConvertToCommand());    // binární výstup 1
+            // Registr 50 (velocity aiding, vnvelaid=) na nulu: je jen v RAM, ale prezije pad
+            // a restart procesu, protoze senzor zustava pod napetim — posledni rychlost z kol by
+            // jinak platila dal i v behu s vnvelaid=false. Vychozi hodnota je 0, takze ve vychozim
+            // behu se tim nic nemeni (revize faze 5b, 25. 11. 2026; na senzoru neovereno).
+            WriteCommand("VNWRG,50,0.000,0.000,0.000");
         }
 
         /// <inheritdoc/>
@@ -105,7 +143,34 @@ namespace ARBot.HAL.Devices.AHRS
         }
 
         /// <summary>Poste prikaz oramovany do <c>$telo*XX</c> (<see cref="VnCommands.Frame"/>).</summary>
-        private void WriteCommand(string body) => uart.WriteLine(VnCommands.Frame(body));
+        private void WriteCommand(string body)
+        {
+            lock (zapisLock) uart.WriteLine(VnCommands.Frame(body));
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Registr 50 (Velocity Compensation Measurement, ICD 3.6.1): rychlost v tele [m/s]; senzor ji
+        /// drzi do dalsiho zapisu. Jen RAM, bez zpetneho cteni (5 Hz by zbytecne zatezovalo linku).
+        /// Behem <c>VNWNV</c> se nezapisuje.
+        /// </remarks>
+        public void SetVelocityAiding(double forwardMps)
+        {
+            if (!double.IsFinite(forwardMps)) return;
+            lock (zapisLock)
+            {
+                if (ukladaniFlash) return;
+                WriteCommand(string.Format(CultureInfo.InvariantCulture, "VNWRG,50,{0:F3},0.000,0.000", forwardMps));
+            }
+        }
+
+        /// <inheritdoc/>
+        public System.Collections.Generic.IReadOnlyList<(int Register, double[] Values)> ReadRegisters(System.Collections.Generic.IEnumerable<int> registers)
+        {
+            var vysledek = new System.Collections.Generic.List<(int, double[])>();
+            foreach (int r in registers) vysledek.Add((r, ReadRegister(r, 2)));
+            return vysledek;
+        }
 
         // --- Cteni a zapis registru (kalibrace magnetometru) --------------------------------
         //
@@ -183,24 +248,30 @@ namespace ARBot.HAL.Devices.AHRS
         /// </summary>
         public double[] ReadRegister(int reg, int pokusu = 3)
         {
-            for (int p = 0; p < pokusu; p++)
+            lock (registrLock)
             {
-                ZacniSbirat();
-                try
+                for (int p = 0; p < pokusu; p++)
                 {
-                    WriteCommand(VnCommands.ReadRegister(reg));
-                    var az = TimeBase.Now.AddSeconds(1);
-                    while (TimeBase.Now < az)
+                    string problem = null;
+                    ZacniSbirat();
+                    try
                     {
-                        if (VnCommands.TryParseResponse(Snapshot(), reg, out var v)) return v;
-                        Thread.Sleep(20);
+                        WriteCommand(VnCommands.ReadRegister(reg));
+                        var az = TimeBase.Now.AddSeconds(1);
+                        while (TimeBase.Now < az)
+                        {
+                            if (VnCommands.TryParseResponse(Snapshot(), reg, out var v, out string pr)) return v;
+                            problem ??= pr;   // tentyz ramec se prochazi kazdych 20 ms: hlasit jednou za pokus
+                            Thread.Sleep(20);
+                        }
                     }
-                }
-                finally { PrestanSbirat(); }
+                    finally { PrestanSbirat(); }
 
-                Trace.WriteLine($"VN100: registr {reg} neodpovedel (pokus {p + 1}/{pokusu}).");
+                    if (problem != null) Trace.WriteLine(problem);
+                    Trace.WriteLine($"VN100: registr {reg} neodpovedel (pokus {p + 1}/{pokusu}).");
+                }
+                return null;
             }
-            return null;
         }
 
         /// <summary>
@@ -214,7 +285,13 @@ namespace ARBot.HAL.Devices.AHRS
         public bool WriteRegister(string telo, int reg, double[] ocekavano = null)
         {
             if (telo == null) throw new ArgumentNullException(nameof(telo));
+            // Zapis i zpetne cteni pod zamkem registru (reentrantni, vnorene ReadRegister projde):
+            // do overeni se tak nevklini cizi VNRRG.
+            lock (registrLock) return ZapisAOver(telo, reg, ocekavano);
+        }
 
+        private bool ZapisAOver(string telo, int reg, double[] ocekavano)
+        {
             WriteCommand(telo);
             Thread.Sleep(400);
 
@@ -243,8 +320,29 @@ namespace ARBot.HAL.Devices.AHRS
         public void SendCommand(string telo, TimeSpan cekani)
         {
             if (telo == null) throw new ArgumentNullException(nameof(telo));
-            WriteCommand(telo);
-            Thread.Sleep(cekani);
+            bool flash = telo.StartsWith("VNWNV", StringComparison.OrdinalIgnoreCase);
+            if (flash)
+            {
+                // VNWNV uklada CELOU RAM: rychlost z kol v registru 50 by po zapnuti platila dal.
+                // Nuluje se VZDY (registr mohl zapsat i proces pred padem) a pod tymz zamkem jako
+                // priznak, aby SetVelocityAiding nezapsal rychlost az za nulu.
+                lock (zapisLock)
+                {
+                    ukladaniFlash = true;
+                    WriteCommand("VNWRG,50,0.000,0.000,0.000");
+                }
+                Thread.Sleep(100);
+                Trace.WriteLine("VN100: pred VNWNV vynulovan registr 50 (velocity aiding).");
+            }
+            try
+            {
+                WriteCommand(telo);
+                Thread.Sleep(cekani);
+            }
+            finally
+            {
+                if (flash) ukladaniFlash = false;
+            }
         }
 
         protected override IMUState GetMeasurement()
@@ -352,8 +450,9 @@ namespace ARBot.HAL.Devices.AHRS
         internal static IMUState DecodePacket(byte groups, ushort[] masks, byte[] payload)
         {
             Vector3? yprDeg = null;   // VN Ypr [yaw, pitch, roll] ve stupních (azimut)
-            Vector3? gyro = null, accel = null, mag = null, magRaw = null, ypru = null, gyroRaw = null;
+            Vector3? gyro = null, accel = null, mag = null, magRaw = null, ypru = null, gyroRaw = null, accelRaw = null;
             float? temp = null;
+            ushort? vpeStatus = null;
 
             int off = 0;
             for (int g = 0; g < GroupEnums.Length; g++)
@@ -377,12 +476,15 @@ namespace ARBot.HAL.Devices.AHRS
                         else if (name == "Gyro") gyro = Vec3(payload, off);
                         // Gyro bez dynamickeho biasu z filtru VN (jen tovarni + uzivatelska kalibrace).
                         else if (name == "UncompGyro") gyroRaw = Vec3(payload, off);
+                        // Nekompenzovany akcelerometr (vnout=v6): Accel nese i dynamickou kompenzaci biasu VN.
+                        else if (name == "UncompAccel") accelRaw = Vec3(payload, off);
                         else if (name == "Temp") temp = BitConverter.ToSingle(payload, off);
                     }
                     else if (GroupEnums[g] == typeof(BinaryOutputConfig.AttitudeGroupOptions))
                     {
                         if (name == "Ypr") yprDeg = Vec3(payload, off);
                         else if (name == "YprU") ypru = Vec3(payload, off);
+                        else if (name == "VpeStatus") vpeStatus = BitConverter.ToUInt16(payload, off);
                     }
                     off += sz;
                 }
@@ -413,6 +515,8 @@ namespace ARBot.HAL.Devices.AHRS
             // ⚠️ U UncompMag se 12. 9. 2026 ukazalo, ze je v binarnim vystupu bit po bitu shodne
             // s Mag; jestli se UncompGyro od Gyro opravdu lisi, ukaze teprve zaznam.
             state.AngularVelocityRaw = FrdToFlu(gyroRaw);
+            state.AccelerationRaw = FrdToFlu(accelRaw);
+            if (vpeStatus.HasValue) state.VpeStatus = vpeStatus.Value;
             if (temp.HasValue) state.Temperature = temp.Value;
             // YprU je [yaw, pitch, roll] ve stupních (1σ) → radiány
             if (ypru is Vector3 u)

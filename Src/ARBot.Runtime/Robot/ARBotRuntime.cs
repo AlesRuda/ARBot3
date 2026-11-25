@@ -291,12 +291,19 @@ namespace ARBot.Robot
             return path;
         }
 
+        /// <summary>Zruseni snimku registru VN100 (<c>vnregs=</c>) pri <see cref="Stop"/>.</summary>
+        private CancellationTokenSource vnSnapshotCts;
+
         /// <summary>Zastavi runtime a uvolni graf (zdroje prvni, pak stupne - drain).</summary>
         public void Stop()
         {
             lock (gate)
             {
                 if (!running) return;
+
+                // Snimek registru VN100 (vnregs=) na pozadi: dal uz necist (driver zustava).
+                try { vnSnapshotCts?.Cancel(); } catch (ObjectDisposedException) { }
+                vnSnapshotCts = null;
 
                 // 0) Odpoj sber logu HNED - zbytek Stop() sam loguje a nema smysl to cpat
                 //    do pipeline, ktera se prave rozebira. (Stop() mostu Detach zopakuje, je idempotentni.)
@@ -401,6 +408,7 @@ namespace ARBot.Robot
             ApplyGpsQualityParams(fusionConfig);
             ApplyImuHeadingParams(fusionConfig);
             ApplyOdoRateParam(fusionConfig);
+            ApplyErrorStateParams(fusionConfig);
             FusionConfig = fusionConfig;
             var engine = new AsyncFusionEngine(new EKFModel(fusionConfig));
             fusionEngine = engine;   // drzime kvuli teleportu robotu (viz TeleportSimulatedRobot)
@@ -562,6 +570,35 @@ namespace ARBot.Robot
             {
                 Trace.WriteLine("magmodel=false: model pole se nenastavuje, kurz z VN100 zustava "
                                 + "MAGNETICKY (u nas o ~5 stupnu proti pravemu severu).");
+            }
+
+            // Ladeni VPE (faze 5, hw-vn100-vpe-ladeni; obe vychozi vypnuto, na HW neovereno):
+            // vnvelaid = rychlost z kol do registru 50, vnregs = snimek registru VN do zaznamu.
+            var vnTuning = ARBotHW.Current.IMU as IVnTuning;
+            if (ParamRegistry.VnVelAid.Value)
+            {
+                if (vnTuning == null)
+                    Trace.WriteLine("vnvelaid=true, ale IMU registr 50 neumi (" + (ARBotHW.Current.IMU?.Name ?? "null") + ").");
+                else
+                {
+                    var aiding = new VnVelocityAiding(vnTuning);
+                    stages.Add(aiding);
+                    connections.Add(processing.Connect(aiding));
+                    Trace.WriteLine("vnvelaid=true: rychlost z kol do registru 50 VN100 (5 Hz, jen RAM).");
+                }
+            }
+            if (ParamRegistry.VnRegs.Value)
+            {
+                if (vnTuning == null)
+                    Trace.WriteLine("vnregs=true, ale IMU registry cist neumi (" + (ARBotHW.Current.IMU?.Name ?? "null") + ").");
+                else
+                {
+                    // Token zrusi Stop(): jinak by snimek bezel dal souběžne s dalsim behem (instance
+                    // driveru prezije prestavbu runtime) a psal do jeho zaznamu (revize faze 5b).
+                    vnSnapshotCts?.Cancel();
+                    vnSnapshotCts = new CancellationTokenSource();
+                    VnRegisterSnapshot.Start(vnTuning, TimeSpan.FromSeconds(5), vnSnapshotCts.Token);
+                }
             }
 
             // Vyssi ridici smycka: occupancy grid + lokalni planovani. Bezi na VLASTNIM vlakne
@@ -1110,6 +1147,16 @@ namespace ARBot.Robot
 
                     var magcal = new ARBot.Common.Missions.MagCalMission(magCtl, loop);
 
+                    // Mise vymaze registr 23: kurz z pole (imuheadingsrc=field) by sel z nekompenzovaneho
+                    // pole a pevna brana |B| ho nezastavi (revize faze 5b, 25. 11. 2026). Bez kurzu
+                    // z pole se nic nemeni. Yaw VN100 (vychozi zdroj) stoji na temz poli, ale jeho
+                    // vypnuti by menilo vychozi chovani - samostatne tema, rozhodne autor.
+                    if (fusionConfig.CompassHeadingSource == ImuHeadingSource.Field)
+                    {
+                        mapper.FieldHeadingBlockedReason = "probiha mise magcal (registr 23 vymazany, pole nekompenzovane)";
+                        Trace.WriteLine("mission=magcal: kurz z pole (imuheadingsrc=field) se po dobu mise do fuze nevydava.");
+                    }
+
                     MagCalMission = magcal;
                     stages.Add(magcal);
                     // Mise potrebuje IMUState, ne snimky kamer -> pripojuje se na fan-out
@@ -1276,6 +1323,27 @@ namespace ARBot.Robot
             connections.Add(stream.Connect(Slip));
             connections.Add(Slip.Output.Connect(stream));
 
+            // HLIDAC ROZCHODU GPS S POZOU: median rozdilu fix - poza (fixy, ktere by vzala fuze)
+            // za 30 s drzi nad prahem -> Trace a radek na strance nahledu; fuzi nemeni. S gpsposstd=30
+            // GPS pozu skoro netahne, takze jizda po soubezne ulici, posun mapy nebo drift odometrie
+            // by jinak nebyly videt nikde. Misto faze 3 planu chyb senzoru (odlozena, rozhodnuti autora
+            // 25. 11. 2026), viz lok-gps-rozchod-s-pozou.
+            GpsDivergence = new ARBot.Common.Diagnostics.GpsDivergenceMonitor(FusionConfig);
+            stages.Add(GpsDivergence);
+            connections.Add(stream.Connect(GpsDivergence));
+
+            // HLIDAC SVISLICE VPE (vpewatch=, vychozi vypnuto do zmrazeni prahu): vlastni svislice
+            // z gyra a akcelerometru proti svislici VPE ve VN100; tridy OK / VPE / POLE / BRANA do Trace
+            // a na stranku nahledu. Fuzi nemeni. Svislice VPE byla v epizodach o 6-48 st vedle a VN yaw
+            // s ni o 15-180 st (doc/plan-ekf-faze5-naklony.md § 6). Slouzi i jako zivy ukazatel pro
+            // pokusy s ladenim VPE (hw-vn100-vpe-ladeni).
+            if (ParamRegistry.VpeWatch.Value)
+            {
+                VpeTilt = new ARBot.Common.Diagnostics.VpeTiltMonitor(FusionConfig);
+                stages.Add(VpeTilt);
+                connections.Add(stream.Connect(VpeTilt));
+            }
+
             // Most Trace -> Info: debugovaci vystup (Debug.WriteLine i logy Avalonie) tece do Stream,
             // takze se ULOZI DO ZAZNAMU a da se precist zpetne - i z behu na zarizeni, kde k oknu
             // Debug output nikdo nesedi. Zalozeny a zapojeny do Trace je uz od zacatku dratovani
@@ -1438,6 +1506,18 @@ namespace ARBot.Robot
         /// „PROKLUZ kol". Viz lok-fuze-rucni-otoceni.
         /// </summary>
         public ARBot.Common.Diagnostics.WheelSlipMonitor Slip { get; private set; }
+
+        /// <summary>
+        /// Hlidac rozchodu GPS s pozou fuze - stranka nahledu z nej cte radek „GPS nesouhlasí s pózou"
+        /// a median rozdilu. Viz lok-gps-rozchod-s-pozou.
+        /// </summary>
+        public ARBot.Common.Diagnostics.GpsDivergenceMonitor GpsDivergence { get; private set; }
+
+        /// <summary>
+        /// Hlidac svislice VPE (jen s <c>vpewatch=true</c>, jinak <c>null</c>) - stranka nahledu z nej
+        /// cte radek „VPE: svislice vedle“. Viz doc/plan-ekf-faze5-naklony.md § 6.
+        /// </summary>
+        public ARBot.Common.Diagnostics.VpeTiltMonitor VpeTilt { get; private set; }
 
         /// <summary>Bezici mise FreeRun, nebo <c>null</c> (viz <c>mission=</c>).</summary>
         public ARBot.Common.Missions.FreeRunMission FreeRunMission { get; private set; }
@@ -2152,6 +2232,33 @@ namespace ARBot.Robot
                     : "."));
         }
 
+        /// <summary>
+        /// Prenese <c>ekfgyrobias=</c>, <c>ekfstill=</c> a <c>ekfcompassbias=</c> (chybove stavy
+        /// senzoru ve fuzi, faze 1 a 2 doc/plan-ekf-chyby-senzoru.md) do <see cref="FusionConfig"/>. Musi byt PRED vytvorenim
+        /// <see cref="EKFModel"/> — rozlozeni stavu se spocte pri jeho vytvoreni.
+        /// </summary>
+        private static void ApplyErrorStateParams(FusionConfig cfg)
+        {
+            cfg.GyroBiasState = ParamRegistry.EkfGyroBias.Value;
+            cfg.StillRateStd = ParamRegistry.EkfStill.Value ? FusionConfig.StillRateStdDefault : 0;
+            cfg.CompassBiasState = ParamRegistry.EkfCompassBias.Value;
+            // Faze 5 (ekftilt, imuheadingsrc, imufieldoffset, imufieldbref): totez mapovani jako
+            // prehravani zaznamu (TiltParams), aby se A/B a runtime nerozesly.
+            var faze5 = new Param[] { ParamRegistry.EkfTilt, ParamRegistry.ImuHeadingSrc,
+                                      ParamRegistry.ImuFieldOffset, ParamRegistry.ImuFieldBRef };
+            TiltParams.Apply(cfg, k => Array.Find(faze5, p => p.Name == k)?.Raw);
+            if (cfg.TiltState || cfg.CompassHeadingSource != ImuHeadingSource.Vn)
+                Trace.WriteLine(TiltParams.Describe(cfg));
+            if (cfg.GyroBiasState || cfg.StillRateStd > 0 || cfg.CompassBiasState)
+                Trace.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                    "Fuze: bias gyra jako stav {0}, detekce klidu {1}, bias kompasu jako stav {2}.",
+                    cfg.GyroBiasState ? "ANO" : "ne",
+                    cfg.StillRateStd > 0 ? $"ANO (Odo/still, sigma {cfg.StillRateStd:G3} rad/s)" : "ne",
+                    cfg.CompassBiasState
+                        ? $"ANO (Gauss-Markov {Conversions.Rad2Deg(cfg.CompassBiasSteadyStd):F1} deg / {cfg.CompassBiasTauSec:F0} s, ve stani zmrazeny)"
+                        : "ne"));
+        }
+
         private void ApplyGoalParam(GeoReference origin)
         {
             string goal = ParamRegistry.Goal.Value;
@@ -2290,6 +2397,8 @@ namespace ARBot.Robot
         /// postavil, nema smysl to filtru tajit; nasledna merenia polohu jen koriguji.
         /// <para>V simulaci ma jeste jeden efekt: kamera bere pozu z fuze, takze bez inicializace
         /// by nedodavala snimky az do prvniho fixu.</para>
+        /// <para>Kurz se vklada jen bez biasu kompasu ve stavu; s <c>ekfcompassbias=true</c> ho
+        /// prevezme kompas (viz komentar u volani <c>InitializeHeading</c>).</para>
         /// </summary>
         /// <returns>Poza, kterou dostane i simulovany robot; null = pocatek neni znam.</returns>
         private (double X, double Y, double Theta)? InitializeStartPose(
@@ -2307,9 +2416,26 @@ namespace ARBot.Robot
             // gatingu spadlo pod prah. A dokud kurz nekonvergoval, zapisoval LocalNavigator do
             // world-kotveneho occupancy gridu bunky se spatnym kurzem - prvni korelace s mapou pak
             // vysla s opacnym znamenkem. Viz doc/map-correlation-localization.md.
-            engine.InitializeHeading(theta, StartHeadingStd, t);
+            //
+            // VYJIMKA: s biasem kompasu ve stavu (ekfcompassbias=) se kurz NEINICIALIZUJE, necha se na
+            // kompasu (rozhodnuti autora 24. 11. 2026, otazka O3 v doc/plan-ekf-chyby-senzoru.md).
+            // Kompas meri theta + b_c, takze rozpor mezi startem a kompasem si filtr rozdeli podle
+            // P_bb / (P_tt + P_bb): pri sigma 0,1 rad jde ve stani do b_c ~33 % rozporu, pri sigma
+            // z P0 (1 rad) ~0,5 %. A kurz z hrany nesouvisi s tim, kam robot miri: z obou smeru
+            // obousmerne cesty vyhraje NearestEdge ten, jehoz From lezi severneji (ProjectOntoSegment
+            // bere meritko delky z cos sirky From, presna shoda vzdalenosti skoro nenastane), tedy
+            // prakticky smer od severu k jihu. Robot otoceny na sever ho ma o ~180° vedle (~59°
+            // falesneho biasu). Brana na IMU/heading ve vychozim stavu neni, takze kompas kurz
+            // prevezme hned prvnim odectem; grid je od 5. 10. 2026 v odometricke soustave.
+            // Cena: kdyz kompas neprijde vubec (porucha VN100), zahodi se i rucne zadany kurz
+            // a kurz zustane neznamy (sigma 1 rad) do prvniho GPS kurzu.
+            bool kurzDoFuze = engine.Model.Layout.CompassBias < 0;
+            if (kurzDoFuze)
+                engine.InitializeHeading(theta, StartHeadingStd, t);
 
-            Trace.WriteLine($"start: X={x:F1} Y={y:F1} theta={Conversions.Rad2Deg(theta):F0} deg -> vlozeno do EKF.");
+            Trace.WriteLine($"start: X={x:F1} Y={y:F1} theta={Conversions.Rad2Deg(theta):F0} deg -> "
+                + (kurzDoFuze ? "vlozeno do EKF."
+                              : "do EKF jen poloha, kurz necham na kompasu (ekfcompassbias=true)."));
             return (x, y, theta);
         }
 

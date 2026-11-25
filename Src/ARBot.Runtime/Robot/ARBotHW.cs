@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Diagnostics;
 using ARBot.Common.Configuration;
@@ -571,7 +571,8 @@ namespace ARBot.Robot
             {
                 UartAHRS = new Uart("UartAHRS", portAHRS, 115200);
                 //                AHRS = new VN100(UartAHRS);
-                IMU = new VN100IMUBinary(UartAHRS);
+                // vnout=v6: VpeStatus a UncompAccel misto UncompMag (faze 5, hw-vn100-vpe-ladeni).
+                IMU = new VN100IMUBinary(UartAHRS, ParamRegistry.VnOut.Is("v6"));
                 sensors.Add(IMU);
             }
 
@@ -628,7 +629,14 @@ namespace ARBot.Robot
             if (fps != CameraSettings.DefaultFps)
                 Trace.WriteLine($"camerafps={fps}: kamery pojedou {fps} sn/s misto "
                                 + $"{CameraSettings.DefaultFps} - mene snimku pro segmentaci i do zaznamu.");
-            sensors.Add(LeftCamera = new D435Camera(D435LeftSerial, "Left", fps) { Swap = true });
+            // Projekce otocene leve kamery (swapproj=, tema vid-leva-kamera-hlavni-bod): vychozi
+            // 'legacy' je puvodni projekce, 'fixed' oprava ze SwapProjection. Hlasi se do Trace
+            // (journal); do zaznamu jde hodnota ve vypisu konfigurace, podle ni se ridi i ARBot.Analyze.
+            bool swapFix = string.Equals(ParamRegistry.SwapProj.Value, "fixed", StringComparison.OrdinalIgnoreCase);
+            if (swapFix)
+                Trace.WriteLine("swapproj=fixed: leva D435 s opravenou projekci (hlavni bod W-1-PP, "
+                                + "extrinsiky S*M*S). Montaz v Profile je namerena proti puvodni projekci.");
+            sensors.Add(LeftCamera = new D435Camera(D435LeftSerial, "Left", fps) { Swap = true, SwapFix = swapFix });
             sensors.Add(RightCamera = new D435Camera(D435RightSerial, "Right", fps) { Swap = false });
             ApplyEstimatedPose();   // muze byt jeste null - runtime ji doplni, az bude fuze
 

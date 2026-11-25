@@ -100,7 +100,8 @@ nepohnul. Počítá se a nahrává vždy (rozhodnutí autora); lokální vrstva 
 - **Inicializace ji nepřeruší** (`InitializePosition` / `-Heading` přepíšou jen globální pózu);
   počátek `(0, 0, 0)` je tam, kde fúze dostala první měření.
 - **Ven jde** v `RobotState` (`OdomX/OdomY/OdomTheta`, `OdomToWorld()` = transformace odom → svět)
-  a v **`RobotStateMsg` verze 2** (`HasOdom`; verze 1 má nuly, ne odometrii). Telemetrie má sloupce
+  a v **`RobotStateMsg` verze 2** (`HasOdom`; verze 1 má nuly, ne odometrii; verze 3 z 24. 11. 2026
+  přidala odhady chybových stavů senzorů, viz [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)). Telemetrie má sloupce
   `odom X/Y/theta` a `korekce posun/kurz` (velikost transformace = součet korekcí od startu).
 - Testy `OdomPoseTests`: skok GPS ani kurzu ji nepohne, bez korekcí stojí transformace,
   out-of-sequence a `Prune` (oba případy) dají totéž do 1e-9, inicializace ji nepřeruší.
@@ -308,6 +309,11 @@ Dopad:
 - **Zatáčky:** kola hlásí o **3–7 % víc** otočení než tělo (∫kola/∫gyro p50 1,033 / 1,054 /
   1,072 / 1,043; v Kole 3b p90 1,94, tedy kořeny a štěrk). Čtvrtina toho jde do kurzu: součet
   |∫fúze − ∫gyro| přes 74 zatáček Kola 3b je **120°**, tedy 1,6° na zatáčku.
+  ⚠️ **Těch 3–7 % není smyk podvozku** (rozbor fáze 4, 25. 11. 2026,
+  [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)): `gyrokola` integruje kola držením
+  dopředu, což v záznamech bez času jednotky přidá vadu razítek ~+3,2 %, a do 26. 9. k tomu starý
+  obvod kola +1,84 %. Po odečtení je ∫kola/∫gyro 0,995 a 1,001 (29. 9. a 1. 10.); fúze sama vidí
+  z razítek ~+1,9 % (odhad podle `Odo/speed`). Chvost na Robotouru (p90 1,94) je hrabání kol.
 - **Trvalý posun kol** o 1,15 °/s posune kurz fúze, který drží kompas, o 1,9–3,4° (p50).
 
 **Chyba je v `OdoRateStd`, ne v `SigmaAngAccel`.** Přírůstky gyra za jízdy (sd 7,6–16,7 °/s za
@@ -317,7 +323,8 @@ horní hraně, ne nesmysl. Jestli je ta rychlá složka pohyb těla (patří do 
 jízdy (patří do `R` gyra), z těchto dat rozlišit nejde; obě čtení ale berou váhu kolům, ne gyru.
 Snížit `SigmaAngAccel` na 0,25 zhorší sledování gyra (zpoždění). Rozdíl kola −
 gyro má přitom sd **0,10–0,19 rad/s v jízdě rovně a 0,17–0,29 v zatáčkách**. K tomu je systematický
-smyk podvozku 3–7 % a prokluz, takže deklarovaných 0,10 rad/s jako bílý šum je málo.
+zdánlivý „smyk“ 3–7 % (ve skutečnosti razítka a starý obvod, viz výš) a prokluz, takže
+deklarovaných 0,10 rad/s jako bílý šum je málo.
 
 | `SigmaAngAccel` | `OdoRateStd` | podíl kol | ∫ω − ∫gyro, otočení 1. 10. | Σ\|∫ω − ∫gyro\| zatáčky Kola 3b | RMS(ω − gyro) |
 |---|---|---|---|---|---|
@@ -348,8 +355,9 @@ vzorec, rozchod a znaménko jako `Odo/rate`) s gyrem (`IMU/gyro`, jen IMU s abso
 
 - **Průměr přes okno 0,5 s**, ne vzorek — rozdíl vzorek po vzorku má i bez prokluzu sd
   0,10–0,29 rad/s (vibrace těla, které kola nevidí).
-- **Práh** `0,15 rad/s + 0,25·max(|ω̄kola|, |ω̄gyro|)`: poměrná část odfiltruje systematický smyk
-  podvozku v zatáčkách (kola hlásí o 3–7 % víc otočení než tělo).
+- **Práh** `0,15 rad/s + 0,25·max(|ω̄kola|, |ω̄gyro|)`: poměrná část odfiltruje systematický rozdíl
+  v zatáčkách (kola hlásí o 3–7 % víc otočení než tělo; ⚠️ podle rozboru fáze 4 je to hlavně vada
+  razítek a starý obvod kola, ne smyk).
 - **Epizoda začne**, když je rozdíl nad prahem aspoň 0,3 s **a** otočení podle kol a podle gyra se
   rozešlo aspoň o **10°**; **skončí** po 0,5 s pod polovinou prahu. Délka a začátek epizody jsou
   z **kumulativního rozdílu se znaménkem** (čas 10 % a 90 % celku, délka = rozdíl / 0,8): vibrace
@@ -445,6 +453,28 @@ Souvislost s korelací mapy (tamtéž „korekce kurzu je ve fúzi bezmocná"):
 
 Stav a data vede [registr úkolů](ukoly.md); tady je jen seznam, co se téhle oblasti týká.
 
+✅ **Od 24. 11. 2026 je plán po fázích v [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)**
+(gyro, kompas, GPS, odometrie, náklony; rozhodnutí autora: každý stav za parametrem a vypnutý do
+A/B). **Hotová je infrastruktura a fáze 1, bias gyra s detekcí klidu** (`ekfgyrobias=`,
+`ekfstill=`, `RobotStateMsg` verze 3, `ARBot.Analyze chybyab`). Zůstává vypnutá:
+- bias kompenzovaného gyra se nechová jako pomalá náhodná procházka, v klidu po startu je jiný než
+  za jízdy;
+- A/B nad pěti jízdami: s klidem kurz bez referencí dvakrát zlepšil, jednou zhoršil (29. 9.)
+  a dvakrát nechal beze změny;
+- na běžném kurzu s kompasem je rozdíl ≤ 0,5°.
+
+✅ **Týž den i fáze 2, bias kompasu** (`ekfcompassbias=`, Gauss–Markov 4° / 600 s, ve stání bez
+predikce, alarm nad 15° do `Trace`; `ARBot.Analyze kompasab`). A/B nad 12 jízdami je podmíněně
+přijatelné:
+- kde je kompas vedle, stáhne |p50| o 1,2–2,8° (29. 9. 4,21 → 1,38°), v extrému 23. 9. p90
+  39 → 14°;
+- zdravé jízdy mění o ±0,3°;
+- bez koridoru je jedna regrese (27. 9. +1,4°).
+
+Vypnuté, zapnutí rozhodne autor.
+
+Text níž je historie úkolu.
+
 - **[Chyby senzorů (bias kompasu a gyra) jako stavy EKF](ukoly.md#lok-bias-senzoru-jako-stav-ekf)** —
   místo aby se kompas a ostatní absolutní reference přehlasovaly, odhadovat chybu jednotlivých
   senzorů jako stav `x = [X, Y, θ, v, ω, b_kompas, b_gyro, …]`: kompas pak měří `θ + b_c`, gyro
@@ -486,6 +516,132 @@ Stav a data vede [registr úkolů](ukoly.md); tady je jen seznam, co se téhle o
   Stav v EKF by takovou chybu schoval, ne opravil, a `GPS/heading` s σ 14° ji stejně nepřetáhne.
   Rozhodnout to může jen záznam se smyčkou a se zdravým kompasem; teprve na něm se ukáže, jestli má
   VN100 bias řádu stupňů, kvůli kterému by se stav vyplácel.
+
+## Medián kurzu ze zdrojů (způsob ARBot2) proti EKF (změřeno 2026-11-25)
+
+Před EKF určoval robot kurz **mediánem přes zdroje** (VN100, GPS, koridor, T265). `ARBot.Analyze
+kurzmedian` to přehraje nad záznamem: v každém okamžiku poslední platná hodnota každého zdroje
+(yaw VN100 do 0,1 s, kurz GPS nad zemí do 0,3 s při ≥ 0,8 m/s, kurz z koridoru do 1 s,
+rekonstruovaný ze záznamu jako `PoseTheta − HeadingDisagreementRad`) a kruhový medián (ze dvou
+hodnot kruhový průměr). Proti tomu EKF jak jela (V0), s biasem kompasu jako stavem (V1,
+`ekfcompassbias`, fáze 2), s podlahou σ kompasu 10° (V0 k10) a každá i bez GPS kurzu (-h).
+Souhrn přes jízdy: `python doc/skripty/kurzmedian/souhrn.py <adresář výstupů>` (exaktní znaménkový
+a Wilcoxonův test po jízdách, bootstrap mediánu rozdílů). 20 jízd 12. 9. – 1. 10. 2026 a Robotour;
+**`20260917-160558` je vyřazená** (kompas nefunkční, VN − GPS ±150°, přehraný koridor se liší od
+jízdy), **slabé** jsou jízdy s M10 nad 0,1° (12. 9. obě, přehrání je 0,7–3° od jízdy) nebo pod 300
+referenčními body (23. 9. `144934`, `145648`, 27. 9., Kolo3a). Čísla níž jsou z 19 jízd, závěry
+drží i bez slabých.
+
+⚠️ **První verze rozboru (týž den) tvrdila, že medián je s GPS přesnější než EKF (16 z 20 jízd) —
+to byl artefakt reference**, našla to adversariální kontrola. Reference byl směr posunu GPS polohy
+(Disp) na přímých úsecích: medián bere GPS kurz z **téhož fixu**, kolem kterého se počítá tětiva
+reference, a Disp ani Doppler nevidí kývání těla v okně ±1 s (EKF a VN ho z gyra sledují, proti
+Disp se jim to počítá jako chyba); a přímé úseky nad 0,8 m/s jsou právě tam, kde medián GPS kurz má.
+Proto `kurzmedian` měří i proti třem férovějším referencím (bloky 3–5):
+
+| srovnání, p90 \|e\| (A − B, záporné = A lepší) | zdravé jízdy (10) | špatný kompas (9) |
+|---|---|---|
+| blok 1, Disp na přímých úsecích: medián − V0 | −0,50° (8 : 1) | −2,39° (7 : 2) |
+| blok 1: medián − V1 | −0,31° (6 : 3), p 0,38 | +4,79° (2 : 7), p 0,07 |
+| blok 3, Disp + kývání těla: medián − V0 / − V1 | −0,05° / −0,04°, remíza | −2,36° / +5,40° |
+| blok 4, kurz z koridoru (6 + 1 jízda): medián − V0nk / − V1nk | +0,29° / +0,22° | 1. 10.: +3,0° / +5,9° |
+| blok 5, celá jízda (gyrem přemostěná reference): medián − V0 / − V1 | −0,11° / +0,05° | −0,77° / **+6,49°** (1 : 8), p 0,027 |
+| blok 5, jen kde medián GPS kurz nemá: medián − V1 | +2,02° | **+16,8°** (0 : 8) |
+| \|p50\| (bias): medián − V1 | +0,36° (1 : 9), p 0,014 | +3,23° (1 : 6) |
+| plynulost, p99 skoku za 0,1 s: medián − V1 | +2,4° (0 : 10) | +5,3° (0 : 9) |
+
+(medián rozdílů po jízdách, v závorce počet výher A : B; p = exaktní Wilcoxon)
+
+- **Na zdravých jízdách je to remíza** — náskok mediánu proti Disp (0,3–0,5°) zmizí po opravě
+  o kývání těla, proti kurzu z koridoru (nezávislý na GPS i VN) je medián o ~0,3° horší a přes
+  celou jízdu vyrovnaný. **Bias (|p50|) má V1 menší** na 9 z 10 jízd.
+- **Kde je kompas vedle, V1 vyhrává zřetelně**, hlavně mimo přímé úseky: přes celou jízdu p90
+  o 6,5° (medián rozdílů), tam, kde medián nemá GPS kurz (pomalu, zatáčky), o 17° — medián tam
+  spadne na samotnou VN100. Na přímých úsecích (blok 1) je výhra V1 nejistá (p 0,07), protože tam
+  medián VN chybu GPS kurzem napůl stáhne.
+- **V1 je proti V0 lepší** (12 : 2, p 0,009; na špatném kompasu 8 : 1, na zdravých neutrální),
+  V0 k10 pomáhá jen na špatném kompasu (9 : 0) a na zdravých nic nemění — vysvětlení „medián vyhrává
+  tím, že dává GPS kurzu půl hlasu“ tedy platí jen pro špatný kompas.
+- **Plynulost: medián prohrává na všech 19 jízdách** (p99 skoku za 0,1 s o 2–5° horší, 1–56 skoků
+  nad 3° za minutu proti ~0 u EKF). Výjimka: medián bez GPS a bez koridoru je samotný yaw VN100,
+  a ten je plynulý (metrika ho navíc zvýhodňuje, porovnává se s gyrem téhož senzoru).
+- **Odpověď na otázku „dorovná EKF s biasem kompasu přesnost mediánu?“: ano** — na zdravých
+  jízdách je vyrovnaný s menším biasem, na špatném kompasu lepší, a plynulost EKF si nechá.
+- ⚠️ **Kde V1 selže:** když chyba kompasu není pomalý bias. 17. 9. (kompas nefunkční) ujede `b_c`
+  na −147° se σ ~1° (hlásí to `CompassBiasAlarm`); 23. 9. `144934` / `145648` (kompas ujíždí rychle)
+  je V1 od V0 dál než 15° po 44 % / 67 % jízdy, většinou mimo referenční body, kde to metrika nevidí.
+- ⚠️ **Poučení pro měřidla:** reference z GPS na přímých úsecích (`HeadingPoints`, Disp i Doppler)
+  zvýhodňuje odhady, které GPS kurz berou, a trestá okamžitý kurz těla. Totéž se týž den ukázalo
+  u kurzu z pole ([plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md) § 2.8: s posunem reference
+  až o 0,6 s se zlepšuje i VN yaw). Rozdíly pod ~1° proti takové referenci nerozhodují.
+- T265 v porovnání není (od 13. 9. odpojená); kurz z koridoru je ze záznamu, tedy s přiřazením hrany
+  od fúze, která tehdy jela; přesná pravidla mediánu v ARBot2 (stáří, prahy) v repu nejsou.
+  Reference přemostěná gyrem má chybu přemostění p90 2,7–8° (27. 9. 21°), stejnou pro všechny
+  odhady.
+
+## Hlídač rozchodu GPS s pózou (od 2026-11-25)
+
+S `gpsposstd=30` GPS pózu skoro netáhne: podélnou polohu nese mrtvý odhad, příčnou koridor. Póza
+se tak může od GPS odnést o desítky metrů a do 25. 11. 2026 to nic nehlásilo. Hlídač
+`GpsDivergenceMonitor` (`ARBot.Common/Diagnostics`, téma `lok-gps-rozchod-s-pozou`) to hlásí
+a fúzi nemění. Vznikl místo fáze 3 plánu chyb senzorů, kterou autor 25. 11. odložil
+([plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md)), a stav EKF nepotřebuje.
+
+- Bere jen fixy, které by vzala fúze (`PositionRejectReason`), a páruje je s pózou v čase fixu
+  (interpolace mezi dvěma `RobotStateMsg`). Do okna 30 s jde rozdíl `fix − póza`.
+- Rozhoduje **medián** složek, ne průměr. Brána fixu hlídá jen druh fixu, počet družic a DOP,
+  takže jednotlivý úlet polohy s dobrým DOP projde; medián je odolný až do poloviny okna.
+- Alarm: medián nad **10 m** aspoň **30 s**, konec pod 6 m aspoň 30 s. Mezera mezi spárovanými
+  fixy delší než 5 s (brána fixy odmítá, výpadek GPS) držení přeruší, takže „drží 30 s“ znamená
+  30 s pozorování. Skok pózy nad 5 m + 3 m/s · Δt (inicializace polohy) okno zahodí a alarm ukončí.
+  Korekce z koridoru skokem nejsou (provozní profil je omezuje na 0,5 m/s, a i bez limitu byly
+  na Robotouru kroky 0,6–4 m).
+- Hlásí do Trace (začátek a konec, rozklad podél a napříč kurzu pózy: „GPS je 16,1 m před a 23,9 m
+  vpravo“) a na stránku náhledu: oranžový řádek v hlavičce a v tabulce „GPS proti póze“ i bez alarmu.
+  Při výpadku GPS běžící alarm ze stránky nezmizí, ukáže se s posledním číslem a „bez čerstvých fixů“.
+
+**Prahy z přehrání** (`ARBot.Analyze gpsrozchod --sweep=`, 33 záznamů s mapou 12. 9.–1. 10. 2026,
+bez `20260918-155329` a Kola 2). ⚠️ Přehrání bere **zaznamenané** pózy, fúze se znovu nepouští:
+prahy jsou tedy změřené proti pózám tehdejších binárek a většina epizod plyne z vad, které jsou
+mezitím opravené. Kolik falešných alarmů dá dnešní binárka, změřené není.
+
+| práh [m] | 4 | 6 | 8 | **10** | 12 | 15 | 20 | 30 |
+|---|---|---|---|---|---|---|---|---|
+| epizod | 32 | 24 | 18 | **14** | 8 | 6 | 4 | 2 |
+| s alarmu | 8 235 | 5 325 | 3 342 | **2 019** | 1 282 | 718 | 319 | 136 |
+
+- **Záznamy bez epizody při 10 m** (19 z 33) mají medián nejvýš 0,8–10,1 m. Rezerva je malá:
+  Kolo 3b má maximum 10,1 m, jen ne 30 s v kuse. Mezi nimi je `20260917-161234` bez jediného
+  vyhodnoceného okna a pět záznamů jen se stáním. A jsou mezi nimi i jízdy s rozbitým kompasem
+  (14. a 16. 9., železo kabelů ke kamerám): rozchod se na nich nenasčítal nad 5,5 resp. 7,0 m,
+  takže hlídač porušený kurz nehlásí, dokud se neprojeví v poloze.
+- **Epizody při 10 m** (14 záznamů) a jejich příčiny, kde jsou v repu doložené:
+  - porucha kurzu 23. 9. (73 m a 45 m); `CompassBiasAlarm` se v A/B nad 12 jízdami spustil jen
+    na `20260923-144934` a `20260929-151634`;
+  - rozbitý kompas 17. 9. odpoledne před novou kalibrací (`160558`: 44–59 m; kompas +61°,
+    `lok-assoc-velka-sigma-soubezna-ulice`) a mise `magcal` téhož dne (`161759`: 11,5 m ve stání
+    při otáčení rukou, bránou prošlo 645 z 1 618 fixů);
+  - obvod kola a razítka odometrie 25. 9. (`142428` 13 m, `144658` až 22 m, póza před GPS,
+    roste ~1 m/min; `lok-odometrie-obvod-kola`, `lok-fuze-poza-pred-koly`);
+  - nejednoznačné přiřazení k sousednímu úseku 29. 9. (póza ujela od GPS příčně až o 10 m v Tracku
+    a 16 m ve FreeRunu, `lok-assoc-sousedni-usek`; přehrání 10,5 a 17,0 m, na `151634` navíc VPE);
+  - drift z razítek odometrie 1. 10. (11 m, `lok-fuze-poza-pred-koly`);
+  - GPS: depo mezi domy 19. 9. (Kolo 1b a 1c, 13 a 17 m ve stání, DOP z přehrání 1,8–2,4) a 27. 9.
+    (`172546`: GPS celou jízdu ~4,7 m od osy cesty, póza na cestě drží koridor; alarm v +195 s při
+    DOP 2,2);
+  - neověřeno: Kolo 3a (17 m).
+- **Souběžná ulice:** posun fixů o 24 m vnesený do tří jízd bez epizody (dva směry) hlásí alarm
+  ve všech šesti zkouškách **45 s** po vnesení: medián se překlopí v půlce okna, pak 30 s drží.
+  Při 1,5 m/s je to ~70 m jízdy. ⚠️ Je to **skok**, který zaznamenaná póza nesleduje. Skutečná
+  souběžná ulice vzniká postupně (koridor táhne pózu nejvýš 0,5 m/s), takže alarm přijde později,
+  odhadem ~65 s; bez koridoru zase GPS pózu pomalu stahuje a rozchod se může zmenšit dřív, než
+  uplyne 30 s. Ani jedno se přehráním fúze neměřilo.
+- **Práh podle DOP** (`OnPerDopM`) je v kódu, ale vypnutý: hlásit se má i špatná GPS, ne jen
+  špatná póza. Hlídač to nerozliší, rozklad podél a napříč a DOP v hlášce napoví.
+
+⚠️ Na zařízení neběželo; ověřeno testy (`GpsDivergenceMonitorTests`, 17), přehráním záznamů
+a adversariální revizí (12 potvrzených nálezů, opravené: přerušení držení mezerou, alarm při
+výpadku GPS na stránce, skok pózy po mezeře ve stavech, nepřesnosti v příčinách epizod).
 
 ## GPS táhne stojícího robota (změřeno 2026-09-06)
 

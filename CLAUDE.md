@@ -227,6 +227,12 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
     (`StuckMonitor`; i do Trace a do záznamu jako `StuckMsg`). Do té doby navigace i mise při stání
     hlásily „jede". Jen hlásí, nic nepřerušuje (autor). Přehrání nad záznamem `ARBot.Analyze uvazl`
     (nad 50 záznamy UVÁZL 5×, vždy oprávněně). ⚠️ Na zařízení neběželo (`nav-uvaznuti-neohlasene`).
+  - **Od 25. 11. 2026 i ROZCHOD GPS S PÓZOU**: medián rozdílu fixu a pózy za 30 s nad 10 m aspoň
+    30 s → oranžově „GPS nesouhlasí s pózou o N m … (GPS je X m před a Y m vpravo)“ a do Trace
+    (`GpsDivergenceMonitor`); s `gpsposstd=30` GPS pózu netáhne, takže souběžná ulice nebo drift
+    odometrie nebyly vidět. Jen hlásí. Nad 33 záznamy (zaznamenané pózy) 14 epizod, u 13 doložená
+    porucha pózy nebo GPS (`ARBot.Analyze gpsrozchod`); falešné alarmy dnešní binárky neměřené.
+    ⚠️ Na zařízení neběželo (`lok-gps-rozchod-s-pozou`).
   - **Ověřeno na Orange Pi 5. 9. 2026**: služba, SIGTERM → `Stop()` 7 ms, zámek, náhled včetně textu
     měřítka a živého snímku z D435, CPU 6,2 % ve fázi čekání. **Neověřeno: start po skutečném rebootu** (`prov-start-po-rebootu`; misi ze stránky robot
     14. 9. odjel, celý seznam Tracku ale neobjel). ⚠️ Jednou spadl na **SIGSEGV**, když byl na Pi zároveň
@@ -323,6 +329,43 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   `odoratestd=0.3` → 5,9 %, `lok-fuze-rucni-otoceni`). ⚠️ **Mapper je tím
   STAVOVÝ** — záruka record/replay platí pro dvě **čerstvé** instance, ne pro jednu sdílenou
   (zlomil se na tom golden replay test, opraven). Cílem zůstává bias jako stav EKF.
+  ✅ **Od 24. 11. 2026 je plán po fázích v [doc/plan-ekf-chyby-senzoru.md](doc/plan-ekf-chyby-senzoru.md)**
+  (gyro, kompas, GPS, odometrie, náklony). Každý stav je za parametrem a vypnutý do A/B
+  (`ARBot.Analyze chybyab`), `RobotStateMsg` je verze 3. Fáze 1 (bias gyra + klid, `ekfgyrobias=`,
+  `ekfstill=`) je v kódu, ale **A/B nepřesvědčilo**: bias kompenzovaného gyra není pomalá náhodná
+  procházka (VPE ho přepočítává, v klidu po startu je jiný než za jízdy), takže zůstává vypnutá.
+  **Fáze 2 (bias kompasu, `ekfcompassbias=`, Gauss–Markov 4° / 600 s, ve stání bez predikce)** je
+  v kódu a A/B nad 12 jízdami vyšlo **podmíněně přijatelné**: kde je kompas vedle, stáhne |p50|
+  o 1,2–2,8°, zdravé jízdy mění o ±0,3°; bez koridoru je jedna regrese (27. 9. +1,4°). Bias nad
+  15° hlásí `Trace` (`CompassBiasAlarm`). Vypnuto, zapnutí rozhodne autor. Na robotu neběželo.
+  Proti mediánu kurzu ze zdrojů (způsob ARBot2, `ARBot.Analyze kurzmedian`, 25. 11.) je V1 na zdravých
+  jízdách vyrovnaný a na špatném kompasu lepší, plynulost má EKF; ⚠️ výhoda mediánu „s GPS“ byla
+  artefakt reference (směr posunu GPS na přímých úsecích nadržuje mediánu), viz [ekf-fusion.md](doc/ekf-fusion.md).
+  Se zapnutým biasem se kurz ze `start=` do EKF nevkládá, převezme ho kompas (O3, autor 24. 11.).
+  **Fáze 3 (korelovaná chyba GPS) je odložená** (autor 25. 11., specifikace a A0 v
+  [plan-ekf-faze3-gps.md](doc/plan-ekf-faze3-gps.md)); místo ní jen hlídač rozchodu GPS s pózou.
+  **Fáze 4 (měřítko kol) rozborem 25. 11.: stav teď nezavádět** — `k_v` je na Modřanech konstanta,
+  fúze vidí hlavně vadu razítek, `k_ω` kinematicky ~1,00 („3–7 % v zatáčkách“ byla razítka a starý
+  obvod); znovu posoudit po první jízdě s časem jednotky.
+  **Fáze 5 (náklony): specifikace a A0 25. 11.** ([plan-ekf-faze5-naklony.md](doc/plan-ekf-faze5-naklony.md)):
+  náklon dnes nikdo nečte, škoda je v kurzu VN yaw (svislice VPE × tan I); doporučeno kurz z pole
+  s vlastní svislicí (5a) místo doslovných náklonů ve stavu. A0 (`ARBot.Analyze svislice`): extrém
+  23. 9. p90 108° → 5°, zdravé jízdy o 0,3–0,6° horší. **Autor zvolil 5b** (náklony do EKF z vlastního
+  gyra a akcelerometru, z nich kurz z magnetometru): v kódu za `ekftilt=` / `imuheadingsrc=field`,
+  výchozí vypnuto; A/B nad dev sadou (`naklonab`) extrém 23. 9. kurz fúze p90 74 → 12,8°, zdravé ±0,2°.
+  K tomu hlídač svislice VPE (`vpewatch=`) a příprava ladění VPE (`vnvelaid=`, `vnregs=`, `vnout=v6`).
+  `RobotStateMsg` je verze 4, `IMUState` verze 6. Po revizi (19 oprav, mj. zpoždění kurzu z pole v zatáčce)
+  test sada 25. 11.: **„neutrální“, nezapínat** (kritérium (b); ve fúzi většinu zisku dá už bias kompasu),
+  5b ≈ 5a; s kurzem z pole a zavřenou pevnou branou bez GPS kurzu fúze kurz ztratí. Na HW neběželo.
+  ⚠️ **Chyba reference z koridoru jde do biasu** (M8, `kompasab --jenm8`): `b_c` pojme ~0,4 chyby
+  mapy a škodí v mezerách bez koridoru a po delším stání; Schmidt by to nezastavil (cesta vede
+  přes kompas). Větší možná škoda je společný posun kurzu koridoru proti GPS (−0,6 až +3,3° na
+  jízdu). Podle rozkladu (`rozkladkoridoru`, viz [map-correlation-localization.md](doc/map-correlation-localization.md))
+  je to hlavně chyba směru hran z kamer, ne mapa: mapa v Modřanech sedí na ~0,5°, levá hrana
+  chybuje úměrně vzdálenosti a od 29. 9. se směry hran posunuly. Opravená projekce levé kamery
+  (`vid-leva-kamera-hlavni-bod`, ověřená přehráním) závislost na vzdálenosti nevysvětlí, prohloubí
+  ji; potřebná je kvůli registraci barvy s hloubkou (dnes 23–28 px vedle). Od 24. 11. 2026 je
+  v driveru za `swapproj=fixed` (výchozí `legacy`, zapínat s přeměřením montáže; na HW neběželo).
   Odtud otevřený úkol **„chyby senzorů jako stavy EKF"** (bias kompasu a gyra), jehož předpokladem
   `GPS/heading` je — **ale je gatovaný potvrzením na reálném HW**: ten 3° bias vnutil v simulaci
   člověk, takže se teprve musí ukázat, jestli ho skutečný VN100 vůbec má. Měří to

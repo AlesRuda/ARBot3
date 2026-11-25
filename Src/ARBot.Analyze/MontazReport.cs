@@ -26,7 +26,9 @@ namespace ARBot.Analyze
     /// ktery dnes v driveru je - o 1 px vedle (~0,21° ve sklonu). Vsechny tri pocitaji z TYCHZ pixelu, takze
     /// rozdil je cisty vliv PP. ⚠️ Zaznamy PRED opravou prevraceni nesou surovy PP: A = dnesni stav,
     /// B = po oprave (C, kdyby oprava jen zprovoznila dnesni vzorec). Zaznamy PO oprave nesou uz otoceny
-    /// PP - pak se pousti s <c>--pp-opraveno</c> a plati jen A.</para>
+    /// PP - pak se pousti s <c>--pp-opraveno</c> a plati jen A. Od 24. 11. 2026 je oprava v driveru za
+    /// parametrem <c>swapproj=fixed</c>; zaznam s nim se pozna z vypisu konfigurace sam a pocita se jen A,
+    /// i bez <c>--pp-opraveno</c>.</para>
     ///
     /// <para><b>Co se meri:</b> montaz vuci zemi 0,5–2,5 m pred robotem, ne vuci gravitaci - presne to,
     /// co predpoklada grid (zem z = 0 v tele). Snimky se berou jen za jizdy rovne (vyradi rucni naklapeni
@@ -72,6 +74,7 @@ namespace ARBot.Analyze
         {
             public string Jmeno;              // prvni slovo jmena (+ „(virt)" u virtualni)
             public bool Otocena, Virtualni;
+            public bool Opravena;             // skutecna leva D435 se swapproj=fixed (nebo --pp-opraveno)
             public (double Yaw, double Pitch, double Roll, double H) Montaz = (double.NaN, double.NaN, double.NaN, double.NaN);
             public double PpX = double.NaN, PpY = double.NaN, F = double.NaN;
             public int W, H;
@@ -221,6 +224,11 @@ namespace ARBot.Analyze
             var imu = rec.Index.Where(e => e.MsgName == "IMUState" && (e.Name ?? "").Contains("VN100"))
                                .OrderBy(e => e.CaptureTicks).ToList();
 
+            // swapproj=fixed (od 24. 11. 2026): driver uz zapisuje opraveny PP leve kamery, takze B a C by
+            // ho otocily podruhe. Pozna se z vypisu konfigurace v zaznamu.
+            bool swapFixed = string.Equals(LogConfig.Read(rec).Text("swapproj"), "fixed", StringComparison.OrdinalIgnoreCase);
+            if (swapFixed) Console.WriteLine("  swapproj=fixed v zaznamu: PP leve kamery uz opraveny, jen varianta A");
+
             var poKamerach = rec.Index.Where(e => e.MsgName == "CameraFrame")
                                       .GroupBy(e => KameraJmeno(e.Name) + ((e.Name ?? "").Contains(' ') ? "" : " (virt)"))
                                       .OrderBy(g => g.Key, StringComparer.Ordinal);
@@ -236,7 +244,8 @@ namespace ARBot.Analyze
                 var k = new Kamera
                 {
                     Jmeno = g.Key, Virtualni = !skutecna,
-                    Otocena = skutecna && !n.PpOpraveno && g.Key.Equals("Left", StringComparison.OrdinalIgnoreCase),
+                    Otocena = skutecna && !n.PpOpraveno && !swapFixed && g.Key.Equals("Left", StringComparison.OrdinalIgnoreCase),
+                    Opravena = skutecna && (n.PpOpraveno || swapFixed) && g.Key.Equals("Left", StringComparison.OrdinalIgnoreCase),
                 };
                 j.Kamery[k.Jmeno] = k;
                 var vhodne = g.Where(e => !filtr || Jede(stavy, e.CaptureTime, n)).OrderBy(e => e.CaptureTicks).ToList();
@@ -396,6 +405,9 @@ namespace ARBot.Analyze
                     jm, platne.Count, platne.Sum(k => k.Pitch[0].Count), D(ref0.Pitch), D(ref0.Roll), ref0.H,
                     rozdilnaMontaz ? "  POZOR: montaz v Profile se mezi jizdami LISI - porovnani proti prvni" : ""));
                 int variant = platne.Min(k => k.Variant);
+                if (platne.Any(k => k.Opravena) && platne.Any(k => !k.Opravena && !k.Virtualni))
+                    Console.WriteLine("    POZOR: mix jizd s puvodni a opravenou projekci (swapproj=) - A u nich znamena neco jineho;"
+                                      + " po oprave odpovida B puvodnich jizd A opravenych. Pousti je zvlast.");
                 for (int v = 0; v < variant; v++)
                 {
                     var mp = platne.Select(k => P(k.Pitch[v], 50)).ToList();
@@ -418,7 +430,7 @@ namespace ARBot.Analyze
                 string[] popisy = platne[0].Virtualni ? new[] { "virtualni kamera, varianta A" }
                                  : variant == 3 ? new[] { "do opravy PP, varianta A", "po oprave PP spravne (W-1-PP), varianta B",
                                                           "kdyby oprava jen zprovoznila dnesni vzorec W-PP, varianta C" }
-                                 : new[] { n.PpOpraveno && jm == "Left" ? "PP uz opraveny, varianta A" : "varianta A" };
+                                 : new[] { platne.All(k => k.Opravena) ? "PP uz opraveny, varianta A" : "varianta A" };
                 for (int v = 0; v < popisy.Length; v++)
                     Console.WriteLine(string.Format(Ci, "    pro Profile.cs ({0}): pitch {1}, roll {2} deg, vyska Z {3:F3} m",
                         popisy[v],

@@ -365,6 +365,51 @@ dílů z PLA** a novém přeměření (`montaz --od=<den opravy>`, `vid-kalibrac
 tedy podklad, ne hodnota k zápisu. U levé kamery rozhodne i oprava převrácení PP (pak platí varianta B
 a v driveru vzorec `W−1−PP`, ne dnešní `W−PP`).
 
+**Oprava projekce levé kamery ověřená přehráním (24. 11. 2026, `ARBot.Analyze rozkladkoridoru
+--snimky`).** Body hran levé kamery se přepočítaly z uložených snímků (pixely hran, hloubkový obraz,
+popis projekce). Varianta „jak jelo“ zopakovala body robota přesně, bez jediné neshody na 12 jízdách.
+
+Správná oprava (S3) má tři části:
+- hlavní bod barvy `(W−1−PPx, H−1−PPy)`;
+- tentýž převrat u hloubkové intrinsiky i u její inverze, ze které vzniká tabulka paprsků;
+- extrinsiky barva–hloubka `S·M·S` se `S = diag(−1, −1, 1)`.
+
+Je to totéž jako vrátit pixel do surového obrazu, projít původní řetěz a výsledek vynásobit `S`.
+Ověřeno třikrát nezávisle:
+- *Syntetický snímek s rovnou zemí* přes skutečný `ColorPixelTo3D`: S3 vrátí přímku do 0,14° a 9 mm.
+  Dnešní projekce je o +1,1 až +5,6° vedle (~+1,3 °/m) a vzorec `W−PP` o 0,06–0,94°.
+- *Registrace barvy a hloubky na skutečných snímcích:* levá kamera dnes nesedí o 23–28 px
+  vodorovně, s opravou o 3–6 px. Pravá kamera, která je správně, dává 0–4 px.
+- Rezidua registrace s opravou na hloubce nezávisí, bez ní ano. To potvrzuje převrácení extrinsik
+  (posun barvy 15 mm má dnes opačné znaménko).
+
+Na hranách cesty oprava posune přímky jen o 4–6 cm. Směr ale mění: vada přidává závislost na
+vzdálenosti **kladnou** (+0,4 až +1,0 °/m). Naměřenou zápornou závislost levé hrany tedy nezpůsobuje
+a oprava ji naopak prohloubí z −1,33 na −1,78 °/m (párově −0,55 °/m, 90% CI −1,23 až −0,13; viz
+[map-correlation-localization.md](map-correlation-localization.md), „Rozklad posunu kurzu koridoru“).
+
+Oprava je tedy správná a potřebná kvůli registraci barvy s hloubkou (sémantika v gridu, body hran),
+ne kvůli směru hran. Montáž v `Profile` je naladěná proti dnešní projekci (varianta B +0,40° sklonu),
+takže se oprava musí spojit s přeměřením.
+
+**V driveru je od 24. 11. 2026 za parametrem `swapproj=`** (rozhodnutí autora; výchozí `legacy` =
+původní projekce, `fixed` = oprava):
+- Výpočet je v `ARBot.Common/Coordinates/SwapProjection.cs`. Oba drivery D435 (`HALArmbian`,
+  `HALWindows`) ho jen volají, když má kamera `Swap` a `SwapFix`. Původní větev zůstala beze změny.
+- `SwapFix` nastavuje `ARBotHW` jen u levé kamery; pravá a virtuální kamery se nemění. Se `fixed` jde
+  do `Trace` řádek o opravené projekci.
+- Opravené hodnoty jdou i do popisu projekce, tedy do záznamu, takže přehrání ze záznamu počítá
+  totéž co robot.
+- Nástroje `montaz`, `projekce` a `rozkladkoridoru --snimky` poznají záznam se `swapproj=fixed`
+  z výpisu konfigurace. U levé kamery pak nepřevracejí hlavní bod podruhé a `montaz` počítá jen
+  variantu A.
+- Kryje to `SwapProjectionTests` (6 testů). Na umělém snímku rovné země s kalibrací levé D435 vrátí
+  opravená projekce body hloubky přesně (pod 1 mm) a hranu cesty do 0,3° a 2 cm. Původní projekce je
+  vedle o 2 cm a víc, resp. o víc než 1°. Test padne, když se vynechají extrinsiky, použije se vzorec
+  `W−PP` nebo se neotočí znaménka tangenciálního zkreslení.
+- ⚠️ Na zařízení neběželo. Zapnout patří spolu s přeměřením montáže (`montaz` nad jízdou se
+  `swapproj=fixed`).
+
 ## Otevřené úkoly (→ registr)
 
 Stav a data vede [registr úkolů](ukoly.md); tady je jen seznam, co se téhle oblasti týká.

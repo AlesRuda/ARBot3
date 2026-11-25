@@ -94,6 +94,25 @@ namespace ARBot.Telemetry
             Num<RobotStateMsg>("σω [°/s]", m => Deg(StateSigma.Omega(m.Covariance)),
                 "Nejistota úhlové rychlosti z kovariance EKF. Přepínač Azimut se neuplatňuje.", "F2"),
 
+            // --- chybove stavy senzoru (RobotStateMsg verze 3, doc/plan-ekf-chyby-senzoru.md) ---
+            // Prazdno = fuze stav nema (vychozi ekfgyrobias=false) nebo je zprava starsi.
+            Num<RobotStateMsg>("bias gyra [°/h]", m => SensorErrorDegPerHour(m, StateLayout.GyroBiasName, std: false),
+                "Odhad biasu gyra (osa Z) ve fúzi: gyro měří ω + bias. Učí se hlavně v klidu "
+                + "(kola stojí, ekfstill=true), za jízdy jen slabě z kompasu a GPS kurzu.\n\n"
+                + "Prázdno = fúze ho nemá (ekfgyrobias=false). Naměřeno: kompenzované gyro VN100 "
+                + "v klidu 0,1–62,6 °/h, 1. 10. 2026 ~176 °/h.", "F1"),
+            Num<RobotStateMsg>("σ bias gyra [°/h]", m => SensorErrorDegPerHour(m, StateLayout.GyroBiasName, std: true),
+                "Nejistota odhadu biasu gyra. Za jízdy roste (náhodná procházka), v klidu klesá.", "F1"),
+            Num<RobotStateMsg>("bias kompasu [°]", m => SensorErrorDeg(m, StateLayout.CompassBiasName, std: false),
+                "Odhad biasu kompasu ve fúzi: kompas měří kurz + bias. Učí se z GPS kurzu za jízdy "
+                + "a z kurzu koridoru. Ve stání se nepredikuje (bez útlumu a šumu), měření kompasu "
+                + "ho ale mohou posunout i tam.\n\n"
+                + "Prázdno = fúze ho nemá (ekfcompassbias=false). Za zdravé jízdy jednotky stupňů "
+                + "(RMS 3,8° přes 14 jízd); nad 15° déle než 10 s to hlásí Trace (porucha VPE, železo).", "F2"),
+            Num<RobotStateMsg>("σ bias kompasu [°]", m => SensorErrorDeg(m, StateLayout.CompassBiasName, std: true),
+                "Nejistota odhadu biasu kompasu. Za jízdy klesá s GPS kurzem a roste k ustálené hodnotě "
+                + "(4°), ve stání neroste.", "F2"),
+
             // --- skutecna poza (ground truth, jen virtualni HW) ---
             // Emituje se na temze tiku a se stejnym casem jako RobotStateMsg, takze rozdil proti
             // sloupcum X/Y/theta vyse je primo chyba lokalizace. Viz doc/virtual-hw.md.
@@ -514,6 +533,32 @@ namespace ARBot.Telemetry
         /// </summary>
         private static double? Deg(double? rad)
             => rad.HasValue ? Conversions.Rad2Deg(rad.Value) : (double?)null;
+
+        /// <summary>
+        /// Chybovy stav senzoru z <see cref="RobotStateMsg.SensorErrors"/> (rad/s) prevedeny na
+        /// °/h; <c>null</c>, kdyz ho zprava nenese.
+        /// </summary>
+        private static double? SensorErrorDegPerHour(RobotStateMsg m, string name, bool std)
+        {
+            if (m.SensorErrors == null) return null;
+            foreach (var e in m.SensorErrors)
+                if (e.Name == name)
+                    return Konecne(Conversions.Rad2Deg(std ? e.Std : e.Value) * 3600.0);
+            return null;
+        }
+
+        /// <summary>
+        /// Chybovy stav senzoru z <see cref="RobotStateMsg.SensorErrors"/> (rad) prevedeny na °;
+        /// <c>null</c>, kdyz ho zprava nenese.
+        /// </summary>
+        private static double? SensorErrorDeg(RobotStateMsg m, string name, bool std)
+        {
+            if (m.SensorErrors == null) return null;
+            foreach (var e in m.SensorErrors)
+                if (e.Name == name)
+                    return Konecne(Conversions.Rad2Deg(std ? e.Std : e.Value));
+            return null;
+        }
 
         /// <summary>NaN (zprava bez clanku/cidel) na chybejici hodnotu - prazdno, ne „NaN“.</summary>
         private static double? Konecne(double v) => double.IsFinite(v) ? v : (double?)null;

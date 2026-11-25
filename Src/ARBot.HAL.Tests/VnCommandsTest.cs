@@ -235,6 +235,24 @@ namespace ARBot.HAL.Tests
         }
 
         [Test]
+        public void Registr75_SkupinyAMaskyHexadecimalne()
+        {
+            // VN vraci registr 75 hex (krome delitele frekvence); dekadicky padal na '071A'
+            // (revize faze 5b, 25. 11. 2026).
+            var b = System.Text.Encoding.ASCII.GetBytes(VnCommands.Frame("VNRRG,75,1,8,14,071A,0102"));
+            Assert.That(VnCommands.TryParseResponse(b, 75, out var v, out string problem), Is.True, problem);
+            Assert.That(v, Is.EqualTo(new double[] { 1, 8, 0x14, 0x071A, 0x0102 }));
+        }
+
+        [Test]
+        public void NecitelnaHodnota_ProblemSeVrati_NePise()
+        {
+            var b = System.Text.Encoding.ASCII.GetBytes(VnCommands.Frame("VNRRG,21,0.2,x,0.4"));
+            Assert.That(VnCommands.TryParseResponse(b, 21, out _, out string problem), Is.False);
+            Assert.That(problem, Does.Contain("necitelna"));
+        }
+
+        [Test]
         public void PrazdnyNeboKratkyVzorek_NespadneAVratiFalse()
         {
             Assert.That(VnCommands.TryParseResponse(null, 23, out _), Is.False);
