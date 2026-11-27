@@ -341,9 +341,18 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   Proti mediánu kurzu ze zdrojů (způsob ARBot2, `ARBot.Analyze kurzmedian`, 25. 11.) je V1 na zdravých
   jízdách vyrovnaný a na špatném kompasu lepší, plynulost má EKF; ⚠️ výhoda mediánu „s GPS“ byla
   artefakt reference (směr posunu GPS na přímých úsecích nadržuje mediánu), viz [ekf-fusion.md](doc/ekf-fusion.md).
+  **Vyhodnocení pro provoz (25. 11.):** bias gyra nezapínat (neutrální, bias kompenzovaného gyra jede
+  se změnou teploty); bias kompasu ano, ale zkušební jízdou a s pojistkou „při alarmu nebrat kompas“,
+  která v kódu zatím není — viz plan-ekf-chyby-senzoru.md, sekce „Vyhodnocení pro provoz“.
   Se zapnutým biasem se kurz ze `start=` do EKF nevkládá, převezme ho kompas (O3, autor 24. 11.).
   **Fáze 3 (korelovaná chyba GPS) je odložená** (autor 25. 11., specifikace a A0 v
   [plan-ekf-faze3-gps.md](doc/plan-ekf-faze3-gps.md)); místo ní jen hlídač rozchodu GPS s pózou.
+  Protifakt `gpsduvera` (25. 11.): `gpsposstd` 10 zlepší polohu bez koridoru (od osy p50 −0,29 m,
+  p90 −0,90 m), 3 je moc; zisk je z vyšší autority GPS, kterou stav `ε` nedá. Od 26. 11. je v kódu
+  σ za jízdy `gpsposstdmoving=` (výchozí vypnuto; jede = kola nebo GPS rychlost, gyro se nepta).
+  Přehrání G10m (10 za jízdy, 30 ve stání) dá zisk G10 bez jeho ceny ve stání; skok po rozjezdu je
+  +0,03 m, nejhorší v Kole 4 (0,39 m). 5 je moc. Bez hold-outu, na HW neběželo, zapnutí rozhodne autor
+  (`lok-gps-vyssi-duvera-za-jizdy`).
   **Fáze 4 (měřítko kol) rozborem 25. 11.: stav teď nezavádět** — `k_v` je na Modřanech konstanta,
   fúze vidí hlavně vadu razítek, `k_ω` kinematicky ~1,00 („3–7 % v zatáčkách“ byla razítka a starý
   obvod); znovu posoudit po první jízdě s časem jednotky.

@@ -493,8 +493,9 @@ z devlogu a tohoto souboru, pravá od 14. 9. odvozeně na `2-1.4` podle kernel l
   m/n`". Kroky: `vycteni seznamu zarizeni`, `vytvoreni zarizeni`, `cteni udaju`. Po první jízdě
   s novou binárkou se tak ukáže, jestli hypotéza sedí (hlášky „preskoceno" a 0 záseků A), nebo ne.
 - Společný spouštěč obou kamer (souběžná zamrznutí ≥ 5 s 19. a 25. 9.; 1. 10. navíc šest souběžných
-  mezer 1–3,4 s) míří na hub, řadič, napájení nebo sdílený kontext; 11. 10. přímo v desce a na jiném
-  zdroji nebylo za 3,1 h žádné zamrznutí — to ale testuje jen spouštěč, ne zásek.
+  mezer 1–3,4 s) míří na hub, řadič, napájení nebo sdílený kontext; 11. 10. přímo v desce na USB-C
+  zdroji k Pi (mimo měnič) nebylo za 3,1 h žádné zamrznutí a 22. 11. s měničem D42V110F5 za 3 h taky ne — to ale
+  testuje jen spouštěč, ne zásek.
 
 #### ⚠️ Zásek má DVĚ podoby a ta druhá se dlouho schovávala
 
@@ -563,13 +564,20 @@ se to tak má nechat** — restart služby by přerušil misi, robot jede dál s
 [decisions.md](decisions.md), 24. 9. 2026). Registr:
 `hw-d435-vlakno-zatuhlo-po-restartu`. ⚠️ **Na zařízení neběželo.**
 
-### ❌ Dvě D435 přímo v desce: deska se při rozjezdu streamu RESETUJE (11. 10. 2026)
+### ⚠️ Dvě D435 přímo v desce: s měničem D24V90F5 se deska při rozjezdu streamu RESETOVALA (11. 10. 2026), s D42V110F5 drží 3 h ve stání (22. 11. 2026)
 
 Mělo jít o přeměření výpadků kamer **bez hubu** (společný hub a řadič obou kamer jsou podezřelí
 ze souběžných výpadků z 1. 10., `hw-d435-vypadky-za-provozu`). Změřit se to nedalo: s oběma
 kamerami přímo v USB3 portech desky (levá `fc000000`, pravá `fc400000`) se deska **tvrdě
 resetuje ve chvíli, kdy se rozjedou pipeline obou kamer** — journal z každého takového bootu končí
 kolem 8. s (zbytek se nestihl zapsat), pstore je prázdný, tedy výpadek napájení, ne pád jádra.
+
+Desku napájel z 12 V měnič **Pololu D24V90F5** (5 V, 9 A), od 22. 11. 2026 **D42V110F5**
+(5 V, 11 A); parametry obou v [Napájení elektroniky — měnič 5 V](#napájení-elektroniky--měnič-5-v).
+„Jiný“ zdroj večer 11. 10. byl **originální USB-C napájecí zdroj k Orange Pi**, tedy 5 V rovnou
+do desky **mimo měnič** (autor 27. 11. 2026). Kam byl připojený „externí“ zdroj bez proudového
+omezení, výslovně zapsané není; zápis z 11. 10. ho bere jako náhradu baterie, tedy nejspíš na
+vstupu měniče.
 
 | zapojení (vše přímo v desce) | výsledek |
 |---|---|
@@ -578,36 +586,52 @@ kolem 8. s (zbytek se nestihl zapsat), pstore je prázdný, tedy výpadek napáj
 | obě, externí zdroj, **obě USB 3.2** | pád do 0,1 s, deska pak 6 min mimo síť |
 | jen pravá | drží |
 | jen levá | drží |
-| obě, jiný zdroj (11. 10. večer) | drží, 3,1 h |
-| obě, **vyměněný zdroj v robotu** (22. 11.) | drží, 3 h |
+| obě, originální USB-C zdroj k Pi, mimo měnič (11. 10. večer) | drží, 3,1 h |
+| obě, **měnič D42V110F5 místo D24V90F5** (22. 11.) | drží, 3 h |
 
 - **Baterie to není** (externí zdroj bez proudového omezení, pád trvá) a není to ani jedna
   kamera nebo port — vadí až **současný rozjezd dvou kamer** napájených z desky. Na napájeném hubu
   tytéž kamery jezdily týdny.
-- **Ustálený úbytek je malý:** 5 V na liště desky 4,90 V bez kamery, 4,85 V s jednou streamující.
-  Deska je napájená **měničem 9 A z 12 V** (výstup nejde zvednout), kapacita tedy stačí. Zbývá
+- **Ustálený úbytek je malý** (11. 10., multimetr, měnič D24V90F5): 5 V na liště desky 4,90 V bez
+  kamery, 4,85 V s jednou streamující. Deska byla napájená **měničem Pololu D24V90F5 (5 V, 9 A)
+  z 12 V** (výstup nejde zvednout), kapacita tedy stačí. ⚠️ To byla úvaha z jmenovitých 9 A:
+  odběr se dvěma kamerami změřený není a podle grafu výrobce dá D24V90F5 při 12 V bez chladiče
+  trvale ~8 A (upřesněno 27. 11. 2026). S D42V110F5 dává měnič **4,98 V** (autor, 27. 11. 2026;
+  místo a odběr při měření neuvedené). Zbývá
   **krátký propad při skoku odběru** (rozjezd streamů a laserových projektorů), který multimetr
   nezachytí. Podporuje to i to, že zapojení jedné kamery za běhu jednou shodilo zařízení na dvou
   jiných řadičích (USB 2 hub s motorovou jednotkou a pravou kameru), data nesdílí nic, jen 5 V.
   ⚠️ Osciloskopem propad chycený **není**.
 - ✅ **Večer téhož dne na JINÉM zdroji obě kamery přímo v desce drží** (3,1 h bez restartu
-  desky) — příčinou resetů je tedy napájecí cesta před měničem, ne kamery ani deska. Čím se zdroje
-  liší a co z toho plyne pro napájení z baterie (s ní deska padala taky), zbývá zjistit; v úvahu
-  dál přichází **kondenzátor u vstupu desky** (1 000–2 200 µF low-ESR) nebo napájení kamer mimo
-  desku (USB 3 injektor). Softwarová varianta (rozjíždět kamery postupně) by nepokryla restart
-  pipeline za provozu.
+  desky). Byl to **originální USB-C zdroj k Orange Pi, mimo měnič** (autor 27. 11. 2026) —
+  příčinou resetů je tedy napájecí cesta, ne kamery ani deska, a ukazuje to na **měnič
+  D24V90F5**. ⚠️ Stálo tu „napájecí cesta **před měničem**“
+  (doplněno 12. 10., `5a3a706`, opraveno 27. 11. 2026) — USB-C zdroj měnič obchází, takže běh
+  ukazuje spíš opačně. Potvrdil to běh 22. 11.: ze 4 článků
+  LiFePO4 jako při resetech, jen s novým měničem, deska drží (níž). **Podle autora D24V90F5
+  vadný nebyl, jen jeho vlastnosti neodpovídaly požadavkům** (27. 11. 2026); které, neuvedl. Do výměny se v úvahu bral **kondenzátor u vstupu desky**
+  (1 000–2 200 µF low-ESR) nebo napájení kamer mimo desku (USB 3 injektor); dnes jsou to zálohy,
+  kdyby D42V110F5 za jízdy nestačil. Softwarová varianta (rozjíždět kamery postupně) by nepokryla
+  restart pipeline za provozu.
 - ✅ **A měření bez hubu tím proběhlo:** stojící robot, 3,1 h, **0 zamrznutí streamu, 0 restartů
   pipeline, 0 tvrdých záseků** (na hubu 28. 9. 4,1 zamrznutí/h). ⚠️ Současně se ale změnil i zdroj
-  (a chyběla motorová jednotka), takže hub od napájení odliší až kontrolní běh na témž zdroji
-  s kamerami na hubu. SoC bez větráku ustálený na 63–65 °C (škrcení od 75 °C).
-- ✅ **22. 11. 2026 s vyměněným zdrojem v robotu** (autor) deska s oběma kamerami přímo
+  (a chyběla motorová jednotka), takže hub od napájení odliší až kontrolní běh na témž napájení
+  s kamerami na hubu (dnes tedy s deskou na měniči D42V110F5). SoC bez větráku ustálený na
+  63–65 °C (škrcení od 75 °C).
+- ✅ **22. 11. 2026 s vyměněným měničem 5 V v robotu** (autor: Pololu D42V110F5 místo D24V90F5,
+  vyměněný asi půl hodiny před během, model zapsaný 27. 11.; do té doby tu stálo „vyměněný zdroj“) deska s oběma kamerami přímo
   nabootovala bez resetu a stojící robot jel **3 h (14:18–17:18): 0 zamrznutí, 0 restartů
   pipeline, 0 `QueryDevices selhalo`, 0 `NativeCallWatch`**, služba bez restartu, obě kamery
-  celou dobu na 5 Gb/s. Tentokrát s motorovou jednotkou a s větrákem (SoC 33–38 °C, NVMe do
-  43 °C); ⚠️ VN100 ani GPS připojené nebyly. Bez hubu je to dohromady **6,1 h bez jediné
+  celou dobu na 5 Gb/s. Tentokrát ze 4 článků LiFePO4 (autor), s motorovou jednotkou a s větrákem
+  (SoC 33–38 °C, NVMe do 43 °C); ⚠️ VN100 ani GPS připojené nebyly. Bez hubu je to dohromady **6,1 h bez jediné
   události** — na hubu by se za tu dobu čekalo ~25 zamrznutí a 4,9–8,5 tvrdých záseků (P(0)
-  0,02–0,7 %). Hub od napájení to pořád neodliší (oba běhy jely na jiném zdroji než ty na hubu)
-  a za jízdy to ověřené není; krátké souběžné výpadky obou kamer journal nevidí.
+  0,02–0,7 %). Hub od napájení to pořád neodliší: oba běhy jely na jiném napájení než ty na hubu
+  (ty nejspíš na D24V90F5; kdy byl do robotu osazený, zapsané není), 11. 10. večer na USB-C
+  zdroji mimo měnič, 22. 11. na D42V110F5 — souhrn 6,1 h tedy sčítá dva různé stavy napájení. Za jízdy
+  to ověřené není; krátké souběžné výpadky obou kamer journal nevidí. **Podle autora D24V90F5
+  vadný nebyl, jen jeho vlastnosti neodpovídaly požadavkům** (27. 11.); které, neuvedl —
+  katalogové rozdíly jsou v [Napájení elektroniky — měnič 5 V](#napájení-elektroniky--měnič-5-v), ale odezvu na skok zátěže neuvádí ani
+  jeden z nich. **Kamery jsou od výměny v robotu přímo v desce** (autor 27. 11.), hub v cestě není.
 - **Levá kamera chce dobrý kabel.** Přímo v desce naskočila **jen na USB 2** se třemi kabely
   (včetně kabelu pravé kamery, se kterým pravá jede na 5 Gb/s), na obou portech i po otočení
   USB-C — a s kabelem, který vedl do hubu, hned na SuperSpeed. Její SuperSpeed linka je tedy na
@@ -844,3 +868,44 @@ Poznámky:
 - Spotřeba změřená není; odhad 50–80 W za jízdy (elektronika ~20 W) dává z 15 Ah 2–3 h provozu.
   Ze záznamu jde odhadnout jen zčásti — `MotorStateBase` nese proudy **motorů**, ne proud
   z baterie.
+
+## Napájení elektroniky — měnič 5 V
+
+- **Desku Orange Pi napájí z 12 V step-down měnič Pololu D42V110F5 (5 V, 11 A,
+  [pololu.com #5671](https://www.pololu.com/product/5671)), od 22. 11. 2026** — autor ho vyměnil asi
+  půl hodiny před během 14:18–17:18, ve kterém se deska se dvěma D435 přímo v desce neresetovala
+  (viz „Dvě D435 přímo v desce“ výš). Před ním to byl **Pololu D24V90F5 (5 V, 9 A,
+  [#2866](https://www.pololu.com/product/2866))**. Model zapsal autor 27. 11. 2026; do té doby
+  v repu stálo jen „měnič 9 A z 12 V“ a „vyměněný zdroj“. Kamery jsou od výměny v robotu přímo
+  v desce a měnič dává 4,98 V (autor 27. 11.; místo a odběr při měření neuvedené).
+- **Resety dělal D24V90F5 — podle autora ne jako vadný kus, ale proto, že jeho vlastnosti
+  neodpovídaly požadavkům** (27. 11. 2026). Sedí s tím měření: z baterie přes D24V90F5 deska
+  s oběma kamerami padala, na originálním USB-C zdroji k Pi, který měnič obchází, držela (11. 10.)
+  a ze 4 článků LiFePO4 s D42V110F5 taky (22. 11.). **Která vlastnost to byla, zapsané není** —
+  rozdíly v tabulce jsou kandidáti, ne příčina.
+- Parametry z webu výrobce (produktové stránky, specifikace a grafy, čteno 27. 11. 2026 a ověřeno
+  druhým nezávislým čtením). Hodnoty z grafů jsou odečtené z obrázku. Trvalý proud (±0,2 A) platí
+  **bez chladiče a bez proudění vzduchu** (u D42V110F5 výslovně při pokojové teplotě, u D24V90F5
+  teplota uvedená není), tedy ne v krabici robotu:
+
+| | D24V90F5 (do 22. 11.) | D42V110F5 (od 22. 11.) |
+|---|---|---|
+| výstup | pevných 5 V ±4 %, jde jen snížit (rezistor FB–VOUT) | pevných 5 V ±3 % |
+| vstup | 5–38 V | 5–60 V |
+| trvalý proud při 12 V / 14,6 V (graf) | ~8,0 / ~7,6 A; 9 A z názvu bez chladiče nedá při žádném napětí | ~15,5 / ~15 A; 11 A z názvu platí při 42 V |
+| úbytek (dropout) | ~0,5 V naprázdno, ~1,0 V při 5 A, ~1,4 V při 9 A | ~0,03 V při 1 A, ~0,15 V při 6 A, ~0,29 V při 10 A |
+| spínání | ~470 kHz (při malé zátěži klesá; počet fází výrobce neuvádí) | dvě fáze, ~800 kHz při velké zátěži (bez sekundární fáze ~400 kHz), ve výchozím PFM při malé klesá |
+| účinnost při 12 V (graf) | ~93 % při 3–6 A, ~91 % při 9 A | ~94 % při 2–8 A, ~93 % při 12 A |
+| ochrany | přepólování, nadproud a zkrat, tepelné vypnutí (~160 °C), soft start, podpětí (vypne pod 4,2 V) | přepólování, nadproud (proud „plynule omezí“, ale podle výrobce ne pro všechny kombinace napětí a zátěže; kde hrozí zátěž nad křivkou z grafu, radí zvážit pojistku nebo jistič), tepelné vypnutí, soft start |
+| power good (PG) | log. 0 pod 90 % výstupu | log. 0 o víc než 8 % pod nebo 10 % nad, i během soft startu |
+| rozměry, hmotnost | 40,6 × 20,3 × 7,6 mm, 4,8 g | 31,8 × 43,2 × 9 mm, 15 g |
+
+- **Odezvu na skok zátěže ani výstupní kapacitu neuvádí ani jeden** — a právě krátký propad při
+  skoku odběru (rozjezd dvou kamer) byl 11. 10. podezřelý mechanismus. Hodnotu proudového limitu
+  ani jeho režim (hiccup / foldback) neuvádí ani jeden.
+- Pololu vede D24V90F5 mezi staršími nebo hůř dostupnými výrobky, rodinu D42V110Fx mezi novějšími
+  a doporučenými (kategorie step-down regulátorů, 27. 11. 2026) — pro náhradní kus tedy D42V110F5.
+- **Zapsané není:** kam měnič do desky vstupuje (USB-C, nebo 5V piny), co dalšího visí na 5 V
+  (USB hub, větrák, LED pásek), jestli je u vstupu desky kondenzátor (11. 10. navržený) a za jakého
+  odběru se měřilo 4,98 V (s D24V90F5 na liště 4,90 V bez kamery, 4,85 V s jednou). Registr:
+  `hw-d435-primo-do-desky-reset`.

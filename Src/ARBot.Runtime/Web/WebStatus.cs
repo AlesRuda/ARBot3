@@ -1272,7 +1272,12 @@ namespace ARBot.Robot.Web
             if (duvod != null)
                 sb.Append(",\"gpsOdmitnuto\":\"").Append(Escape(duvod)).Append('"');
             else
+            {
                 Num(sb, "gpsStd", ARBot.Common.Runtime.DefaultMeasurementMapper.PositionStd(g, cfg));
+                // Za jizdy jina sigma (gpsposstdmoving=); gpsStd je pak ta ve stani.
+                if (cfg.GpsPosStdMoving > 0)
+                    Num(sb, "gpsStdJizda", ARBot.Common.Runtime.DefaultMeasurementMapper.PositionStd(g, cfg, moving: true));
+            }
 
             void Num(StringBuilder b, string name, double? v)
             {
@@ -1533,7 +1538,7 @@ var popisky={running:'běží',x:'X [m]',y:'Y [m]',theta:'kurz [rad]',v:'rychlos
  cpu:'CPU procesu [%]',missedTicks:'zameškané takty',battery:'baterie [V] (z BMS, jinak medián 5 s z motorů)',
  batterySoc:'baterie [%] (BMS)',batteryCurrent:'proud baterie [A] (+ nabíjení)',batteryCells:'články',
  batteryTemp:'teplota BMS [°C]',batteryAh:'kapacita',
- gpsFix:'GPS fix',gpsSat:'GPS družic',gpsDop:'GPS DOP',gpsStd:'GPS sigma polohy [m]',
+ gpsFix:'GPS fix',gpsSat:'GPS družic',gpsDop:'GPS DOP',gpsStd:'GPS sigma polohy [m]',gpsStdJizda:'GPS sigma polohy za jízdy [m]',
  gpsOdmitnuto:'GPS se NEPOUŽÍVÁ',gpsRozchod:'GPS proti póze [m] (medián 30 s)',
  missionCode:'kód',missionAbort:'přerušeno',missionCodes:'QR kódy',missionReject:'kód ZAMÍTNUT',
  corridor:'koridor',corridorWidth:'šířka koridoru [m]',

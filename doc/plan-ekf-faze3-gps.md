@@ -44,6 +44,124 @@ Všechny čtyři záznamy jely s `gpsposstd=30` (ze záznamu).
 - **Rozhodovací bod (i)** z § 10 tím pro ustálené stání padá: samostatná oprava V0fs kvůli vadě 1
   potřeba není. Usazování po startu je jiná otázka (kam se robot na startu „posadí“), ne vada 1.
 
+## Protifakt: co dá větší důvěra v GPS polohu (`gpsduvera`, změřeno 25. 11. 2026)
+
+Na dotaz autora („bias polohy GPS by umožnil zvednout důvěru v GPS a jemněji měřit polohu při jízdě“)
+se před stavem `ε` změřilo, co dá samotné zvýšení důvěry. `ARBot.Analyze gpsduvera` přehraje fúzi
+nad 20 jízdami (17. 9. vyřazená) s emulovanou opravou razítek odometrie ve variantách: dnes
+(`gpsposstd` 30), G10 (10), G3 (3), G3o (3 + šum kol 0,25 m/s), s biasem kompasu (+bc) a „fs“ (ve stání
+podle kol se GPS poloha nebere), každá s koridorem (S) i bez něj (BEZ). Měří proti referencím
+nezávislým na GPS: příčná poloha z kamer proti poloze pózy vůči ose hrany mapy (kamera − mapa),
+odstup od osy sítě, opakovaný průchod a stání; souhrn `doc/skripty/gpsduvera/souhrn.py`. Výsledky
+prověřila adversariální kontrola (čtyři nezávislí agenti: statistika, platnost referencí, vedlejší
+škody, srovnání s touto specifikací); jejich nástroje leží mimo repozitář, čísla jsou tady.
+
+**Zisk — jen tam, kde chybí koridor, a až po ~2 minutách jízdy:**
+- BEZ koridoru odstup od osy sítě: G10 p50 −0,29 m, p90 −0,90 m (16 : 3, Wilcoxon p 0,001), G3
+  −0,63 / −0,74 m; drží i na zdravém kompasu (G10 −0,31 m, 9 : 1) a bez čtyř rozbitých jízd
+  (G10 −0,09 / −0,20 m, 12 : 3). Kamera − mapa BEZ na jízdách se zdravým kompasem a koridorem v datech
+  (8): G10 −0,76 / −0,94 m, G3 −1,15 / −1,96 m (8 : 0, p 0,008); na špatném kompasu (4) nic.
+- Celý zisk vzniká **po 120 s jízdy** (v prvních 0–120 s jsou G10 i G3 jako dnes): je to stahování
+  driftu mrtvého odhadu, ne jemnější měření na krátké škále. Opakovaný průchod a kurz proti koridoru se
+  nemění (±0,03 m, ±0,03°).
+- S koridorem G10 nic nemění (kamera − mapa ±0,001 m).
+- Bias kompasu samotný dá BEZ koridoru od osy −0,39 m p50 — podobně jako G10. Část zisku větší
+  důvěry v GPS tedy jen kompenzuje příliš sebevědomý mrtvý odhad.
+
+**Cena a škody:**
+- **G3 je moc:** v Kole 4 leží GPS 7 m od cesty a přetáhne pózu i proti přijímanému koridoru (kamera −
+  mapa p50 0,07 → 2,87 m, p90 0,37 → 5,11 m); G10 drží (0,07 / 0,48 m). Bez koridoru při slabé GPS
+  (Kolo3a) odnese G3 pózu z cesty (od osy p90 7,2 → 10,8 m).
+- **Podélně koridor nechrání:** z vneseného posunu GPS 10 m podél cesty převezme póza za 120 s dnes
+  0,2 m, G10 0,9 m, G3 4,2 m (dojezd do zóny, místo odbočení).
+- **Hlídač rozchodu GPS s pózou oslepne:** s G3 0 alarmů v 8 jízdách (dnes 6 epizod), vnesený příčný
+  posun 10 m neohlásí; G10 si část alarmů nechá. Hlídač by musel srovnávat GPS s koridorem nebo
+  s odometrií, ne s fúzovanou pózou.
+- **Stání:** póza se za GPS stahuje (S: G10 výchylka +0,12 m, G3 +0,67 m). Měřítko ale měří stažení ke
+  GPS, ne jen chybu — skutečná cena je doložená po studeném startu (Kolo3a) a v Kole 3b, na 1. 10. šlo
+  o opravu ujeté pózy.
+- **„fs“ (GPS ve stání vůbec nebrat)** cenu stání odstraní, ale přesune ji do skoku po rozjezdu (G10fs
+  +0,06 m p50, Kolo4 G3fs 1,95 m, slabý studený start 17. 9. 6,5 m). Lepší je **„r“ — ve stání vrátit
+  dnešní σ 30** (emulováno decimací fixů): zisk stejný (od osy −0,34 / −0,97 m), stání jako dnes, skoky
+  menší (Kolo4 0,20 m, 17. 9. 4,2 m).
+- **Inicializace na slabém prvním fixu:** první fix měl DOP až 9,5 (16. 9.), σ inicializace je dnes bez
+  DOP. **DOP jako pojistka nefunguje** (chyba GPS na něm na našich datech nezávisí; Kolo4 7 m při PDOP 1,7).
+- Skoky pózy, mazání gridu, únik do odometrické pózy ani přiřazení hrany se nezhorší (podlaha 3 m
+  v `EdgeAssociator`).
+
+**Co to znamená pro tuto fázi:** měřený zisk je zisk z **vyšší dlouhodobé autority GPS** (S0 ×9 u G10).
+Stav `ε` v kotvě S0 = dnešek ho z definice nedá; aby ho dal, musel by mít τ ≈ 6 s (rozpor s naměřeným
+T_d ≥ 30–46 s) nebo nepoctivé k ≈ 0,29 m/DOP — byl by to G10 se stavem navíc. Strukturní přínosy fáze 3
+jsou v datech malé (kurz ≤ 0,03°, koridor +0,001 m, skok po rozjezdu +0,05 m). **Fáze 3 zůstává
+odložená**; vracet se k ní má smysl až po zpoctivění mrtvého odhadu (bias kompasu, šum a měřítko kol),
+protože jinak přírůstky GPS skončí v `ε` místo v póze (§ 6).
+
+**Levný krok bez nového stavu** (návrh z 25. 11.; σ podle jízdy je od 26. 11. v kódu, viz níž): za jízdy `gpsposstd` 10, ve stání dnešních 30
+(klid podle § 5: kola, gyro a GPS rychlost, ne jen kola), inicializace polohy se σ × DOP nebo z okna
+kvality, hlídač rozchodu s referencí z koridoru nebo z odometrie a případně pojistka „GPS daleko od sítě“
+(medián GPS od osy za 10 s nad 5 m → zpět σ 30). Před změnou profilu přehrát přesně tuto variantu
+(přepnutí σ, ne emulaci decimací) nad dev i test sadou a doměřit: skoky po rozjezdu, kamera − mapa
+s filtrem |HeadingDisagreement| < 20° a zvlášť jedna hrana, podíl nad 2 m od osy (polovina šířky je
+všude 1,5 m, mapy nemají šířky) a úseky stání až po inicializaci z depa. ⚠️ Vše jsou přehrání starých
+záznamů (před přestavbou dílů z PLA); „dnes“ s opravenou odometrií je protifakt vzdálený od skutečné
+jízdy 0,1–6 m. Na zařízení nic z toho neběželo.
+
+### Přesná podoba v kódu: `gpsposstdmoving=` (26. 11. 2026)
+
+**Co je v kódu:** `FusionConfig.GpsPosStdMoving`, parametr `gpsposstdmoving=` [m], výchozí 0 = vypnuto
+(proud měření je bitově týž jako dřív, hlídá to `GpsPosStdMovingTests`). Kladná hodnota platí pro fix,
+u kterého robot **jede**: GPS hlásí rychlost aspoň `GpsMinSpeed` (0,3 m/s), nebo je poslední vzorek kol
+čerstvý (do 0,5 s) a kola nestojí aspoň `StillMinDurationSec` (0,5 s). Ve stání a bez údaje o kolech
+zůstává `gpsposstd`, DOP se násobí v obou případech. Stránka náhledu ukáže i σ za jízdy.
+- **Odchylka od § 5:** gyro se nepta. Otáčení na místě polohu nemění, takže pro σ polohy je klid
+  „neposouvá se“. Rychlost z GPS klid ruší kvůli dávkám nulových rychlostí kol za jízdy
+  (`hw-motor-davka-po-zaseku`) a přenášenému robotu.
+- **Inicializace se σ × DOP** (`GpsInitStdByDop`, jen pole bez parametru) **nemá žádný účinek**:
+  G10m+di proti G10m je na všech měřítkách do 0,01 m. Parametr proto nevznikl.
+- **Pojistka „GPS daleko od sítě“ v kódu není:** při 10 m ji data nepotřebují (Kolo 4 drží, viz níž).
+  Hlídač rozchodu s nezávislou referencí taky ne.
+
+**Přehrání** (`gpsduvera --var=dnes,G10,G10m,G5m,G10m+bc,G10m+di`, tytéž jízdy jako výše, 17. 9.
+vyřazená; G10m = `gpsposstdmoving=10` a `gpsposstd` 30 ze záznamu). Rozhoduje mapper, ne emulace.
+Nová měřítka:
+- skok po rozjezdu = korekce pózy proti odometrické póze za 10 s po stání ≥ 10 s;
+- kamera − mapa jen při |HeadingDisagreement| < 20° a zvlášť jedna hrana;
+- podíl nad 2 m od osy;
+- stání až 5 s po inicializaci;
+- epizody hlídače rozchodu nad pózou varianty (`GpsDivergenceDetector`).
+
+| měřítko (rozdíl proti dnešku, záporný = lepší) | G10 | **G10m** | G5m | G10m + bias kompasu |
+|---|---|---|---|---|
+| BEZ koridoru: od osy p50 / p90 [m] | −0,29 / −0,90 | **−0,35 / −0,97** (16–17 : 3) | −0,67 / −1,14 | −0,38 / −1,18 |
+| BEZ: podíl nad 2 m od osy [p. b.] | −2,5 | **−3,3** (17 : 2) | −6,3 | −7,3 |
+| BEZ: kamera − mapa p90 [m] | −0,15 | **−0,43** (9 : 3) | −0,50 | −0,62 |
+| S koridorem: od osy p90 [m] | −0,13 | **−0,21** (14 : 5) | −0,29 | −0,25 |
+| S: kamera − mapa p50 [m] | +0,001 | **+0,001** | +0,001 | +0,001 |
+| S: výchylka ve stání p50 [m] | +0,12 (6 : 1 horší) | **+0,005** | +0,01 | +0,003 |
+| skok po rozjezdu p50 [m] (10 jízd, BEZ; S obdobně) | +0,001 | **+0,03** | +0,06 | +0,14 |
+| Kolo 4 (GPS 7 m od cesty) S: kamera − mapa p90 [m] | 0,20 → 0,41 | **0,20 → 0,24** | 0,20 → 0,92 | 0,20 → 0,55 |
+| Kolo 4: skok po rozjezdu [m] | 0,05 → 0,07 | **0,05 → 0,39** | 0,05 → 1,11 | 0,05 → 0,41 |
+| epizody hlídače rozchodu (S, součet 20 jízd) | −4 z 9 | **−4 z 9** | −6 | −6 |
+
+- **G10m dá zisk G10 bez jeho ceny ve stání.** Proti G10 je ve stání lepší na všech 7 jízdách se stáním
+  (výchylka S −0,18 m, BEZ −0,51 m). Jinak se od G10 liší jen skokem po rozjezdu (+0,03 m); od osy
+  a kamera − mapa do ±0,02 m.
+- **Cena je malá a soustředí se v Kole 4:** skok po rozjezdu je tam 0,39 m, kamera − mapa s koridorem
+  p90 0,24 m. S koridorem se kamera − mapa jinak nemění (+0,001 m, 4 jízdy o chlup horší).
+- **G5m je moc:** v Kole 4 přetáhne pózu proti koridoru (p90 0,92 m) a skočí 1,1 m. G10m je hranice,
+  kterou data snesou.
+- **S biasem kompasu se zisky sčítají** (bez koridoru od osy proti G10m dál −0,09 m, 15 : 4). Platí
+  za to kurzem proti koridoru p90 +0,07° (horší na 10 jízdách z 13) a skokem po rozjezdu +0,07–0,12 m.
+- **Hlídač rozchodu hlásí méně** (S 5 epizod místo 9). Z dat se nedá rozlišit, kolik z toho je
+  oslepnutí a kolik jen menší skutečná chyba pózy. Krok „hlídač s nezávislou referencí“ proto zůstává
+  otevřený (`lok-gps-vyssi-duvera-za-jizdy`).
+- **Robustnost:** bez `20261001-144638` (§ 9.6 ji vede jako „mimo“ kvůli skoku enkodérů, v `gpsduvera` je)
+  drží bez koridoru od osy p50 −0,22 m, p90 −0,86 m (15–16 : 3) a stání G10m proti G10 6 : 0.
+- ⚠️ **Hold-out tu není.** Varianta vznikla nad týmiž 20 jízdami, nad kterými se teď měřila; dělení
+  dev / test z § 9.6 se nepoužilo. Skoků po rozjezdu je jen 12 na 10 jízdách. Platí výhrady výš:
+  přehrání starých záznamů a protifakt s opravenou odometrií. **Na zařízení neběželo.** Zapnout
+  v profilu (`gpsposstdmoving=10` v `config/pi-provoz.cfg`) je rozhodnutí autora.
+
 ## Z čeho specifikace vychází
 
 **Skladba:**

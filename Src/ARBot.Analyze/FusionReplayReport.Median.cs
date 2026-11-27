@@ -19,7 +19,8 @@ namespace ARBot.Analyze
         /// median — a porovna ho s fuzi, jak jela (V0), a s fuzi bez GPS kurzu (V0-h). Od 25. 11. 2026
         /// i s biasem kompasu jako stavem EKF (V1, V1-h; <c>ekfcompassbias</c>, faze 2) a diagnosticky
         /// s podlahou σ kompasu 10° misto 5° (V0 k10): overuje, jestli median vyhrava tim, ze dava GPS
-        /// kurzu vetsi vahu.
+        /// kurzu vetsi vahu. A s biasem gyra a klidem (V2, faze 1) a s obema biasy (V3, V3-h, V3nk) —
+        /// vyhodnoceni "zapnout biasy na robotu" (doc/plan-ekf-chyby-senzoru.md).
         ///
         /// <para><b>Reference musi byt nezavisla na vstupech:</b> varianty bez GPS (median VN + koridor,
         /// V0-h) se meri proti Doppler kurzu GPS na primych usecich, varianty s GPS (median vsech, V0)
@@ -107,6 +108,14 @@ namespace ARBot.Analyze
                                  keep: BezGpsKurzu, tweak: f => f.CompassBiasState = true).Samples;
             var v0k10 = RunVariant("V0 k10 EKF s podlahou kompasu 10 deg", drove, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs,
                                    tweak: f => f.CompassHeadingStdFloor = 10 * Math.PI / 180).Samples;
+            // Faze 1 (bias gyra + klid, ekfgyrobias + ekfstill) samostatne a s biasem kompasu (25. 11. 2026,
+            // vyhodnoceni "ma smysl biasy zapnout na robotu").
+            static void Gb(ARBot.Common.Fusion.FusionConfig f) { f.GyroBiasState = true; f.StillRateStd = ARBot.Common.Fusion.FusionConfig.StillRateStdDefault; }
+            var v2 = RunVariant("V2 EKF + bias gyra a klid", drove, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs, tweak: Gb).Samples;
+            var v3 = RunVariant("V3 EKF + bias gyra, klid a bias kompasu", drove, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs,
+                                tweak: f => { Gb(f); f.CompassBiasState = true; }).Samples;
+            var v3h = RunVariant("V3-h jako V3 bez GPS kurzu", drove, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs,
+                                 keep: BezGpsKurzu, tweak: f => { Gb(f); f.CompassBiasState = true; }).Samples;
             double Ekf(List<Sample> s, DateTime t) => TryPoseAt(s, t, out var q) ? q.Th : double.NaN;
 
             var odhady = new List<(string Name, Func<DateTime, double> F, bool SGps)>
@@ -120,6 +129,9 @@ namespace ARBot.Analyze
                 ("EKF + bias kompasu (V1)", t => Ekf(v1, t), true),
                 ("EKF + bias bez GPS kurzu (V1-h)", t => Ekf(v1h, t), false),
                 ("EKF kompas 10 deg (V0 k10)", t => Ekf(v0k10, t), true),
+                ("EKF + bias gyra a klid (V2)", t => Ekf(v2, t), true),
+                ("EKF + oba biasy (V3)", t => Ekf(v3, t), true),
+                ("EKF + oba biasy bez GPS kurzu (V3-h)", t => Ekf(v3h, t), false),
             };
 
             Console.WriteLine();
@@ -249,6 +261,8 @@ namespace ARBot.Analyze
                 var v0nk = drove ? RunVariant("V0nk EKF bez koridoru", false, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs).Samples : v0;
                 var v1nk = drove ? RunVariant("V1nk EKF + bias bez koridoru", false, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs,
                                               tweak: f => f.CompassBiasState = true).Samples : v1;
+                var v3nk = drove ? RunVariant("V3nk EKF + oba biasy bez koridoru", false, c, ctx.Origin, ctx.Net, ctx.MaxEdge, ctx.Msgs,
+                                              tweak: f => { Gb(f); f.CompassBiasState = true; }).Samples : v3;
                 double Med2(DateTime t)
                 {
                     var a = new List<double>(2);
@@ -273,7 +287,8 @@ namespace ARBot.Analyze
                     foreach (var (nm, f) in new (string, Func<DateTime, double>)[]
                              {
                                  ("MEDIAN VN+GPS (bez koridoru)", Med2), ("EKF bez koridoru (V0nk)", t => Ekf(v0nk, t)),
-                                 ("EKF + bias bez koridoru (V1nk)", t => Ekf(v1nk, t)), ("jen VN yaw", t => Posledni(vn, t, 0.1) ?? double.NaN),
+                                 ("EKF + bias bez koridoru (V1nk)", t => Ekf(v1nk, t)), ("EKF + oba biasy bez koridoru (V3nk)", t => Ekf(v3nk, t)),
+                                 ("jen VN yaw", t => Posledni(vn, t, 0.1) ?? double.NaN),
                              })
                     {
                         var s = Skore(kb.Select(x => Wrap(f(x.T) - x.K.Value)));

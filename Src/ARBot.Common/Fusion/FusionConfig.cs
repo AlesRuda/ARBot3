@@ -133,6 +133,34 @@ namespace ARBot.Common.Fusion
         /// </summary>
         public double CompassHeadingGate = 0;
         public double GpsPosStd = 1.5;         // [m]
+
+        /// <summary>
+        /// Sigma polohy z GPS na jeden fix <b>za jizdy</b> [m]; parametr <c>gpsposstdmoving=</c>.
+        /// 0 = vypnuto (vychozi): kazdy fix dostane <see cref="GpsPosStd"/> jako do 26. 11. 2026.
+        /// Kladna hodnota plati, kdyz robot jede (kola se toci, nebo GPS hlasi rychlost aspon
+        /// <see cref="GpsMinSpeed"/>); ve stani a kdyz o kolech nic nevime, zustava <see cref="GpsPosStd"/>.
+        /// DOP se nasobi v obou pripadech (<see cref="GpsScaleStdByDop"/>).
+        ///
+        /// <para><b>Proc:</b> protifakt <c>ARBot.Analyze gpsduvera</c> (25. 11. 2026,
+        /// doc/plan-ekf-faze3-gps.md): <c>gpsposstd</c> 10 misto 30 zlepsi polohu tam, kde chybi koridor
+        /// (odstup od osy site p50 −0,29 m, p90 −0,90 m), ale ve stani se poza stahuje za korelovanou
+        /// chybou GPS. Ve stani proto dnesni sigma, za jizdy mensi.</para>
+        ///
+        /// <para><b>Klid tu znamena jen „neposouva se“</b>, ne tentyz klid jako <c>Odo/still</c>: gyro
+        /// se nepta, protoze otaceni na miste polohu nemeni. Kola stoji aspon
+        /// <see cref="StillMinDurationSec"/>; GPS rychlost nad prahem klid rusi (davky nulovych rychlosti kol
+        /// za jizdy, prenaseny robot).</para>
+        /// </summary>
+        public double GpsPosStdMoving = 0;
+
+        /// <summary>
+        /// Prvni fix inicializuje polohu se sigmou <b>vynasobenou DOP</b>
+        /// (<c>DefaultMeasurementMapper.PositionStd</c>) misto holeho <see cref="GpsPosStd"/>. Vychozi
+        /// <c>false</c> = chovani do 26. 11. 2026. Zatim JEN pro A/B (<c>ARBot.Analyze gpsduvera</c>),
+        /// parametr nema. Nacpak: inicializace na slabem prvnim fixu (DOP 4–9,5, 16. a 27. 9. 2026) je
+        /// dnes stejne sebejista jako na dobrem, kdezto dalsi fixy uz DOP nesou.
+        /// </summary>
+        public bool GpsInitStdByDop = false;
         public double GpsSpeedStd = 0.3;       // [m/s]
 
         // --- relativni yaw (T265 / VIO, 6. 9. 2026) ---

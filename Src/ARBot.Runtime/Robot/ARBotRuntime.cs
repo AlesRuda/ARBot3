@@ -2164,6 +2164,16 @@ namespace ARBot.Robot
                     cfg.GpsPosStd));
             }
 
+            if (ParamRegistry.GpsPosStdMoving.IsSet)
+            {
+                cfg.GpsPosStdMoving = ParamRegistry.GpsPosStdMoving.Value;
+                Trace.WriteLine(cfg.GpsPosStdMoving > 0
+                    ? string.Format(CultureInfo.InvariantCulture,
+                        "gpsposstdmoving={0:F1} m: sigma polohy z GPS za jizdy (ve stani gpsposstd={1:F1} m).",
+                        cfg.GpsPosStdMoving, cfg.GpsPosStd)
+                    : "gpsposstdmoving=0: sigma polohy z GPS stejna za jizdy i ve stani (gpsposstd).");
+            }
+
             if (ParamRegistry.GpsDopSigma.IsSet)
             {
                 cfg.GpsScaleStdByDop = ParamRegistry.GpsDopSigma.Value;

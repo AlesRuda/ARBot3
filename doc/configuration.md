@@ -386,6 +386,7 @@ Fúze posuzuje, **jak dobrý fix dostala**, místo aby brala každý stejně:
 | `gpsminsat=` | 4 | nejmenší počet družic; 0 = nekontrolovat |
 | `gpsmaxdop=` | 10 | nejvyšší přípustný DOP; 0 = nekontrolovat |
 | `gpsposstd=` | 1,5 | σ polohy z GPS na **jeden fix** [m]; dál se násobí DOP |
+| `gpsposstdmoving=` | 0 | σ polohy z GPS **za jízdy** [m] (kola se točí nebo GPS rychlost ≥ 0,3 m/s); ve stání a bez údaje o kolech platí `gpsposstd=`; 0 = vypnuto (od 26. 11. 2026, [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md)) |
 | `gpsdopsigma=` | true | násobit sigmu polohy hodnotou DOP (`sigma = gpsposstd · max(1, DOP)`) |
 | `imuheadingstd=` | 5 | **podlaha σ kurzu z kompasu ve STUPNÍCH**; 0 = vypnuto |
 | `imuheadinghz=` | 1 | **kadence absolutního kurzu z kompasu** [Hz]; 0 = neomezeno |

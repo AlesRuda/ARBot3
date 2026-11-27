@@ -39,6 +39,55 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-27
+
+- **Výměna napájení z 22. 11. upřesněná: podle autora měnič 5 V, Pololu D24V90F5 → D42V110F5** (`hw-d435-primo-do-desky-reset`,
+  `hw-d435-vypadky-za-provozu`). Autor: místo Pololu D24V90F5 (5 V, 9 A) je v robotu D42V110F5
+  (5 V, 11 A). Do té doby v repu stálo jen „měnič 9 A z 12 V“ a „vyměněný zdroj“.
+  - Parametry obou z webu výrobce jsou v [hardware.md](hardware.md), nová sekce „Napájení
+    elektroniky — měnič 5 V“ (rešerše a druhé nezávislé čtení proti pololu.com). Při 12 V vstupu
+    dá podle grafu výrobce D24V90F5 bez chladiče trvale ~8 A, D42V110F5 ~15,5 A; úbytek ~1,4 proti
+    ~0,3 V při 9–10 A; ~470 kHz proti ~800 kHz se dvěma fázemi. Odezvu na skok zátěže neuvádí ani
+    jeden, takže z katalogu neplyne, čím by resety dělal původní měnič, a zapsané to není.
+  - **Opravený závěr z 11. 10.:** „příčinou je napájecí cesta *před měničem*“ (doplněno 12. 10.,
+    `5a3a706`) z běhu na jiném zdroji neplynul (co ten zdroj byl, zapsané nebylo). Opraveno
+    v hardware.md, registru a `OrangePi5Ultra/POSTUP.md`; u běhu 22. 11. je místo „zdroje“ měnič,
+    kontrolní běh s hubem má jet na D42V110F5.
+  - **Doplnil autor:** „jiný zdroj“ 11. 10. večer byl **originální USB-C zdroj k Orange Pi**, tedy
+    mimo měnič; měnič se vyměnil 22. 11. asi půl hodiny před 3h během; kamery jsou od té doby
+    v robotu přímo v desce. Tím se závěr z 11. 10. **obrací**: podezřelá je větev přes D24V90F5
+    (měnič, nebo jeho přívod do desky), ne cesta před ním.
+  - **Doplnil autor podruhé:** D24V90F5 vadný nebyl, jen jeho vlastnosti neodpovídaly požadavkům;
+    22. 11. jel měnič ze 4 článků LiFePO4, tedy z baterie jako při resetech 11. 10.; nový měnič
+    dává 4,98 V. Kroky registru k tomu, co se vyměnilo a proč, jsou tím uzavřené; která vlastnost
+    D24V90F5 nestačila, zapsané není. Otevřená zůstává jízda na baterii
+    (`hw-d435-primo-do-desky-reset`).
+
+## 2026-11-26
+
+- **Větší důvěra v GPS za jízdy: levný krok v kódu a přehraný v přesné podobě**
+  (`lok-gps-vyssi-duvera-za-jizdy`, [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md), sekce „Přesná
+  podoba v kódu“):
+  - **V kódu:** `gpsposstdmoving=` (`FusionConfig.GpsPosStdMoving`, výchozí 0 = vypnuto, proud měření
+    beze změny). Robot „jede“, když se točí kola (čerstvý vzorek do 0,5 s, kola nestojí 0,5 s) nebo
+    GPS hlásí rychlost ≥ 0,3 m/s. Gyro se proti § 5 specifikace nepta: otáčení na místě polohu nemění.
+    Ve stání a bez kol platí `gpsposstd`. Stránka náhledu ukáže i σ za jízdy. Testy `GpsPosStdMovingTests`.
+  - **Přehrání** (`gpsduvera --var=…`, 20 jízd; nová měřítka: skok po rozjezdu proti odometrické
+    póze, kamera − mapa s filtrem kurzu a zvlášť jedna hrana, podíl nad 2 m od osy, stání po
+    inicializaci, epizody hlídače rozchodu):
+    - G10m dá bez koridoru od osy p50 −0,35 m, p90 −0,97 m (16–17 : 3), s koridorem p90 −0,21 m.
+    - Ve stání je jako dnes (+0,005 m), G10 tam byl o 0,12 m horší.
+    - Cena: skok po rozjezdu +0,03 m, Kolo 4 (GPS 7 m od cesty) 0,39 m. G5m je moc (Kolo 4 0,92 m
+      proti koridoru, skok 1,1 m).
+    - Bias kompasu se s G10m sčítá. Inicializace × DOP nemá účinek, parametr nevznikl.
+    - Hlídač rozchodu hlásí 5 epizod místo 9 a z dat nejde rozlišit, kolik z toho je oslepnutí.
+  - **Past v měřidle:** první verze skoku po rozjezdu brala prostý rozdíl póza − odometrie a vyšla
+    3–28 m u všech variant. Odometrická póza má vlastní pootočený počátek, takže se její posun musí
+    otočit o rozdíl kurzů.
+  - Bez hold-outu (varianta i měření nad týmiž jízdami), přehrání starých záznamů, na zařízení
+    neběželo. `gpsposstdmoving=10` do profilu je rozhodnutí autora.
+  - Testy Common 2053, Runtime 177; ratchet komentářů OK.
+
 ## 2026-11-25
 
 - **Fáze 3 plánu chyb senzorů (chyba GPS polohy jako stav EKF): specifikace a měření A0**
@@ -150,8 +199,30 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   - **Výsledek:** na zdravých jízdách remíza (V1 s menším biasem, 9 z 10), na špatném kompasu V1
     lépe (přes celou jízdu p90 o 6,5°, kde medián nemá GPS kurz o 17°), plynulost EKF na všech 19
     jízdách. **EKF s biasem kompasu tedy přesnost mediánu dorovná a plynulost si nechá.**
-  - ⚠️ V1 selže, když chyba kompasu není pomalý bias (17. 9. `b_c` ujede na −147°, 23. 9. V1 od V0
-    přes 15° po 44–67 % jízdy mimo referenční body).
+  - ⚠️ V1 selže jen při nefunkčním kompasu (17. 9. `b_c` ujede na −147°). Původně tu stálo i 23. 9.
+    (V1 od V0 přes 15° po 44–67 % jízdy) — večerní rozbor ukázal, že tam je vedle V0, ne V1.
+- **Vyhodnocení biasů pro provoz** (na dotaz autora; [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md),
+  „Vyhodnocení pro provoz“): `kurzmedian` rozšířený o V2 (bias gyra + klid) a V3 (oba biasy) a čtyři
+  nezávislé rozbory (důkazy, selhání, dopad na řízení, bias gyra).
+  - **Bias gyra nezapínat:** neutrální na 19 jízdách; bias kompenzovaného gyra jede se změnou teploty
+    (VPE nestíhá drift syrového gyra), mění se o stovky °/h za minuty a ke kurzu by stejně přidal jen
+    ~0,2°, protože kurz drží kompas po 1 Hz.
+  - **Bias kompasu ano, zkušební jízdou a s pojistkou:** lepší všude, kde je kompas vedle, i proti
+    referenci nezávislé na fúzi; grid a regulátor se ho nedotknou; bez koridoru chyba pózy na špatném
+    kompasu 2–8× menší. Pojistka „při alarmu nebrat kompas“ v emulaci srazí 23. 9. p90 z 31 na 9°.
+    Před zapnutím: pojistka v kódu, `b_c` na stránce náhledu, jízda vzad, výkon na Pi, jízda po
+    přestavbě dílů z PLA.
+  - Fáze 3 a 4 nemají co zapnout, fáze 5 zůstává vypnutá.
+- **Větší důvěra v GPS polohu** (na dotaz autora; `ARBot.Analyze gpsduvera`, souhrn
+  `doc/skripty/gpsduvera/souhrn.py`, adversariální ověření čtyřmi agenty;
+  [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md), sekce „Protifakt“, téma `lok-gps-vyssi-duvera-za-jizdy`):
+  - `gpsposstd` 10 zlepší polohu tam, kde chybí koridor (od osy sítě p50 −0,29 m, p90 −0,90 m, 16 : 3),
+    až po ~2 minutách jízdy; s koridorem nic nemění. 3 je moc (Kolo 4: přetáhne pózu proti koridoru
+    o 3–5 m), hlídač rozchodu s ním oslepne a podélně koridor nechrání.
+  - GPS ve stání nebrat přesune cenu do skoku po rozjezdu; lepší je ve stání vrátit σ 30.
+  - Stav chyby GPS (fáze 3) tenhle zisk z definice nedá (je to zisk z vyšší dlouhodobé autority GPS),
+    zůstává odložená. Návrh levného kroku (10 za jízdy, 30 ve stání, inicializace se σ × DOP, hlídač
+    s referencí z koridoru) v kódu není.
   - Testy Common 2043, HAL 189, Runtime 177; build x64 i OrangePI; ratchet komentářů OK. Na zařízení
     neběželo.
 

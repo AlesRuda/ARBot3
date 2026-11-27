@@ -567,9 +567,11 @@ Proto `kurzmedian` měří i proti třem férovějším referencím (bloky 3–5
   a ten je plynulý (metrika ho navíc zvýhodňuje, porovnává se s gyrem téhož senzoru).
 - **Odpověď na otázku „dorovná EKF s biasem kompasu přesnost mediánu?“: ano** — na zdravých
   jízdách je vyrovnaný s menším biasem, na špatném kompasu lepší, a plynulost EKF si nechá.
-- ⚠️ **Kde V1 selže:** když chyba kompasu není pomalý bias. 17. 9. (kompas nefunkční) ujede `b_c`
-  na −147° se σ ~1° (hlásí to `CompassBiasAlarm`); 23. 9. `144934` / `145648` (kompas ujíždí rychle)
-  je V1 od V0 dál než 15° po 44 % / 67 % jízdy, většinou mimo referenční body, kde to metrika nevidí.
+- ⚠️ **Kde V1 selže:** jen při nefunkčním kompasu — 17. 9. ujede `b_c` na −147° se σ ~1° (hlásí to
+  `CompassBiasAlarm`; nepoužitelná je tam i V0). Na 23. 9. `144934` / `145648` je V1 od V0 dál než 15°
+  po 44 % / 67 % jízdy, ale **to je chyba V0**: V1 je tam blíž GPS kurzu ve 1 201 z 1 201 a 968 z 976
+  vzorků a jen zaostává za rychlým ujížděním VPE (opraveno 25. 11. 2026 večer; vyhodnocení pro provoz
+  v [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md)).
 - ⚠️ **Poučení pro měřidla:** reference z GPS na přímých úsecích (`HeadingPoints`, Disp i Doppler)
   zvýhodňuje odhady, které GPS kurz berou, a trestá okamžitý kurz těla. Totéž se týž den ukázalo
   u kurzu z pole ([plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md) § 2.8: s posunem reference

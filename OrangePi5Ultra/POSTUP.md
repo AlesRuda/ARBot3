@@ -364,10 +364,13 @@ realsense-viewer            # GUI (na desktopu) – depth, RGB, póza T265
 (`dwc3-host`) jsou funkční **oba** USB3-A porty. D435 smí být buď přímo v desce, nebo
 za **jedním napájeným** hubem; co ji rozbije, je **řetěz dvou hubů za sebou**.
 
-> ⚠️ **Obě D435 přímo v desce ale na robotu NEJEDOU (11. 10. 2026):** deska napájená měničem
-> 9 A z 12 V se při rozjezdu streamu obou kamer tvrdě resetuje (jedna kamera přímo projde).
-> Test níž (30. 8.) kamery jen **otevřel**, nestreamoval. Robot proto jede s kamerami na
-> napájeném hubu; podrobnosti `doc/hardware.md`, „Dvě D435 přímo v desce".
+> ⚠️ **Obě D435 přímo v desce s měničem Pololu D24V90F5 (5 V, 9 A) na robotu NEJELY
+> (11. 10. 2026):** deska se při rozjezdu streamu obou kamer tvrdě resetovala (jedna kamera přímo
+> prošla). **S měničem D42V110F5 (5 V, 11 A, od 22. 11. 2026) drží** — 3 h ve stání,
+> za jízdy neověřeno. Test níž (30. 8.) kamery jen **otevřel**, nestreamoval. Robot proto jezdil
+> s kamerami na napájeném hubu; **od 22. 11. 2026 jsou kamery v robotu přímo v desce** (autor).
+> Podrobnosti `doc/hardware.md`, „Dvě D435 přímo v desce" a „Napájení elektroniky
+> — měnič 5 V".
 
 > ⚠️ **Řetěz dvou hubů v cestě D435 kamery rozbije, a projeví se to matoucími příznaky.**
 > Změřeno 30. 8. 2026, když obě D435 visely za řetězem dvou USB3 hubů (druhý byl napájený):
@@ -395,7 +398,8 @@ za **jedním napájeným** hubem; co ji rozbije, je **řetěz dvou hubů za sebo
 > a nula chyb kernelu.
 >
 > **Závěr: nevadí hub, vadí dva huby za sebou.** Robot dnes jede na jednom napájeném
-> hubu, protože přímé zapojení do desky se do konstrukce nevešlo.
+> hubu, protože přímé zapojení do desky se do konstrukce nevešlo. *(Stav 30. 8. 2026; od 22. 11.
+> jsou kamery v robotu přímo v desce, viz poznámka výš.)*
 > Obraz ve vieweru na tomhle zapojení funguje (potvrzeno 30. 8. 2026). `rs-bench` ale testuje
 > jen otevření kamer, **ne propustnost** souběžného streamu přes sdílenou linku hubu.
 > Diagnostický skript zůstal na desce jako `/usr/local/sbin/rs-bench`.

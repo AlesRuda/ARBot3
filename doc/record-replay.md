@@ -649,7 +649,14 @@ koridoru; blok 5 přes celou jízdu proti referenci přemostěné gyrem, po kate
 medián má GPS kurz), plynulost (|Δkurz − ∫gyro| za 0,1 s) a kvalitu jízdy (M10); řádky `MED|`,
 `MEDW|`, `MEDK|`, `MEDKREF|`, `MEDB|`, `MEDJ|`, `MEDQ|`. Souhrn přes jízdy
 `doc/skripty/kurzmedian/souhrn.py`, výsledek v [ekf-fusion.md](ekf-fusion.md). ⚠️ Blok 1 sám
-zvýhodňuje medián (reference ze stejného GPS jako jeho vstup). **`gpsrozchod`** (25. 11. 2026)
+zvýhodňuje medián (reference ze stejného GPS jako jeho vstup). **`gpsduvera`** (týž den) přehraje fúzi
+s větší důvěrou v GPS polohu (`gpsposstd` 30 / 10 / 3, šum kol, bias kompasu, „fs“ = GPS ve stání
+nebrat; s koridorem i bez) nad odometrií s emulovanou opravou razítek a měří kamera − mapa příčně,
+odstup od osy sítě, opakovaný průchod, stání a kurz proti koridoru; řádky `GD|…`, souhrn
+`doc/skripty/gpsduvera/souhrn.py`, výsledek v [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md). Od 26. 11.
+umí i přesnou podobu σ za jízdy (`G10m`, `G5m` = `gpsposstdmoving` 10 / 5, `+bc`, `+di` = inicializace
+× DOP; výběr `--var=dnes,G10m,…`) a měří i skok po rozjezdu (proti odometrické póze), kamera − mapa
+s filtrem kurzu a zvlášť jednu hranu, podíl nad 2 m od osy a epizody hlídače rozchodu. **`gpsrozchod`** (25. 11. 2026)
 přehraje hlídač rozchodu GPS s pózou (`GpsDivergenceDetector`, tentýž kód jako runtime) nad
 `GPSState` a `RobotStateMsg`: rozdělení mediánu rozdílu fix − póza za jízdy a ve stání, po
 minutách (podélně, příčně, DOP), epizody alarmu, s `--sweep=` varianty prahu a s `--vnes=<m>

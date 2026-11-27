@@ -500,13 +500,21 @@ namespace ARBot.Common.Runtime
         /// prijimac hlasi a je to zapnute. Verejna ze stejneho duvodu jako
         /// <see cref="PositionRejectReason"/> — nahled ukazuje, s jakou vahou se fix bere.
         /// </summary>
-        public static double PositionStd(GPSState gps, FusionConfig cfg)
+        public static double PositionStd(GPSState gps, FusionConfig cfg) => PositionStd(gps, cfg, moving: false);
+
+        /// <summary>
+        /// Sigma polohy z GPS [m] pro robot, ktery jede (<paramref name="moving"/>) nebo stoji: za jizdy
+        /// <see cref="FusionConfig.GpsPosStdMoving"/>, kdyz je zapnuta, jinak
+        /// <see cref="FusionConfig.GpsPosStd"/>; DOP se nasobi v obou pripadech.
+        /// </summary>
+        public static double PositionStd(GPSState gps, FusionConfig cfg, bool moving)
         {
             cfg ??= new FusionConfig();
+            double zaklad = moving && cfg.GpsPosStdMoving > 0 ? cfg.GpsPosStdMoving : cfg.GpsPosStd;
             if (gps == null || !cfg.GpsScaleStdByDop || gps.Hdop <= 0)
-                return cfg.GpsPosStd;
+                return zaklad;
 
-            return cfg.GpsPosStd * Math.Max(1.0, gps.Hdop);
+            return zaklad * Math.Max(1.0, gps.Hdop);
         }
 
         // Posledni hlaseny duvod a kdy - aby serie zahozenych fixu nezaplavila log, ale zmena
@@ -563,11 +571,12 @@ namespace ARBot.Common.Runtime
             // Bez toho by gating prvni fix zahodil - viz AsyncFusionEngine.InitializePosition.
             if (engine != null && !engine.IsPositionInitialized)
             {
-                engine.InitializePosition(local.X, local.Y, cfg.GpsPosStd, gps.TimeStamp);
+                engine.InitializePosition(local.X, local.Y,
+                                          cfg.GpsInitStdByDop ? PositionStd(gps, cfg) : cfg.GpsPosStd, gps.TimeStamp);
                 yield break;                           // stav uz polohu ma, korekce by byla nadbytecna
             }
 
-            double posStd = PositionStd(gps, cfg);
+            double posStd = PositionStd(gps, cfg, cfg.GpsPosStdMoving > 0 && JedeProGps(gps));
             yield return new PositionMeasurement(local.X, local.Y,
                                                  posStd, posStd,
                                                  gps.TimeStamp, "GPS/position");
@@ -699,7 +708,8 @@ namespace ARBot.Common.Runtime
         /// <summary>Zapamatuje si, od kdy stoji obe kola (pro <see cref="JeKlid"/>).</summary>
         private void AktualizujKola(double vL, double vR, DateTime t)
         {
-            if (!(cfg.StillRateStd > 0)) return;
+            // Kola sleduje i sigma GPS za jizdy (JedeProGps); Odo/still dal vydava jen JeKlid.
+            if (!(cfg.StillRateStd > 0) && !(cfg.GpsPosStdMoving > 0)) return;
             bool kolaStoji = Math.Abs(vL) < cfg.StillWheelMaxSpeed && Math.Abs(vR) < cfg.StillWheelMaxSpeed;
             // Mezera v datech kol (vypadek jednotky, skok casu vpred pri prehravani) odpocet
             // zacina znovu - behem ni mohl nekdo robotem pohnout a telo se po polozeni houpe.
@@ -719,6 +729,33 @@ namespace ARBot.Common.Runtime
         /// o kolech nic nevime).
         /// </summary>
         private const double StillWheelMaxAgeSec = 0.1;
+
+        /// <summary>
+        /// Jak stary smi byt posledni vzorek kol v case GPS fixu, aby z nej plynulo „jede“ [s]. Volnejsi
+        /// nez <see cref="StillWheelMaxAgeSec"/>: razitko fixu je cas prijmu a ve zpracovani muze
+        /// predbehnout nebo zaostat za koly o desetiny sekundy. Starsi vzorek = o kolech nic nevime.
+        /// </summary>
+        private const double GpsWheelMaxAgeSec = 0.5;
+
+        /// <summary>
+        /// <b>Jede robot v case fixu?</b> (sigma polohy za jizdy, <see cref="FusionConfig.GpsPosStdMoving"/>).
+        /// Ano, kdyz GPS hlasi rychlost aspon <see cref="FusionConfig.GpsMinSpeed"/>, nebo kdyz je posledni
+        /// vzorek kol cerstvy (<see cref="GpsWheelMaxAgeSec"/>) a kola nestoji aspon
+        /// <see cref="FusionConfig.StillMinDurationSec"/>. Bez cerstvych kol a bez rychlosti z GPS
+        /// <b>ne</b> — neznamy stav dostane dnesni sigmu, nova duvera plati jen tam, kde je jizda dolozena.
+        ///
+        /// <para><b>Gyro se nepta</b> (jinak nez § 5 specifikace faze 3, doc/plan-ekf-faze3-gps.md): otaceni
+        /// na miste polohu nemeni, takze pro sigmu polohy je klid „neposouva se“. Rychlost z GPS klid rusi
+        /// kvuli davkam nulovych rychlosti kol za jizdy (<c>hw-motor-davka-po-zaseku</c>) a prenasenemu robotu.</para>
+        /// </summary>
+        private bool JedeProGps(GPSState gps)
+        {
+            if (gps.Speed is double s && s >= cfg.GpsMinSpeed) return true;
+            if (kolaPosledni == default || Math.Abs((gps.TimeStamp - kolaPosledni).TotalSeconds) > GpsWheelMaxAgeSec)
+                return false;
+            if (kolaStojiOd == default) return true;          // kola se toci
+            return (gps.TimeStamp - kolaStojiOd).TotalSeconds < cfg.StillMinDurationSec;
+        }
 
         /// <summary>Zaradi vzorek gyra do okna prumeru pro detekci klidu.</summary>
         private void PridejGyro(DateTime t, double w)

@@ -130,31 +130,40 @@ def main():
     print('zdrave (VN p90 <= 8 deg): %d, spatny kompas: %d' % (len(zdrave), len(spatne)))
     MA, V0, V1, K10 = 'MEDIAN VN+GPS+koridor', 'EKF jak jela (V0)', 'EKF + bias kompasu (V1)', 'EKF kompas 10 deg (V0 k10)'
     MN, V0H, V1H = 'MEDIAN VN+koridor', 'EKF bez GPS kurzu (V0-h)', 'EKF + bias bez GPS kurzu (V1-h)'
+    V2, V3, V3H = 'EKF + bias gyra a klid (V2)', 'EKF + oba biasy (V3)', 'EKF + oba biasy bez GPS kurzu (V3-h)'
     for skup, js in (('VSE', jizdy), ('ZDRAVE', zdrave), ('SPATNY KOMPAS', spatne)):
         print()
         print('== %s (A - B; zaporny = A lepsi)' % skup)
         print(' blok 1 (Disp / Doppler, jen primocare useky):')
         for nz, a, b in (('p90 MEDIAN - V0', MA, V0), ('p90 MEDIAN - V1', MA, V1), ('p90 V1 - V0', V1, V0),
                          ('p90 MEDIAN - V0 k10', MA, K10), ('p90 V0 k10 - V0', K10, V0),
-                         ('p90 MEDIAN bez GPS - V0-h', MN, V0H), ('p90 MEDIAN bez GPS - V1-h', MN, V1H)):
+                         ('p90 MEDIAN bez GPS - V0-h', MN, V0H), ('p90 MEDIAN bez GPS - V1-h', MN, V1H),
+                         ('p90 V2 - V0 (bias gyra)', V2, V0), ('p90 V3 - V1 (bias gyra k biasu kompasu)', V3, V1),
+                         ('p90 V3-h - V1-h', V3H, V1H)):
             porovnej(nz, d['MED'], a, b, js)
-        for nz, a, b in (('|p50| MEDIAN - V0', MA, V0), ('|p50| MEDIAN - V1', MA, V1), ('|p50| V1 - V0', V1, V0)):
+        for nz, a, b in (('|p50| MEDIAN - V0', MA, V0), ('|p50| MEDIAN - V1', MA, V1), ('|p50| V1 - V0', V1, V0),
+                         ('|p50| V2 - V0', V2, V0), ('|p50| V3 - V1', V3, V1)):
             porovnej(nz, d['MED'], a, b, js, klic='p50')
         print(' blok 3 (Disp opravena o kyvani tela):')
-        for nz, a, b in (('p90 MEDIAN - V0', MA, V0), ('p90 MEDIAN - V1', MA, V1), ('p90 V1 - V0', V1, V0)):
+        for nz, a, b in (('p90 MEDIAN - V0', MA, V0), ('p90 MEDIAN - V1', MA, V1), ('p90 V1 - V0', V1, V0),
+                         ('p90 V2 - V0', V2, V0), ('p90 V3 - V1', V3, V1)):
             porovnej(nz, d['MEDW'], a, b, js)
         print(' blok 4 (kurz z koridoru; odhady bez koridoru; jen jizdy s rozumnou referenci):')
         kref = d['MEDKREF']
         jk = [j for j in js if j in kref and kref[j]['n'] >= 30 and abs(kref[j]['p50']) <= 3 and kref[j]['sd'] <= 5]
         M2, V0N, V1N = 'MEDIAN VN+GPS (bez koridoru)', 'EKF bez koridoru (V0nk)', 'EKF + bias bez koridoru (V1nk)'
-        for nz, a, b in (('p90 MEDIAN - V0nk', M2, V0N), ('p90 MEDIAN - V1nk', M2, V1N), ('p90 V1nk - V0nk', V1N, V0N)):
+        V3N = 'EKF + oba biasy bez koridoru (V3nk)'
+        for nz, a, b in (('p90 MEDIAN - V0nk', M2, V0N), ('p90 MEDIAN - V1nk', M2, V1N), ('p90 V1nk - V0nk', V1N, V0N),
+                         ('p90 V3nk - V1nk', V3N, V1N)):
             porovnej(nz, d['MEDK'], a, b, jk)
         print(' blok 5 (cela jizda, reference premostena gyrem):')
         for kat in ('REF', 'COG', 'BEZ', 'VSE'):
-            for nz, a, b in (('p90 MEDIAN - V0', MA, V0), ('p90 MEDIAN - V1', MA, V1), ('p90 V1 - V0', V1, V0)):
+            for nz, a, b in (('p90 MEDIAN - V0', MA, V0), ('p90 MEDIAN - V1', MA, V1), ('p90 V1 - V0', V1, V0),
+                             ('p90 V2 - V0', V2, V0), ('p90 V3 - V1', V3, V1)):
                 porovnej('%s %s' % (kat, nz), d['MEDB'], a, b, js, kat=kat)
         print(' plynulost (p99 skoku za 0,1 s):')
-        for nz, a, b in (('p99 MEDIAN - V0', MA, V0), ('p99 MEDIAN - V1', MA, V1), ('p99 V1 - V0', V1, V0)):
+        for nz, a, b in (('p99 MEDIAN - V0', MA, V0), ('p99 MEDIAN - V1', MA, V1), ('p99 V1 - V0', V1, V0),
+                         ('p99 V3 - V1', V3, V1)):
             porovnej(nz, d['MEDJ'], a, b, js, klic='p99')
 
 if __name__ == '__main__':

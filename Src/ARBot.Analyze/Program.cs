@@ -289,6 +289,11 @@ namespace ARBot.Analyze
                         FusionReplayReport.RunCompassAB(rec, Text(args, "--map"), Arg(args, "--maxedge", double.NaN),
                                                         Arg(args, "--minspeed", 0.8));
                         return 0;
+                    case "gpsduvera":
+                        FusionReplayReport.RunGpsTrust(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
+                                                       Arg(args, "--maxedge", double.NaN), Text(args, "--set"),
+                                                       Text(args, "--var"));
+                        return 0;
                     case "kurzmedian":
                         FusionReplayReport.RunMedianHeading(rec, System.IO.Path.GetFileNameWithoutExtension(path), Text(args, "--map"),
                                                             Arg(args, "--maxedge", double.NaN), Arg(args, "--minspeed", 0.8));
@@ -727,6 +732,9 @@ namespace ARBot.Analyze
             Console.WriteLine("             po minutach, tetiva pozy / kola; --map= --maxedge= --set=klic=hodnota");
             Console.WriteLine("  kurzmedian kurz jako median zdroju (VN yaw, GPS kurz, koridor; jak pred fuzi) proti EKF jak jela");
             Console.WriteLine("             a bez GPS kurzu: presnost proti nezavisle referenci a plynulost proti gyru; MED|, MEDJ|");
+            Console.WriteLine("  gpsduvera  strop prinosu vetsi duvery v GPS polohu (gpsposstd 30/10/3, sum kol, bias kompasu; S i BEZ");
+            Console.WriteLine("             koridoru) proti kamere vuci mape, ose site, opakovanemu pruchodu a stani; radky GD|");
+            Console.WriteLine("             G10m/G5m = gpsposstdmoving (za jizdy 10/5, ve stani gpsposstd); --var=dnes,G10m,... vyber variant");
             Console.WriteLine("  naklonab   faze 5: A/B naklonu ve stavu EKF a kurzu z magnetometru (V0, V1 bias kompasu, T naklon,");
             Console.WriteLine("             F kurz z pole s filtrem, S kurz z pole s naklonem ve stavu, citlivost, -h bez GPS kurzu,");
             Console.WriteLine("             -nc bez koridoru) proti Doppler kurzu GPS; radky NA|...; --map= --maxedge= --minspeed= --set=");

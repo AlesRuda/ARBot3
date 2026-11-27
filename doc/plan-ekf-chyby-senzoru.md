@@ -36,6 +36,69 @@ a pomalou odchylku (stav s vlastním procesním šumem).
    z robotu (`ARBot.Analyze chybyab`, obdoba `compassab`).
 3. **Náklony (pitch/roll) jako poslední fáze** tohoto plánu.
 
+## Vyhodnocení pro provoz: má smysl to zapnout na robotu? (25. 11. 2026)
+
+Na dotaz autora. Podklady: `kurzmedian` nad 19 jízdami proti čtyřem referencím (V2 = bias gyra
+a klid, V3 = oba biasy, souhrn `doc/skripty/kurzmedian/souhrn.py`, [ekf-fusion.md](ekf-fusion.md))
+a čtyři nezávislé rozbory (důkazy z dokumentace, selhání biasu kompasu, dopad na polohu a koridor
+přes `fusionreplay --set=`, bias gyra z oken a teploty). Pomocné nástroje rozborů (emulace pojistek,
+okna gyra) leží mimo repozitář; čísla níž jsou výsledky, kód pojistky v repu zatím není.
+
+| fáze | doporučení | proč |
+|---|---|---|
+| 1 bias gyra (`ekfgyrobias`) | **nezapínat** | neutrální (19 jízd: V2 − V0 p90 medián 0,00°, V3 − V1 +0,01°); model je pro kompenzované gyro chybný |
+| 1 klid (`ekfstill`) samotný | lze, ale není proč | za jízdy ±0,01°, ve stání podle modelu ubere desetiny stupně |
+| 2 bias kompasu (`ekfcompassbias`) | **ano, zkušební jízdou a s pojistkou** | pomáhá všude, kde je kompas vedle, na zdravých jízdách neutrální |
+| 3 chyba GPS | není co zapnout | odloženo; běží hlídač rozchodu GPS s pózou |
+| 4 měřítko kol | není co zapnout | stav nezavádět; po přestavbě dílů z PLA zkalibrovat poloměr kola |
+| 5 náklony, kurz z pole | nezapínat | test sada „neutrální“ (plan-ekf-faze5-naklony.md § 12.9) |
+
+**Bias gyra.** Kompenzované gyro VN100 nemá pomalý bias, který by sledovala náhodná procházka:
+bias dělá VPE, která nestíhá teplotní drift syrového gyra, takže koreluje se **změnou** teploty
+(r(b, dT/dt) −0,60 přes 45 oken; r(b, T) +0,04), za jízdy |b| p50 ~83, p90 ~366, max 545 °/h,
+při chladnutí 1. 10. `144638` během minut +545 → −477 °/h. Náhodná procházka 2·10⁻⁵ pokryje asi
+pětinu toho, EKF je pak o 5–7σ vedle; učení z klidu na startu škodí (25. 9. `142428`: naučí
+−409 °/h, za jízdy ~0). A hlavně by to ani nepomohlo: kompas po 1 Hz drží kurz s časovou konstantou
+~8–14 s, takže bias gyra přidá ke kurzu typicky ~0,2°, nejvýš ~1,3°, kdežto kompas se plete o 3–5°.
+Syrové gyro z leží v klidu na přímce −2307 − 90,4·(T − 40) °/h (zbytek 69 °/h, 5 jízd 25. 9. –
+1. 10.); fáze 1b (syrové gyro + teplotní model) by dávala smysl jen tam, kde chybí absolutní kurz.
+
+**Bias kompasu.**
+- V1 − V0 p90 kurzu: 12 : 2 proti posunu GPS (p 0,009), 11 : 3 po opravě o kývání těla (p 0,007),
+  13 : 2 tam, kde medián nemá GPS kurz (p 0,004); proti referenci nezávislé na fúzi (bez GPS kurzu
+  proti Doppleru) na špatném kompasu 7 : 1, medián −2,87° (p 0,020). Zdravé jízdy −0,01 až −0,16°
+  podle reference, plynulost beze změny.
+- **Řízení:** s `localframe=odom` se grid, plánovač ani regulátor biasu kompasu nedotknou (únik do
+  odometrie ≤ 0,014° za 10 s v obou variantách). Mění se světová póza (mrkev, globální navigace)
+  a přiřazení hrany koridoru: bez koridoru je chyba pózy proti GPS na špatném kompasu 2–8× menší
+  (14. 9. p90 5,1 → 2,1 m, 1. 10. 32,8 → 6,7 m, 23. 9. `144934` 56,8 → 7,3 m), na zdravých stejná;
+  s dnešní konfigurací koridoru se počet přijatých měření mění o −1,8 až +1,9 %, χ² vítězné hrany
+  klesá; boční posun mrkve v 8 m na špatném kompasu 2,4–5,1 → 1,1–1,9 m, na zdravých ±0,05 m.
+- **Selhání:** jen 17. 9. `160558` (kompas nefunkční, železo kabelů): `b_c` objede 270° se σ ~1°,
+  koridor umlkne a mrkev se točí rychleji — ale nepoužitelná je tam i V0 a `CompassBiasAlarm` to
+  ohlásí. ⚠️ **23. 9. `144934` a `145648` selhání V1 NENÍ** (opravuje to dřívější zápis): kde se V1
+  od V0 liší o víc než 15°, je V1 blíž GPS kurzu ve 1 201 z 1 201 a 968 z 976 vzorků, proti kurzu
+  z pole p90 30,7 / 41,7° u V1 proti 87,2 / 113,5° u V0; V1 jen zaostává za rychlým ujížděním VPE
+  (~1 °/s) o 17–33°.
+- **Alarm** (`|b_c|` > 15° po 10 s) se spustil na 7 z 20 jízd, vždy při skutečné poruše kompasu,
+  na žádné zdravé (max `|b_c|` na zdravých 3,9–12,3°, rezerva ~5°); na 23. 9. přijde 8–100 s předtím,
+  než V1 ujede o 15°. σ `b_c` selhání neukáže (filtr je přesvědčený i tam, kde je vedle).
+- **Pojistka, kterou doporučují rozbory:** když je `CompassBiasAlarm` aktivní, `IMU/heading` do
+  fúze nejde (obnova až koncem alarmu). V emulaci nad záznamy: 23. 9. p90 30,7 → 8,6° a 41,7 → 20,7°,
+  16. 9. 10,1 → 8,4°, jinde změna ≤ 0,12°. Strop `|b_c|` škodí (23. 9. 77 / 67° proti 31°), izolace
+  podle inovace vyřadí dobrý kompas při ručním otočení. Levnější alternativa bez stavu, podlaha σ
+  kompasu 10° (V0 k10), dá na špatném kompasu ~60 % zisku V1 a na zdravých nic nemění.
+- **Zbývá před zapnutím:** pojistka v mapperu; `b_c` a stav alarmu na stránce náhledu (dnes jen
+  Trace a desktopová telemetrie, v terénu je jen mobil); jízda vzad (`lok-gps-kurz-jizda-vzad`:
+  GPS kurz otočený o 180° by šel do `b_c` na τ 600 s); výkon na Pi (rozměr 6); chyba koridoru do
+  `b_c` (O4/M8: bez GPS kurzu zhoršil Robotour o 0,6–1,9°); dlouhé stání (≥ 60 s jen 4 okna);
+  restart (`b_c` od nuly, znovu naučený za 10–20 s jízdy, alarm 12–14 s po restartu). Všechna data
+  jsou ze září a 1. 10., tedy před přestavbou dílů z PLA a novou kalibrací: nejdřív jízda s V0
+  a nahráváním, nad ní offline `kurzmedian` / `kompasab` / `fusionreplay --set=ekfcompassbias=true`,
+  teprve pak V1 naostro přes příkazovou řádku s předem daným kritériem vypnutí (alarm na zdravé
+  jízdě, pokles přijatých měření koridoru o víc než ~5 % proti přehrání V0, rotace svět − odom
+  p90 nad ~5° za 10 s).
+
 ## Fáze
 
 ### 0. Infrastruktura — ✅ hotovo 24. 11. 2026
@@ -203,7 +266,9 @@ Další výsledky:
   Nejspíš proto, že `b̂` honí korelovanou chybu GPS kurzu, jehož σ je v modelu optimistická
   (návrh, bod 5); s koridorem je to +0,28°.
 - ⚠️ **Hold-out na zdravých jízdách** je o 0,2–1,2° horší (Kolo3b, 18. 9. `155329`, Kolo4
-  30–60 s).
+  30–60 s). ⚠️ Opraveno 25. 11. 2026 (přepočet nad `kompasab`): je to **4 : 4**, tady byla jen horší
+  polovina — lepší jsou 25. 9. `142428` 2,24 → 1,60°, 27. 9. 2,80 → 2,48°, 25. 9. `144658`
+  1,67 → 1,55° a 1. 10. `152906` 3,46 → 1,54°.
 - **Neměřeno:**
   - reference z koridoru (M4);
   - chyba po obrátce (M7);
@@ -211,7 +276,7 @@ Další výsledky:
   - výkon na Pi.
 
 **Závěr: podmíněně přijatelné.** Kde je kompas vedle, bias kompasu výrazně pomáhá. Na zdravých
-jízdách je neutrální. Bez koridoru je ale jedna regrese a hold-out zdravých jízd je mírně horší.
+jízdách je neutrální. Bez koridoru je ale jedna regrese a hold-out zdravých jízd je 4 : 4.
 **Zapnutí rozhodne autor**; navrhuji nejdřív zkušební jízdu s `ekfcompassbias=true` a sledovat
 sloupec „bias kompasu“ a hlášky alarmu.
 
@@ -380,6 +445,14 @@ validace, kritéria přijetí, kroky A–D). Opravuje původní zadání:
   zisku se nezapíná.
 - **A0 změřeno 25. 11.:** s `gpsposstd=30` GPS stojícího robota netahá (putování 0,02–0,09 m za
   minutu). Výjimka je usazování po inicializaci (Kolo 4: 1,9 m za 2,5 min).
+- **Protifakt větší důvěry v GPS polohu (`gpsduvera`, 25. 11., na dotaz autora):** `gpsposstd` 10 zlepší
+  polohu tam, kde chybí koridor (od osy sítě p50 −0,29 m, p90 −0,90 m, 16 : 3), a to až po ~2 minutách
+  jízdy; s koridorem nic nemění. 3 je moc (v Kole 4 přetáhne pózu proti koridoru o 3–5 m), hlídač
+  rozchodu GPS s pózou s ním oslepne a podélně koridor nechrání. Zisk je z vyšší dlouhodobé autority
+  GPS, kterou stav `ε` v kotvě specifikace z definice nedá — fáze 3 zůstává odložená a místo ní je návrh
+  levného kroku (10 za jízdy, 30 ve stání). Detail [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md).
+- **Levný krok v kódu (26. 11.):** `gpsposstdmoving=` (výchozí 0 = vypnuto). Přehrání přesné podoby
+  (G10m) dá zisk G10 bez jeho ceny ve stání; 5 je moc (Kolo 4). Zapnutí rozhodne autor.
 
 Původní zadání: `GPS/position` měří `p + e + w`. Nahradí `gpsposstd=30`: GPS pak nese posun
 z rozdílů fixů a absolutní polohu jen slabě.

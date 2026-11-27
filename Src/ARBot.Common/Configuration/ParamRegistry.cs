@@ -257,6 +257,12 @@ namespace ARBot.Common.Configuration
               + "robotu ujizdi poloha. Poctiva hodnota je sigma jednoho fixu nasobena "
               + "odmocninou z 2*f*T_d (jeden nezavisly vzorek na 2*T_d; 30 m odpovida T_d ~20 s pri "
               + "sigma fixu 1,5 m). Viz doc/ekf-fusion.md.");
+        public static readonly DoubleParam GpsPosStdMoving = Num("gpsposstdmoving", Fmt(new FusionConfig().GpsPosStdMoving), K_FUZE,
+              "Sigma polohy z GPS na jeden fix ZA JIZDY [m] (dal se nasobi DOP); 0 = vypnuto, "
+              + "kazdy fix dostane gpsposstd. Kladna hodnota plati, kdyz se kola toci nebo GPS "
+              + "hlasi rychlost aspon 0,3 m/s; ve stani zustava gpsposstd. Protifakt 25. 11. 2026 "
+              + "(ARBot.Analyze gpsduvera): 10 misto 30 zlepsi polohu tam, kde chybi koridor, "
+              + "ve stani by ale pozu tahala korelovana chyba GPS. Viz doc/plan-ekf-faze3-gps.md.");
         public static readonly BoolParam GpsDopSigma = Bool("gpsdopsigma", new FusionConfig().GpsScaleStdByDop ? "true" : "false", K_FUZE,
               "Nasobit sigma polohy z GPS hodnotou DOP (sigma = gpsposstd * max(1, DOP))? "
               + "Kvalita fixu je spojita velicina, takze slaby fix dostane malou vahu sam od sebe "
