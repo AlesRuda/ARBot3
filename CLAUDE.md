@@ -590,6 +590,12 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   z `vn100` je tam artefakt). Pod tím syrové gyro s offsetem až 5 400 °/h a ~190 °/h/°C — spolu s `|a|`
   +7 % podezření na tovární kalibraci. **VPE nikdo nikdy neladil** (36–38 tovární); registr 85 („filtry
   a masky") na VPE nepůsobí; páka je kanál náklonu a bias gyra, ne magnetometr (`hw-vn100-vpe-ladeni`).
+  ✅ **Laboratoř 29. 11. 2026** (senzor přímo na PC, [tools/vnbench.cs](tools/vnbench.cs), nikdy
+  `VNWNV`): **+7 % `|a|` je bias akcelerometru 0,77 m/s² v ose z, ne měřítko** — registr 25 v RAM
+  ověřený, do flash ne (`hw-vn100-akcelerometr-7pct`); ⚠️ `UncompAccel` ve FW 3.0 registr 25 nese.
+  VPE dotahuje náklon k akcelerometru jen **~0,18 °/s přes odhad biasu gyra** a registry 35 ani 38
+  to v klidu nezmění; hýbe s ní registr 40 (`VAngularWalk`, manuál rev 2.45 pro FW 3.0, kap. 7.3.5:
+  6 → t90 32 s místo 48–62, potvrzeno A-B-A). Viz imu-and-frames.md, „Laboratoř“.
 - [doc/hardware.md](doc/hardware.md) — senzory a připojení (per-zařízení, orientační).
   ⚠️ **Výpadky D435 za provozu jsou cizí, Intelem NEVYŘEŠENÝ problém** (rešerše 11. 9. 2026) —
   naše léčba (detekce + zbourání pipeline + reconnect) je to, k čemu ve vláknech všichni dojdou.

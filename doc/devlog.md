@@ -39,6 +39,29 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-11-29
+
+- **VN100 v laboratoři: senzor přímo na PC, ladění VPE na stole** (`hw-vn100-vpe-ladeni`,
+  `hw-vn100-akcelerometr-7pct`). Autor připojil sundaný VN100 k PC (COM7) a otáčel jím; vznikl
+  nástroj [tools/vnbench.cs](../tools/vnbench.cs) (`probe`, `log` s živým hlášením uložených poloh
+  a hlídačem výpadku dat, `fit`, `tau`), který **nikdy nepošle `VNWNV` ani `VNRFS`** — vše jen v RAM.
+  - **Hotovo:** registry z flash přečtené (35–40 tovární, 84 identita, 75 = výstup v5 ve flash).
+    **+7 % `|a|` je bias akcelerometru −0,770 m/s² v ose z (79 mg), ne měřítko** (18 směrů, RMS
+    0,463 → 0,005 m/s²); registr 25 v RAM ověřený (`|a|` 10,550 → 9,803 m/s²). `UncompAccel` ve FW 3.0
+    registr 25 nese (jako `UncompMag` registr 23). `AhrsStatus` v klidu bez rušení i při `|a|` −7,8 %.
+    Otáčení rukou vyvolá na stole chybu svislice VPE 10–41° v klidu. Skok náklonu jen pro akcelerometr
+    VPE dotahuje ~0,18 °/s přes odhad biasu gyra (3° za 18 s, 10° za 50–58 s) a **registry 35 ani 38
+    ani bias akcelerometru to v klidu nemění**. Detail: [imu-and-frames.md](imu-and-frames.md),
+    „Laboratoř 29. 11. 2026“.
+  - **Registr 40** (autor: „zkus registr 40“; mimo ICD 3.1, ale popsaný ve VN-100 User Manual rev 2.45
+    pro FW 3.0, kap. 7.3.5, který autor dohledal v ARBot2): první páka, která rychlostí korekce hýbe —
+    `VAngularWalk` 6 → t90 32 s (tovární 8: 50–58 s), 10 → 70 s; `BaseTuning` vyšel nemonotónně
+    (2 i 6 rychlejší, 6 s překmitem) a **protokol A-B-A to potvrdil** — tovární bloky shodné, přenos
+    stavu není; tovární nastavení je ze změřených nejpomalejší. Registr je zpět na tovární hodnotě.
+  - **Rozpracováno / další krok:** A/B registru 40 (`VAngularWalk` 6) na robotu; zápis registru 25
+    do flash a teplotní závislost biasu akcelerometru (`hw-vn100-akcelerometr-7pct`). Na robotu nic
+    z toho neběželo; v RAM senzoru zůstala kalibrace registru 25 (vypnutí ji vrátí).
+
 ## 2026-11-27
 
 - **Výměna napájení z 22. 11. upřesněná: podle autora měnič 5 V, Pololu D24V90F5 → D42V110F5** (`hw-d435-primo-do-desky-reset`,

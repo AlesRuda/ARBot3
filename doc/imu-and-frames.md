@@ -1201,3 +1201,141 @@ neověřené. Z požadavků výše je od revize 25. 11. 2026 v driveru `50 = 0` 
 a bezpodmínečně před `VNWNV` a zámek přes celou transakci čtení registru (`ReadRegister`
 i `WriteRegister`); **serializovaná fronta příkazů, alarm proti baseline a snímek po každém zápisu
 zatím nejsou** — snímek se čte jen po `Start(Run)` s `vnregs=true` a `Stop()` ho zruší.
+
+### Laboratoř 29. 11. 2026: VN100 přímo na PC (`tools/vnbench.cs`) — bias akcelerometru 79 mg a VPE, která dotahuje náklon jen ~0,18 °/s
+
+Senzor sundaný z robotu, na USB převodníku (CP210x, COM7) u PC v panelovém domě. Nástroj
+[`tools/vnbench.cs`](../tools/vnbench.cs) (`probe` / `log` / `fit` / `tau`) posílá jen `VNRRG`,
+`VNWRG` a `VNRST`; **`VNWNV` a `VNRFS` odmítne vždy**, takže všechno zapsané je jen v RAM
+a vypnutí senzoru vrátí stav z flash. `log` přepne v RAM binární výstup 1 (registr 75) na
+laboratorní sadu (`UncompAccel`, `UncompGyro`, `Temperature`, `Mag`, `Accel`, `AngularRate`,
+`AhrsStatus`, `Ypr`, `YprU`, 50 Hz) a na konci ho vrátí. Data jsou v `records/vnbench/` (mimo git).
+
+**Registry z flash** (senzor po zapnutí, nic se předtím nezapisovalo; doplňuje sondu z 25. 9.):
+`35 = 1,0,1,1`, `36`–`40` tovární (= export ARBot2; 39 `0,0,0,6,6,6,0.4,5,1000`, 40 `8,8,8,4,4,4,0,0,0`),
+`43` nula, `44 = 0,1,5` (HSI vypnutá, oprava z 25. 9. drží), `50 = 0,0,0`, `51 = 1,0.1,0.01`,
+`84` identita s nulovým biasem (teplotní kompenzace gyra nikdy nepsaná), `85 = 0,4,4,4,0,0,3,3,3,0`,
+`75 = 1,8,14,071A,0102` (výstup v5 je ve flash), `83` model zapnutý s rokem 2026,709, `206 = 0,0,0,0`.
+Magnetické pole u stolu má `|B|` **0,96 G** (2× Země) — kurz se tu testovat nedá, jen náklon a gyro.
+
+**Akcelerometr: +7 % `|a|` je BIAS, ne měřítko** (`hw-vn100-akcelerometr-7pct`). 32 úseků klidu
+v 18 směrech tíže (6 stěn, hrany, tělesové úhlopříčky), proloženo `|C (a − b)| = g` nad `UncompAccel`
+při registru 25 = identita, 29,6–33,3 °C:
+
+| model | RMS(`\|a\|` − g) | LOO |
+|---|---|---|
+| bez kalibrace | 0,463 m/s² | |
+| bias | 0,017 | 0,018 |
+| bias + měřítko | 0,0074 | 0,0096 |
+| bias + symetrická matice | **0,0048** | **0,0077** |
+
+Bias v rámci těla VN (za registrem 26) **(−0,056; +0,005; −0,770) ± 0,002 m/s²**, diagonála
+1,0005 / 1,0005 / 1,0026, mimo diagonálu ≤ 0,001. Osa z nese **79 mg** a sama vysvětlí 96 % chyby;
+na robotu leží osou z dolů, takže se bias k tíži přičte (+7 %), na stole vzhůru nohama odečte
+(`|a|` 9,03 m/s², −7,8 %). Dřívější odhad „bias +0,27 m/s² v Z“ (sféra z náklonů do 40°) byl
+podhodnocený — bez otočení o 180° se bias od poloměru neoddělí. ⚠️ **Sklon pole −3° to nevysvětlí:**
+při malém náklonu bias v ose z svislici neotočí, jen změní velikost. Teplotní závislost biasu změřená není.
+
+**Registr 25 v RAM ověřen:** registr je v **rámci čidla** (ICD 3.4.2), proložení v rámci těla, takže
+s registrem 26 = diag(−1, 1, −1) se bias zapisuje `(+0,0559; +0,0053; +0,7704)` a mimodiagonální xy, yz
+mění znaménko (`VNWRG,25,1.00050,-0.00080,0.00006,-0.00080,1.00047,-0.00105,0.00006,-0.00105,1.00263,0.0559,0.0053,0.7704`).
+Po zápisu `|a|` 10,550 → **9,803** m/s² (g 9,811), konvence `C·(X − B)` jako u registru 23. **Do flash
+se nezapisovalo** (rozhodne autor).
+
+⚠️ **`UncompAccel` ve FW 3.0 NESE registr 25**, ačkoli ICD 2.4.3 říká jen tovární kalibraci — po zápisu se
+změnil stejně jako `Accel`. Táž past jako `UncompMag` a registr 23: **další kalibraci akcelerometru měřit
+s registrem 25 = identita**, jinak vyjde jen zbytek. ✅ `Accel − UncompAccel` = 0 i v klidu i při pohybu:
+**dynamickou kompenzaci biasu akcelerometru filtr VN100 nedělá**, takže náklon proti `Accel` není
+sebereferenční (otázka z [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md)).
+
+**`AhrsStatus` (bity podle ICD 2.5.1: 0–1 kvalita, 4–5 rušení mag, 7–8 rušení acc):** v klidu celou dobu
+*Excellent* a **bez rušení**, ačkoli `|a|` je o 7,8 % a `|B|` o 96 % mimo referenci — trvalý posun velikosti
+VPE za rušení nebere. Hypotéza „VPE kvůli `|a|` ≠ g přestane věřit akcelerometru“ tím **v klidu padá**
+(za jízdy neověřeno). Při otáčení rukou *Good* 52 % času, rušení acc úrovně 3 v 7,5 % a mag v 7,3 %.
+
+**Odchylka svislice z terénu jde vyvolat na stole:** po otáčení rukou ležel senzor v klidu a náklon VPE
+se lišil od akcelerometru o **10–25°, jednou 41°** (roll), kompenzované gyro v klidu ukazovalo
+**500–2 700 °/h** (odhad biasu ve VPE rozbitý pohybem; na začátku po dlouhém klidu 0,02° a do 50 °/h).
+Je to týž mechanismus jako v epizodách výš, jen bez robotu. ⚠️ Ruka senzor zároveň ohřála (26 → 33 °C)
+a syrové gyro má ~±200 °/h/°C, takže pohyb a teplota tu nejsou oddělené.
+
+**Odezva náklonu VPE na skok (`tau`):** senzor zatížený v klidu, v zesílení registru 25 se na 2 min vnutí
+rotace R_y (akcelerometr „vidí“ náklon, gyro ne); chyba = úhel mezi svislicí VPE a směrem `Accel`.
+
+| varianta | skok | t63 | t90 |
+|---|---|---|---|
+| tovární, s kalibrací 25 | 10° tam / zpět | 38 / 44 s | 50 / 58 s |
+| tovární, registr 25 = identita (bias 79 mg) | 10° tam / zpět | 38 / 44 s | 50 / 58 s |
+| tovární | **3°** tam / zpět | 14 / 14 s | 18 / 20 s |
+| 35 TuningMode Static (`1,0,1,0`) | 10° | 34 / 38 s | 46 / 50 s |
+| 35 FilteringMode Unfiltered (`1,0,0,1`) | 10° | 40 / 44 s | 52 / 58 s |
+| 35 obojí (`1,0,0,0`) | 10° | 36 / 38 s | 46 / 50 s |
+| 38 Base 4 | 10° | 38 / 46 s | 52 / 60 s |
+| 38 Base 8 | 10° | 40 / 42 s | 54 / 56 s |
+| 38 Base 10 | 10° | 42 / 42 s | 56 / 56 s |
+
+- **Bias akcelerometru rychlost nemění** a **registry 35 ani 38 v klidu taky ne** (rozdíly do 8 s) —
+  adaptivní režimy pracují jen při rušení a „Base“ akcelerometru korekci nezrychlí.
+- **Korekce je omezená rychlostí, ne lineární:** 3° za 18 s, 10° za 55 s, tedy ~0,17–0,18 °/s bez ohledu
+  na velikost; průběh začíná pomalu a zrychluje.
+- **Jde přes odhad biasu gyra:** během korekce skoku o 10° se kompenzované gyro v ose pitch posune
+  z 0 na **−250 °/h** a po srovnání se vrací jen pomalu (za 45 s po dojetí ještě −150 °/h). V ose yaw
+  (bez magnetometru, pole u stolu je rušené) nese odhad biasu +545 °/h a jen pozvolna klesá.
+- **Důsledek pro terén:** když se odhad biasu ve VPE rozejde se skutečností o víc, než je ta rychlost
+  korekce (~0,18 °/s ≈ 650 °/h), akcelerometr náklon neudrží — a teplotní součinitel syrového gyra
+  ~200 °/h/°C k tomu stačí několik stupňů změny. Míří to na **bias gyra** (registr 84, teplotní model)
+  a na **vlastní svislici** (fáze 5b), ne na ladění akcelerometru ve VPE.
+- Zbývající páka ve VPE je **registr 40** (VPE Gyro Basic Tuning, výsledek níž) a 37/39 (podle
+  `vndotnetlib-0.4` `MinFiltering`, `MaxFiltering`, `MaxAdaptRate`, `DisturbanceWindow`, `MaxTuning`;
+  ty nepopisuje ani manuál rev 2.45, takže zůstávají „nezapisovat bez dokumentace“).
+
+**Syrové gyro v klidu** (10 min, chladnutí 28,6 → 28,3 °C, orientačně): posun +47 / +74 / −37 °/h, tedy
+≈ −140 / −220 / +110 °/h/°C v rámci těla VN, po převodu do FLU znaménkem i řádem jako model ze 14. 10.
+(−185 / +163 / −116).
+
+**Provozní poznámka:** při otáčení se jednou uvolnil konektor mezi převodníkem a senzorem — CP210x zůstal
+ve Windows, ale senzor mlčel (4 vadné CRC a ticho). `log` od té doby hlásí výpadek dat hlubokým pípnutím
+a po restartu senzoru zapíše laboratorní výstup znovu. Rohové polohy se nástroji „nechytaly“, protože se
+senzor na vrcholu kolébal (gyro sd 0,005–0,03 rad/s proti 0,001) — `fit --gyrsd=0.03` je vzal, na
+kalibraci akcelerometru kolébání vliv nemá.
+
+**Registr 40 (VPE Gyro Basic Tuning) — první páka, která rychlostí korekce hýbe** (29. 11. 2026, autor:
+„zkus registr 40“; senzor zápis přijal). V ICD 3.1 není, ale **popisuje ho VN-100 User Manual rev 2.45
+pro Firmware v3.0.0.0** (kap. 7.3.5, tovární hodnoty kap. 7.4; proprietární, leží jen lokálně
+v adresáři ARBot2 `Doc/VN-100/vn-100-user-manual-rev_2-45.pdf`, do repa nepatří): pole jsou
+**`VAngularWalk` X/Y/Z** („Variance – Angular Walk“, 0–10), **`BaseTuning` X/Y/Z** (důvěra v gyro,
+0–10) a **`AdaptiveTuning` X/Y/Z**, tovární `8,8,8,4,4,4,0,0,0` (adaptivní ladění gyra je tedy
+vypnuté). Směr ani jednotky stupnice manuál neuvádí. Týž manuál (kap. 3.3.2) říká, že AHRS EKF
+odhaduje bias gyra kvůli „malým odchylkám z náhodné procházky“ — u nás bias s teplotou ujíždí
+o ~200 °/h/°C, tedy mimo to, na co je filtr navržený. Varianty šly za sebou bez návratu na tovární
+hodnotu, 30 s po zápisu skok o 10°, za 120 s návrat:
+
+| registr 40 | tam t63 / t90 | zpět t63 / t90 |
+|---|---|---|
+| tovární `8,8,8,4,4,4,0,0,0` (měření výš) | 38 / 50 s | 44 / 58 s |
+| `VAngularWalk` 10 | 38 / 50 s (30 s po zápisu, nejspíš ještě nepůsobí) | 52 / **70 s** |
+| `VAngularWalk` 6 | 24 / **32 s** | 24 / **32 s** |
+| `BaseTuning` 2 | 26 / 38 s | 26 / 38 s |
+| `BaseTuning` 6 | 28 / 36 s, překmit ~1° | 28 / 36 s, překmit ~1° |
+
+- **`VAngularWalk` je monotónní:** menší číslo = rychlejší korekce (méně důvěry v integraci gyra);
+  stupnice tedy jde opačně než rozptyl (výklad z měření, manuál směr neuvádí).
+- **`BaseTuning` je opravdu nemonotónní** (potvrzeno A-B-A níž): 2 i 6 jsou rychlejší než tovární 4,
+  přičemž 6 překmitává. Podle manuálu větší číslo = víc důvěry v gyro; jak se to promítá do odhadu
+  biasu, manuál neříká a měření to jednoduchým směrem nevysvětlí.
+
+**Potvrzení protokolem A-B-A** (týž den, tovární hodnota mezi variantami, 90 s ustálení po zápisu,
+skok o 10° na 100 s, `records/vnbench/20261129-krok-40aba.csv`):
+
+| registr 40 | tam t63 / t90 | zpět t63 / t90 | pozn. |
+|---|---|---|---|
+| tovární `8,8,8,4,4,4,0,0,0` (4 bloky) | 36–38 / 48–50 s | 46–48 / 60–62 s | bloky shodné do 2 s → přenos stavu není |
+| `VAngularWalk` 6 | 24 / **32 s** | 24 / **32 s** | bez překmitu, souměrné |
+| `BaseTuning` 2 | 28 / 40 s | 24 / 34 s | bez překmitu |
+| `BaseTuning` 6 | 30 / 38 s | 28 / 38 s | **překmit 1,0–1,3°** po 45 s, pak dojezd |
+
+- Tovární nastavení je ze všech změřených **nejpomalejší** a jako jediné nesouměrné (zpět o 12 s pomaleji).
+- Nejčistší zrychlení dává **`VAngularWalk` 6** (t90 32 s místo 50–62 s, souměrně, bez překmitu).
+- ⚠️ V klidu rychlejší neznamená lepší za jízdy — viz odrážka níž; další krok je A/B na robotu.
+- Rychlejší korekce v klidu **není automaticky lepší**: tatáž důvěra v akcelerometr za jízdy víc
+  pustí dynamické zrychlení do svislice. Rozhodne až A/B na robotu.

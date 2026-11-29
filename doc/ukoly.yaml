@@ -5476,18 +5476,30 @@ temata:
       Kalibrace akcelerometru je otevřený samostatný úkol.
       12. 9. to nezávisle potvrdil živý senzor (registr 27 dává +7,3 %, registr 25 je jednotkový); z náklonů do 40° se ale elipsoida akcelerometru neurčí.
       18. 9. 2026 beze změny: `|a|` v klidu 10,48 m/s² (+6,9 %), sklon pole 62,8–63,0° proti 65,95° z registru 21 — kalibrace magnetometru na to nesáhla, jak se čekalo.
+      29. 11. 2026 na stole (VN100 přímo na PC, `tools/vnbench.cs fit`, 18 směrů tíže): je to BIAS, ne měřítko —
+      (−0,056; +0,005; −0,770) m/s² v rámci těla VN, měřítko do 0,3 %; RMS `|a|` − g 0,463 → 0,005 m/s².
+      Na robotu leží osou z dolů, proto +7 %. Dřívějších +0,27 m/s² bylo podhodnocení (bez otočení o 180°
+      se bias od poloměru neoddělí). Sklon pole −3° to nevysvětlí. Registr 25 v RAM ověřený
+      (`|a|` 10,550 → 9,803 m/s²); ⚠️ `UncompAccel` ve FW 3.0 registr 25 nese, další měření s identitou.
     kroky:
       - co: Změřit bias ze záznamu a přečíst registr 25
         stav: hotovo
         kdy: 2026-09-12
-      - co: Kalibrace akcelerometru (registr 25)
+      - co: "Kalibrace na stole v 18 směrech (`tools/vnbench.cs`), zápis registru 25 do RAM a ověření znaménka a rámce (registr v rámci čidla, za ním registr 26)"
+        stav: hotovo
+        kdy: 2026-11-29
+      - co: "Teplotní závislost biasu (měřeno jen 29,6–33,3 °C, na robotu senzor jezdí 30–55 °C)"
+        stav: otevreno
+      - co: "Zapsat registr 25 do flash (rozšířit `vnrestore.sh` o explicitní hodnoty a zpětné čtení) a ověřit `|a|` na robotu — rozhodne autor"
         stav: otevreno
     odkazy:
       - text: imu-and-frames.md
         cesta: doc/imu-and-frames.md
       - text: plan-vn100-kalibrace.md
         cesta: doc/plan-vn100-kalibrace.md
-    devlog: [2026-09-06, 2026-09-10, 2026-09-12, 2026-09-18]
+      - text: vnbench.cs
+        cesta: tools/vnbench.cs
+    devlog: [2026-09-06, 2026-09-10, 2026-09-12, 2026-09-18, 2026-11-29]
     ceka_na: []
 
   - id: hw-d435-zamrzly-stream
@@ -11099,8 +11111,8 @@ temata:
       nikdy neladil: registry 36, 37 a 38 jsou tovární, 35 se liší jen v HeadingMode (Absolute).
       Podle ICD v3.1 jde ladit registr 35 (FilteringMode, TuningMode), 36 (magnetometr), 38
       (akcelerometr), startovní bias 43, reference 21/83, uživatelské kalibrace 23/25/84
-      a velocity aiding 50/51; FW 3.0 má navíc nedokumentované 37, 39 a 40 (v 40 je nejspíš
-      procesní šum biasu gyra). „Filtry a masky“ v registru 85 (IMU Filtering) VPE neovlivní —
+      a velocity aiding 50/51; FW 3.0 má navíc 37, 39 a 40 (40 = VPE Gyro Basic Tuning popisuje
+      VN-100 User Manual rev 2.45 pro FW 3.0, kap. 7.3.5 — nalezeno 29. 11. 2026; 37 a 39 ani tam). „Filtry a masky“ v registru 85 (IMU Filtering) VPE neovlivní —
       mění jen výstupy. Stavové slovo `AhrsStatus` (kvalita atitudy, úroveň rušení) se nenahrává.
       Páka je kanál náklonu a bias gyra: kandidáti jsou TuningMode Static, registr 38, `51`
       Disable a teplotní kompenzace biasu gyra přes registr 84; ladit magnetometr nemá oporu
@@ -11130,7 +11142,19 @@ temata:
         stav: otevreno
       - co: "`ARBot.Analyze vpe`: náklon VPE↔akcelerometr (i jeho východní složka × tan I), chyba VPE proti vlastnímu poli, rozklad `kurz z pole − yaw` po minutách s teplotou, okna klidu z nulové rychlosti GPS a kol (chyba biasu, teplotní model syrového gyra), `AhrsStatus`; baseline nad všemi záznamy v5, kritéria na minutových mediánech. ⚠️ Část je od 25. 11. 2026 v `ARBot.Analyze svislice` (fáze 5): svislice VPE proti vlastnímu filtru, δψ (východní složka × tan I), Δ = kurz z pole − VN yaw po minutách; teplota, okna klidu a `AhrsStatus` zbývají"
         stav: otevreno
-      - co: "Read-only sonda rozšířit o 05, 21 celý, 25, 26, 37, 39, 40, 50, 51, 75, 84, 85, 206; stav FLASH zjistit s `VNRST` před čtením (služba zastavená)"
+      - co: "Read-only sonda rozšířit o 05, 21 celý, 25, 26, 37, 39, 40, 50, 51, 75, 84, 85, 206; stav FLASH zjistit s `VNRST` před čtením (služba zastavená) — přečteno 29. 11. 2026 na PC (`tools/vnbench.cs probe`) po zapnutí senzoru, tedy stav z flash; `vnprobe.sh` na Pi rozšířený není"
+        stav: hotovo
+        kdy: 2026-11-29
+      - co: "Laboratoř 29. 11. 2026 (VN100 přímo na PC, `tools/vnbench.cs`, jen RAM): `AhrsStatus` v klidu bez rušení i při `|a|` −7,8 % a `|B|` 0,96 G; otáčení rukou vyvolá chybu svislice VPE 10–41° v klidu (kompenzované gyro 500–2 700 °/h); skok náklonu jen pro akcelerometr (rotace v registru 25) VPE dotahuje ~0,18 °/s (3° za 18 s, 10° za 50–58 s) přes odhad biasu gyra a **registry 35 (Static, Unfiltered) ani 38 (Base 4–10) ani bias akcelerometru to v klidu nemění**. Detail `imu-and-frames.md`, „Laboratoř 29. 11. 2026“"
+        stav: hotovo
+        kdy: 2026-11-29
+      - co: "Laboratorní skok pro registr 40 (VPE Gyro Basic Tuning, mimo ICD; autor 29. 11.: „zkus registr 40“): **první páka, která rychlostí hýbe** — `VAngularWalk` (1. trojice podle manuálu rev 2.45 kap. 7.3.5) 6 → t90 32 s (tovární 8: 50–58 s), 10 → 70 s; `BaseTuning` 2 i 6 rychlejší než 4 (nemonotónní, podezření na přenos stavu mezi variantami)"
+        stav: hotovo
+        kdy: 2026-11-29
+      - co: "Registr 40 potvrdit protokolem A-B-A (tovární mezi variantami, 90 s ustálení): tovární 4 bloky shodné (t90 48–50 / 60–62 s), `VAngularWalk` 6 → 32 / 32 s bez překmitu, `BaseTuning` 2 → 40 / 34 s, `BaseTuning` 6 → 38 / 38 s s překmitem 1,0–1,3° — nemonotónnost `BaseTuning` je skutečná, přenos stavu ne"
+        stav: hotovo
+        kdy: 2026-11-29
+      - co: "A/B na robotu: registr 40 `VAngularWalk` 6 (jen RAM) proti továrnímu, jízda s koridorem nebo v Tracku a s živým ukazatelem `|VN yaw − GPS kurz|`; rychlejší korekce v klidu může za jízdy víc pustit dynamické zrychlení do svislice — rozhodne autor"
         stav: otevreno
       - co: "Pokusy v RAM (po jednom, A/B, ve ≥ 2 relacích): TuningMode Static (`35,1,0,1,0`), FilteringMode Unfiltered (`35,1,0,0,1`), registr 38, `51` Disable, teplotní kompenzace biasu přes 84 (znaménko po každé ose zvlášť, z první, nikdy do flash). Až po opravě dílů z PLA a ověření kalibrace magnetometru (`hw-naklon-robotu-od-29-9`, `hw-vn100-zmena-po-27-9`); živý ukazatel `|VN yaw − GPS kurz|` na stránce povinně, jezdit s koridorem nebo v Tracku"
         stav: otevreno
@@ -11145,7 +11169,9 @@ temata:
         cesta: deploy/vnprobe.sh
       - text: vnrestore.sh
         cesta: deploy/vnrestore.sh
-    devlog: [2026-10-14]
+      - text: vnbench.cs
+        cesta: tools/vnbench.cs
+    devlog: [2026-10-14, 2026-11-29]
     ceka_na: []
 
   - id: nast-komentare-kodu
