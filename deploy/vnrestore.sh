@@ -45,6 +45,15 @@
 #
 # ⚠️ Zapis do flash jde overit jen ZPETNYM CTENIM - registr se cte z RAM, ne z flash.
 # Skutecny test je az VYPNUTI A ZAPNUTI robota.
+#
+# OD 29. 11. 2026 JSOU VE FLASH DVA NETOVARNI REGISTRY, ktere tenhle skript NEPISE, ale jeho
+# VNWNV je z RAM ulozi znovu (po zapnuti je RAM = flash), takze zustanou:
+#   25 kalibrace akcelerometru  1.00050,-0.00080,0.00006,-0.00080,1.00047,-0.00105,0.00006,
+#                               -0.00105,1.00263,0.0559,0.0053,0.7704  (bias 79 mg v ose z)
+#   40 VPE Gyro Basic Tuning    6,6,6,4,4,4,0,0,0  (VAngularWalk 6 misto tovarnich 8)
+# Zapsal je tools/vnbench.cs flash na PC (doc/imu-and-frames.md, "Laborator 29. 11. 2026").
+# Skript je proto i vypisuje; kdyby tu byly tovarni hodnoty (1,0,0,...  resp. 8,8,8,4,4,4,0,0,0),
+# senzor je mezitim nekdo vratil (VNRFS, vymena senzoru).
 # ---------------------------------------------------------------------------------
 set -euo pipefail
 DEV=${1:-/dev/ttyUSB0}
@@ -79,9 +88,9 @@ cks() { local s="$1" c=0 i n; for ((i=0;i<${#s};i++)); do printf -v n '%d' "'${s
 send() { local body="$1"; printf '$%s*%s\r\n' "$body" "$(cks "$body")" > "$DEV"; sleep "${2:-0.4}"; }
 
 echo "=== PRED zapisem ==="
-send "VNRRG,35"; send "VNRRG,23"; send "VNRRG,44"; send "VNRRG,08"
+send "VNRRG,35"; send "VNRRG,23"; send "VNRRG,44"; send "VNRRG,08"; send "VNRRG,25"; send "VNRRG,40"
 sleep 0.3
-grep -ao "\$VN[A-Z]\{3\},\(35\|23\|44\|08\)[^*]*\*[0-9A-Fa-f]\{2\}" "$OUT" | sort -u || echo "  (zadna ASCII odpoved - senzor mlci nebo je v binarnim rezimu)"
+grep -ao "\$VN[A-Z]\{3\},\(35\|23\|44\|08\|25\|40\)[^*]*\*[0-9A-Fa-f]\{2\}" "$OUT" | sort -u || echo "  (zadna ASCII odpoved - senzor mlci nebo je v binarnim rezimu)"
 
 MARK=$(stat -c %s "$OUT")
 
@@ -155,6 +164,7 @@ send "VNWNV" 3.0
 
 echo "=== PO zapisu (zpetne cteni) ==="
 send "VNRRG,35"; send "VNRRG,23"; send "VNRRG,44"; send "VNRRG,08"; send "VNRRG,27"
+send "VNRRG,25"; send "VNRRG,40"
 sleep 0.5
 
 kill $CATPID 2>/dev/null || true
@@ -162,4 +172,5 @@ wait $CATPID 2>/dev/null || true
 
 tail -c +"$MARK" "$OUT" | grep -ao "\$VN[A-Z]\{3\}[^*]*\*[0-9A-Fa-f]\{2\}" | sort -u || echo "  (zadna ASCII odpoved po zapisu)"
 echo
-echo "Heading mode ma byt 35,1,0,1,1 a HSI 44,0,1,5. Skutecny test trvalosti je az vypnuti a zapnuti robota."
+echo "Heading mode ma byt 35,1,0,1,1 a HSI 44,0,1,5; 25 a 40 beze zmeny (od 29. 11. 2026 netovarni,"
+echo "viz hlavicka). Skutecny test trvalosti je az vypnuti a zapnuti robota."

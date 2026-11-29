@@ -58,9 +58,33 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
     `VAngularWalk` 6 → t90 32 s (tovární 8: 50–58 s), 10 → 70 s; `BaseTuning` vyšel nemonotónně
     (2 i 6 rychlejší, 6 s překmitem) a **protokol A-B-A to potvrdil** — tovární bloky shodné, přenos
     stavu není; tovární nastavení je ze změřených nejpomalejší. Registr je zpět na tovární hodnotě.
-  - **Rozpracováno / další krok:** A/B registru 40 (`VAngularWalk` 6) na robotu; zápis registru 25
+  - **Zapsáno do flash (autor: „zapiš trvale“):** registr 25 (kalibrace akcelerometru) a 40
+    (`VAngularWalk` 6) přes nový `vnbench flash` — kontrola celé RAM proti flash (`VNWNV` ukládá celou
+    RAM), explicitní hodnoty, zpětné čtení; ověřeno vypnutím senzoru (`|a|` 9,795 m/s²). Po zapnutí
+    ~1–2 min NotTracking (ustaluje se kurz), pak Excellent. `vnrestore.sh` je od teď vypisuje.
+    Rozhodnutí: [decisions.md](decisions.md), 29. 11. 2026.
+  - **Rozpracováno / další krok:** ověřit obojí na robotu proti dřívějším jízdám; teplota biasu akcelerometru
     do flash a teplotní závislost biasu akcelerometru (`hw-vn100-akcelerometr-7pct`). Na robotu nic
     z toho neběželo; v RAM senzoru zůstala kalibrace registru 25 (vypnutí ji vrátí).
+
+- **Pojistka biasu kompasu v kódu** (`lok-bias-senzoru-jako-stav-ekf`,
+  [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md), „Vyhodnocení pro provoz“; na pokyn autora):
+  - `ekfcompassalarmdrop=` (`FusionConfig.CompassBiasAlarmDrop`, výchozí true, bez
+    `ekfcompassbias=true` nedělá nic): při alarmu biasu kompasu (nad 15° po 10 s) kurz z kompasu
+    (VN yaw i kurz z pole) do fúze nejde, zpět až koncem alarmu (pod 10° po 30 s).
+  - Rozhoduje `CompassBiasGuard` v mapperu nad stavem fúze v čase měření (nejvýš 1× za sekundu).
+    Hlídač se přestěhoval z `ControlLoop` do mapperu: pojistku tak zopakuje i přehrání záznamu
+    a tutéž epizodu nehlásí dva hlídače s jiným časováním. Přehrání bez klíče ji bere jako vypnutou,
+    takže dřívější A/B nad starými záznamy se nemění; `kompasab` má variantu V1p.
+  - Stránka náhledu: bias kompasu a σ v tabulce, při alarmu řádek v hlavičce (s pojistkou oranžově,
+    bez ní červeně), počet nepuštěných kurzů.
+  - Přehrání (`kompasab`, 11 jízd, p90 kurzu proti posunu GPS): 23. 9. 13,83 → 5,27° a 29,79 →
+    16,85°, 16. 9. 8,08 → 5,85°; 29. 9. a 1. 10. s alarmem −0,06 / −0,08°; pět zdravých jízd
+    totožných s V1. 17. 9. (kompas nefunkční od začátku) nezachrání.
+  - **Oprava mimochodem:** přehrání záznamu nečetlo `gpsposstdmoving=` (od 26. 11.), takže jízda
+    s ním by se přehrála bez něj; `BuildFusionConfig` ho teď bere.
+  - Testy Common 2060, Runtime 178, HAL 189; ratchet komentářů OK (x64 i OrangePI). Na zařízení
+    neběželo.
 
 ## 2026-11-27
 

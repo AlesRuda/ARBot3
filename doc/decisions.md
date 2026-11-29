@@ -13,6 +13,29 @@ Absolutní datum (ne „minulý týden"). Detailní doménovou dokumentaci nech 
 
 ## Rozhodnutí
 
+### 2026-11-29 — VN100 trvale s kalibrací akcelerometru (registr 25) a VAngularWalk 6 (registr 40)
+
+**Co:** do flash senzoru (S/N 100016133, FW 3.0.0.0) se zapsala kalibrace akcelerometru
+`25 = 1.00050,-0.00080,0.00006,-0.00080,1.00047,-0.00105,0.00006,-0.00105,1.00263,0.0559,0.0053,0.7704`
+(bias 79 mg v ose z, v rámci čidla) a `40 = 6,6,6,4,4,4,0,0,0` (VPE Gyro Basic Tuning, `VAngularWalk`
+6 místo továrních 8). Rozhodnutí autora po laboratorním měření týž den: „zapiš trvale, uvidíme, co to
+provede na robotu“ — tedy **ověření porovnáním s dřívějšími jízdami**, ne A/B v RAM.
+
+**Proč:** `|a|` +7 % na robotu je bias, ne měřítko (18 směrů na stole, RMS 0,463 → 0,005 m/s²);
+VPE dotahuje náklon k akcelerometru jen ~0,18 °/s přes odhad biasu gyra a registry 35/38 to nemění,
+`VAngularWalk` 6 to zrychlí na t90 32 s (tovární 48–62 s, potvrzeno A-B-A). Registr 40 je mimo ICD 3.1,
+popisuje ho VN-100 User Manual rev 2.45 pro FW 3.0 (kap. 7.3.5).
+
+**Důsledky:** za jízdy se svislice VPE víc řídí akcelerometrem, takže může víc přebírat dynamické
+zrychlení — to je riziko, které má ukázat jízda. Rozbory, které braly `|a|` +7 % jako vlastnost
+senzoru, platí jen pro záznamy do 29. 11. 2026. Návrat: zapsat tovární hodnoty (`25` identita, `40 =
+8,8,8,4,4,4,0,0,0`) stejnou cestou (`tools/vnbench.cs flash` s upravenými cíli) — **ne** `VNRFS`, ten
+by vrátil i HeadingMode Relative a smazal registr 23. Zápis šel jen přes kontrolu celé RAM proti flash,
+protože `VNWNV` ukládá celou RAM (tak se dřív do flash dostal registr 83 a HSI = Run).
+
+**Odkazy:** [imu-and-frames.md](imu-and-frames.md), „Laboratoř 29. 11. 2026“; [tools/vnbench.cs](../tools/vnbench.cs);
+registr `hw-vn100-akcelerometr-7pct`, `hw-vn100-vpe-ladeni`.
+
 ### 2026-11-25 — Fáze 5 jako 5b: náklony do EKF z vlastního gyra a akcelerometru, a k tomu ladění VPE
 
 **Co:** náklony (pitch, roll) jdou do stavu EKF jako vlastní odhad z gyra x/y a směru tíže

@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **288**: otevřeno **47** · v kódu, na HW neověřeno **46** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **288**: otevřeno **46** · v kódu, na HW neověřeno **47** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -22,7 +22,6 @@ Témat celkem **288**: otevřeno **47** · v kódu, na HW neověřeno **46** · 
 | otevřeno | Nástroje, záznam a analýza | [Headless testy UI v Avalonii — ověřeno spikem, nezavedeno](#nast-avalonia-headless-testy) | 1. 9. 2026 |  |
 | otevřeno | Provoz na zařízení | [Měření výkonu řízení — stíhá řídicí smyčka svou periodu?](#prov-perf-monitoring) | 1. 9. 2026 |  |
 | otevřeno | Provoz na zařízení | [Řídicí smyčka zamešká takty (Windows 3–4/s, Orange Pi ~1/s), ačkoli práce trvá pod 1 ms — fáze časovače proti mřížce plánu](#prov-zameskane-takty-windows) | 1. 9. 2026 |  |
-| otevřeno | Hardware a senzory | [Akcelerometr VN100 měří o 7 % víc než g](#hw-vn100-akcelerometr-7pct) | 6. 9. 2026 |  |
 | otevřeno | Lokalizace a fúze senzorů | [Chyba GPS fixu je korelovaná desítky sekund (stání ≥ ~30–46 s, za jízdy se za 10 s mění nejvýš o ~0,3–0,8 m), filtr ji bere jako nezávislou](#lok-gps-casova-korelace) | 6. 9. 2026 | [lok-bias-senzoru-jako-stav-ekf](#lok-bias-senzoru-jako-stav-ekf) |
 | otevřeno | Vidění | [Lepší model Model96.2 dává 96,7 %, ale půlí snímkovou frekvenci](#vid-model96-2-na-npu) | 7. 9. 2026 |  |
 | otevřeno | Vidění | [Trénink segmentace se dnes nedá zopakovat jedním kliknutím](#vid-trenink-nejde-zopakovat) | 7. 9. 2026 |  |
@@ -67,6 +66,7 @@ Témat celkem **288**: otevřeno **47** · v kódu, na HW neověřeno **46** · 
 | v kódu, na HW neověřeno | Mise | [Mise by se v depu nezarmovala nikdy — práh rozptylu fixů byl pod šumem GPS](#mise-robotour-armovani-rozptyl) | 26. 8. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Chybový rámec motorového driveru se tvářil jako měření](#hw-motor-chybovy-ramec) | 27. 8. 2026 |  |
 | v kódu, na HW neověřeno | Lokální mapa a plánování | [První FreeRun na železe ve stísněném prostoru skončil nárazem](#lp-freerun-stisnene-podminky) | 2. 9. 2026 |  |
+| v kódu, na HW neověřeno | Hardware a senzory | [Akcelerometr VN100 měří o 7 % víc než g](#hw-vn100-akcelerometr-7pct) | 6. 9. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Tvrdé záseky D435 — ne port `2-1.3`, ale kamera, která je ve výčtu později (`QueryDevices` padal na streamující kameře); od 13. 10. dotaz chybné zařízení přeskočí](#hw-vetev-usb-2-1-3) | 13. 9. 2026 |  |
 | v kódu, na HW neověřeno | Lokální mapa a plánování | [Klín mezi zornými poli barevných kamer brzdí robota](#lp-klin-mezi-zornymi-poli) | 13. 9. 2026 |  |
 | v kódu, na HW neověřeno | Provoz na zařízení | [Služba se po pěti restartech v pěti minutách vzdá a robot je mrtvý](#prov-start-limit-sluzba) | 14. 9. 2026 |  |
@@ -155,11 +155,11 @@ Podnět autora: místo přidávání dalších referencí kurzu odhadovat bias k
 - [x] Medián kurzu ze zdrojů (způsob ARBot2) proti EKF (`ARBot.Analyze kurzmedian`, 25. 11. 2026, 20 jízd): s GPS je medián přesnější (p90 lepší na 16 z 20, o 0,5–1° na zdravých jízdách — dvě hodnoty = průměr, GPS kurz má půl hlasu, EKF věří kompasu ~2 : 1), bez GPS kurzu je EKF stejný nebo lepší, plynulost jasně EKF (p99 skoku za 0,1 s 0,3–2,5° proti 1,8–58°). Další krok: varianta s `ekfcompassbias=true` v `kurzmedian` — dorovná EKF přesnost mediánu? (`doc/ekf-fusion.md`). ⚠️ Výhoda mediánu s GPS se týž den ukázala jako artefakt reference (směr posunu GPS na přímých úsecích nadržuje mediánu, adversariální kontrola) (25. 11. 2026)
 - [x] Medián kurzu proti EKF s biasem kompasu (V1) proti férovějším referencím (`kurzmedian` bloky 3–6, souhrn `doc/skripty/kurzmedian/souhrn.py`, 19 jízd): zdravé jízdy remíza (V1 s menším biasem na 9 z 10, p 0,014), špatný kompas V1 lépe (celá jízda p90 o 6,5°, kde medián nemá GPS kurz o 17°), plynulost EKF na všech 19 → EKF s biasem kompasu přesnost mediánu dorovná a plynulost si nechá (25. 11. 2026)
 - [x] Vyhodnocení pro provoz (25. 11. 2026, `doc/plan-ekf-chyby-senzoru.md`, sekce „Vyhodnocení pro provoz“): bias gyra (`ekfgyrobias`) NEZAPÍNAT — neutrální na 19 jízdách (V2 − V0 0,00°, V3 − V1 +0,01°), bias kompenzovaného gyra jede se změnou teploty a mění se o stovky °/h za minuty; bias kompasu (`ekfcompassbias`) ANO, zkušební jízdou a s pojistkou — lepší všude, kde je kompas vedle (bez GPS kurzu proti Doppleru 7 : 1, p 0,020), na zdravých neutrální, grid a regulátor se ho nedotknou (`localframe=odom`), bez koridoru chyba pózy na špatném kompasu 2–8× menší; skutečně selže jen při nefunkčním kompasu (17. 9.), 23. 9. je V1 blíž pravdě než V0 (dřívější zápis opraven) (25. 11. 2026)
-- [ ] Pojistka biasu kompasu: při aktivním `CompassBiasAlarm` nebrat `IMU/heading` (emulace nad záznamy: 23. 9. p90 30,7 → 8,6° a 41,7 → 20,7°, jinde ≤ 0,12°; strop `b_c` škodí) a `b_c` se stavem alarmu na stránku náhledu
+- [x] Pojistka biasu kompasu: při aktivním `CompassBiasAlarm` nebrat `IMU/heading` (emulace nad záznamy: 23. 9. p90 30,7 → 8,6° a 41,7 → 20,7°, jinde ≤ 0,12°; strop `b_c` škodí) a `b_c` se stavem alarmu na stránku náhledu — v kódu 29. 11. 2026: `ekfcompassalarmdrop=` (výchozí true, jen s `ekfcompassbias=true`), `CompassBiasGuard` v mapperu (hlídač přestěhován z `ControlLoop`, takže pojistku zopakuje i přehrání), stránka náhledu (bias, σ, alarm v hlavičce). Přehrání `kompasab` V1p proti V1, p90 kurzu proti posunu GPS: 23. 9. 13,83 → 5,27° a 29,79 → 16,85°, 16. 9. 8,08 → 5,85°, 29. 9. a 1. 10. s alarmem −0,06 / −0,08°, pět zdravých jízd totožných; na zařízení neběželo (29. 11. 2026)
 - [ ] Před zapnutím biasu kompasu na robotu: jízda vzad (`lok-gps-kurz-jizda-vzad`), výkon na Pi (rozměr 6), po přestavbě dílů z PLA a nové kalibraci nejdřív jízda s V0 a offline přehrání s `ekfcompassbias=true`, pak zkušební jízda přes příkazovou řádku s předem daným kritériem vypnutí (alarm na zdravé jízdě, pokles přijatých měření koridoru o > 5 %, rotace svět − odom p90 > 5° za 10 s)
 - [ ] Výkon na Pi (`perf`) při větším stavu — před zapnutím kterékoli fáze na robotu
 
-[plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md), [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md), [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md), [ekf-fusion.md](ekf-fusion.md), [rozhodnutí 24. 11. 2026](decisions.md) · DevLog [2026-08-25](devlog.md#2026-08-25), [2026-09-07](devlog.md#2026-09-07), [2026-09-12](devlog.md#2026-09-12), [2026-09-18](devlog.md#2026-09-18), [2026-09-30](devlog.md#2026-09-30), [2026-11-24](devlog.md#2026-11-24), [2026-11-25](devlog.md#2026-11-25)
+[plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md), [plan-ekf-faze3-gps.md](plan-ekf-faze3-gps.md), [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md), [ekf-fusion.md](ekf-fusion.md), [rozhodnutí 24. 11. 2026](decisions.md) · DevLog [2026-08-25](devlog.md#2026-08-25), [2026-09-07](devlog.md#2026-09-07), [2026-09-12](devlog.md#2026-09-12), [2026-09-18](devlog.md#2026-09-18), [2026-09-30](devlog.md#2026-09-30), [2026-11-24](devlog.md#2026-11-24), [2026-11-25](devlog.md#2026-11-25), [2026-11-29](devlog.md#2026-11-29)
 
 <a id="lok-gps-casova-korelace"></a>
 ### ⬜ Chyba GPS fixu je korelovaná desítky sekund (stání ≥ ~30–46 s, za jízdy se za 10 s mění nejvýš o ~0,3–0,8 m), filtr ji bere jako nezávislou
@@ -2718,20 +2718,6 @@ Při prvním běhu aplikace na Pi se pravá D435 po ~4600 s odmlčela; odpojená
 
 čeká na [hw-vetev-usb-2-1-3](#hw-vetev-usb-2-1-3), [hw-d435-primo-do-desky-reset](#hw-d435-primo-do-desky-reset) · [hardware.md](hardware.md), [plan-drive-hold.md](plan-drive-hold.md), [rozhodnutí 11. 9. 2026](decisions.md) · DevLog [2026-08-31](devlog.md#2026-08-31), [2026-09-06](devlog.md#2026-09-06), [2026-09-11](devlog.md#2026-09-11), [2026-09-13](devlog.md#2026-09-13), [2026-09-14](devlog.md#2026-09-14), [2026-09-18](devlog.md#2026-09-18), [2026-10-07](devlog.md#2026-10-07), [2026-10-11](devlog.md#2026-10-11), [2026-11-22](devlog.md#2026-11-22), [2026-11-27](devlog.md#2026-11-27)
 
-<a id="hw-vn100-akcelerometr-7pct"></a>
-### ⬜ Akcelerometr VN100 měří o 7 % víc než g
-
-`hw-vn100-akcelerometr-7pct` · vada · **otevřeno** · nalezeno 6. 9. 2026
-
-Vedlejší nález z rozboru kurzu: medián `|a|` je 10,51 m/s² proti 9,81, tedy +7 %, a sklon pole vychází 61–63° proti tabulkovým ~66°. Později se dohledal bias +0,27 m/s² v ose Z, registr 25 (kompenzace akcelerometru) je jednotkový. Při kalibraci magnetometru to zvedá rozptyl sklonu (proto sklon vypadl z brány verdiktu) a svislici natočí o ~1° při náklonu. Kalibrace akcelerometru je otevřený samostatný úkol. 12. 9. to nezávisle potvrdil živý senzor (registr 27 dává +7,3 %, registr 25 je jednotkový); z náklonů do 40° se ale elipsoida akcelerometru neurčí. 18. 9. 2026 beze změny: `|a|` v klidu 10,48 m/s² (+6,9 %), sklon pole 62,8–63,0° proti 65,95° z registru 21 — kalibrace magnetometru na to nesáhla, jak se čekalo. 29. 11. 2026 na stole (VN100 přímo na PC, `tools/vnbench.cs fit`, 18 směrů tíže): je to BIAS, ne měřítko — (−0,056; +0,005; −0,770) m/s² v rámci těla VN, měřítko do 0,3 %; RMS `|a|` − g 0,463 → 0,005 m/s². Na robotu leží osou z dolů, proto +7 %. Dřívějších +0,27 m/s² bylo podhodnocení (bez otočení o 180° se bias od poloměru neoddělí). Sklon pole −3° to nevysvětlí. Registr 25 v RAM ověřený (`|a|` 10,550 → 9,803 m/s²); ⚠️ `UncompAccel` ve FW 3.0 registr 25 nese, další měření s identitou.
-
-- [x] Změřit bias ze záznamu a přečíst registr 25 (12. 9. 2026)
-- [x] Kalibrace na stole v 18 směrech (`tools/vnbench.cs`), zápis registru 25 do RAM a ověření znaménka a rámce (registr v rámci čidla, za ním registr 26) (29. 11. 2026)
-- [ ] Teplotní závislost biasu (měřeno jen 29,6–33,3 °C, na robotu senzor jezdí 30–55 °C)
-- [ ] Zapsat registr 25 do flash (rozšířit `vnrestore.sh` o explicitní hodnoty a zpětné čtení) a ověřit `|a|` na robotu — rozhodne autor
-
-[imu-and-frames.md](imu-and-frames.md), [plan-vn100-kalibrace.md](plan-vn100-kalibrace.md), [vnbench.cs](../tools/vnbench.cs) · DevLog [2026-09-06](devlog.md#2026-09-06), [2026-09-10](devlog.md#2026-09-10), [2026-09-12](devlog.md#2026-09-12), [2026-09-18](devlog.md#2026-09-18), [2026-11-29](devlog.md#2026-11-29)
-
 <a id="hw-kurz-zbytek-konstanta"></a>
 ### ⬜ Po kalibraci zbývá konstantní posun kurzu −3,7°, který nejde rozložit
 
@@ -2847,9 +2833,9 @@ Autor 14. 10. 2026: „VPE je možné poladit, jsou tam nějaké filtry a masky.
 - [x] Laboratoř 29. 11. 2026 (VN100 přímo na PC, `tools/vnbench.cs`, jen RAM): `AhrsStatus` v klidu bez rušení i při `|a|` −7,8 % a `|B|` 0,96 G; otáčení rukou vyvolá chybu svislice VPE 10–41° v klidu (kompenzované gyro 500–2 700 °/h); skok náklonu jen pro akcelerometr (rotace v registru 25) VPE dotahuje ~0,18 °/s (3° za 18 s, 10° za 50–58 s) přes odhad biasu gyra a **registry 35 (Static, Unfiltered) ani 38 (Base 4–10) ani bias akcelerometru to v klidu nemění**. Detail `imu-and-frames.md`, „Laboratoř 29. 11. 2026“ (29. 11. 2026)
 - [x] Laboratorní skok pro registr 40 (VPE Gyro Basic Tuning, mimo ICD; autor 29. 11.: „zkus registr 40“): **první páka, která rychlostí hýbe** — `VAngularWalk` (1. trojice podle manuálu rev 2.45 kap. 7.3.5) 6 → t90 32 s (tovární 8: 50–58 s), 10 → 70 s; `BaseTuning` 2 i 6 rychlejší než 4 (nemonotónní, podezření na přenos stavu mezi variantami) (29. 11. 2026)
 - [x] Registr 40 potvrdit protokolem A-B-A (tovární mezi variantami, 90 s ustálení): tovární 4 bloky shodné (t90 48–50 / 60–62 s), `VAngularWalk` 6 → 32 / 32 s bez překmitu, `BaseTuning` 2 → 40 / 34 s, `BaseTuning` 6 → 38 / 38 s s překmitem 1,0–1,3° — nemonotónnost `BaseTuning` je skutečná, přenos stavu ne (29. 11. 2026)
-- [ ] A/B na robotu: registr 40 `VAngularWalk` 6 (jen RAM) proti továrnímu, jízda s koridorem nebo v Tracku a s živým ukazatelem `|VN yaw − GPS kurz|`; rychlejší korekce v klidu může za jízdy víc pustit dynamické zrychlení do svislice — rozhodne autor
+- [ ] Registr 40 `VAngularWalk` 6 ověřit na robotu — autor 29. 11. 2026 rozhodl zapsat trvale (flash) a porovnat s dřívějšími jízdami místo A/B v RAM; jezdit s koridorem nebo v Tracku, sledovat `|VN yaw − GPS kurz|` a svislici VPE proti akcelerometru (`ARBot.Analyze svislice`); rychlejší korekce může za jízdy víc pustit dynamické zrychlení do svislice
 - [ ] Pokusy v RAM (po jednom, A/B, ve ≥ 2 relacích): TuningMode Static (`35,1,0,1,0`), FilteringMode Unfiltered (`35,1,0,0,1`), registr 38, `51` Disable, teplotní kompenzace biasu přes 84 (znaménko po každé ose zvlášť, z první, nikdy do flash). Až po opravě dílů z PLA a ověření kalibrace magnetometru (`hw-naklon-robotu-od-29-9`, `hw-vn100-zmena-po-27-9`); živý ukazatel `|VN yaw − GPS kurz|` na stránce povinně, jezdit s koridorem nebo v Tracku
-- [ ] Rozhodnout (autor) o trvalé konfiguraci; zápis do flash jen rozšířeným `vnrestore.sh` s explicitními hodnotami a zpětným čtením
+- [x] Rozhodnout (autor) o trvalé konfiguraci; zápis do flash jen s explicitními hodnotami a zpětným čtením — autor 29. 11. 2026: registr 25 (kalibrace akcelerometru) a 40 (`6,6,6,4,4,4,0,0,0`) trvale; zapsáno `tools/vnbench.cs flash` na PC po kontrole celé RAM, ověřeno vypnutím senzoru; `vnrestore.sh` je vypisuje (29. 11. 2026)
 
 [imu-and-frames.md](imu-and-frames.md), [VN100IMUBinary.cs](../Src/ARBot.HAL/Devices/AHRS/VN100IMUBinary.cs), [vnprobe.sh](../deploy/vnprobe.sh), [vnrestore.sh](../deploy/vnrestore.sh), [vnbench.cs](../tools/vnbench.cs) · DevLog [2026-10-14](devlog.md#2026-10-14), [2026-11-29](devlog.md#2026-11-29)
 
@@ -2896,6 +2882,21 @@ Když se z řídicí jednotky motorů nepodaří přečíst telemetrii, driver v
 - [x] Track 1. 10. 2026 (`20261001-144638.rec`): dva fail-rámce (15:15:41,819 a 43,413) vznikly zásekem celého procesu 1,19 s (`prov-zasek-procesu-1s`), ne výpadkem jednotky. Fúze z nich „stojím“ nevzala (V min 0,567 m/s odpovídá kolům 0,46–0,60 m/s); pokles 1,9 → 0,57 m/s je skutečné zpomalení kol (watchdog jednotky, pak příkaz 0,51 m/s po smazání gridu). Automat mise ani `StopHold` fail-rámec neviděly (poslední stav ≤ 1 ms), jejich brány tedy ověřené nejsou. ⚠️ Obchvat: dávka 111 PLATNÝCH rámců po záseku má rychlost kol 0,000 (`hw-motor-davka-po-zaseku`) (7. 10. 2026)
 
 [rozhodnutí 27. 8. 2026](decisions.md), [hardware.md](hardware.md) · DevLog [2026-08-27](devlog.md#2026-08-27), [2026-08-31](devlog.md#2026-08-31), [2026-09-15](devlog.md#2026-09-15), [2026-10-07](devlog.md#2026-10-07)
+
+<a id="hw-vn100-akcelerometr-7pct"></a>
+### 🧪 Akcelerometr VN100 měří o 7 % víc než g
+
+`hw-vn100-akcelerometr-7pct` · vada · **v kódu, na HW neověřeno** · nalezeno 6. 9. 2026 · vyřešeno 29. 11. 2026
+
+Vedlejší nález z rozboru kurzu: medián `|a|` je 10,51 m/s² proti 9,81, tedy +7 %, a sklon pole vychází 61–63° proti tabulkovým ~66°. Později se dohledal bias +0,27 m/s² v ose Z, registr 25 (kompenzace akcelerometru) je jednotkový. Při kalibraci magnetometru to zvedá rozptyl sklonu (proto sklon vypadl z brány verdiktu) a svislici natočí o ~1° při náklonu. Kalibrace akcelerometru je otevřený samostatný úkol. 12. 9. to nezávisle potvrdil živý senzor (registr 27 dává +7,3 %, registr 25 je jednotkový); z náklonů do 40° se ale elipsoida akcelerometru neurčí. 18. 9. 2026 beze změny: `|a|` v klidu 10,48 m/s² (+6,9 %), sklon pole 62,8–63,0° proti 65,95° z registru 21 — kalibrace magnetometru na to nesáhla, jak se čekalo. 29. 11. 2026 na stole (VN100 přímo na PC, `tools/vnbench.cs fit`, 18 směrů tíže): je to BIAS, ne měřítko — (−0,056; +0,005; −0,770) m/s² v rámci těla VN, měřítko do 0,3 %; RMS `|a|` − g 0,463 → 0,005 m/s². Na robotu leží osou z dolů, proto +7 %. Dřívějších +0,27 m/s² bylo podhodnocení (bez otočení o 180° se bias od poloměru neoddělí). Sklon pole −3° to nevysvětlí. Registr 25 v RAM ověřený (`|a|` 10,550 → 9,803 m/s²); ⚠️ `UncompAccel` ve FW 3.0 registr 25 nese, další měření s identitou.
+
+- [x] Změřit bias ze záznamu a přečíst registr 25 (12. 9. 2026)
+- [x] Kalibrace na stole v 18 směrech (`tools/vnbench.cs`), zápis registru 25 do RAM a ověření znaménka a rámce (registr v rámci čidla, za ním registr 26) (29. 11. 2026)
+- [ ] Teplotní závislost biasu (měřeno jen 29,6–33,3 °C, na robotu senzor jezdí 30–55 °C)
+- [x] Zapsat registr 25 do flash — autor 29. 11. 2026: „zapiš trvale“; `tools/vnbench.cs flash` (kontrola celé RAM proti flash, explicitní hodnoty, zpětné čtení), ověřeno vypnutím senzoru (`|a|` 9,795 m/s² při 27,8 °C); `vnrestore.sh` registr 25 nepíše a vypisuje ho (29. 11. 2026)
+- [ ] Ověřit na robotu: `|a|` v klidu ≈ 9,81 (dřív 10,48–10,51), sklon pole a kurz z pole (`ARBot.Analyze vn100`, `svislice`)
+
+[imu-and-frames.md](imu-and-frames.md), [plan-vn100-kalibrace.md](plan-vn100-kalibrace.md), [vnbench.cs](../tools/vnbench.cs) · DevLog [2026-09-06](devlog.md#2026-09-06), [2026-09-10](devlog.md#2026-09-10), [2026-09-12](devlog.md#2026-09-12), [2026-09-18](devlog.md#2026-09-18), [2026-11-29](devlog.md#2026-11-29)
 
 <a id="hw-vetev-usb-2-1-3"></a>
 ### 🧪 Tvrdé záseky D435 — ne port `2-1.3`, ale kamera, která je ve výčtu později (`QueryDevices` padal na streamující kameře); od 13. 10. dotaz chybné zařízení přeskočí

@@ -1239,8 +1239,8 @@ při malém náklonu bias v ose z svislici neotočí, jen změní velikost. Tepl
 **Registr 25 v RAM ověřen:** registr je v **rámci čidla** (ICD 3.4.2), proložení v rámci těla, takže
 s registrem 26 = diag(−1, 1, −1) se bias zapisuje `(+0,0559; +0,0053; +0,7704)` a mimodiagonální xy, yz
 mění znaménko (`VNWRG,25,1.00050,-0.00080,0.00006,-0.00080,1.00047,-0.00105,0.00006,-0.00105,1.00263,0.0559,0.0053,0.7704`).
-Po zápisu `|a|` 10,550 → **9,803** m/s² (g 9,811), konvence `C·(X − B)` jako u registru 23. **Do flash
-se nezapisovalo** (rozhodne autor).
+Po zápisu `|a|` 10,550 → **9,803** m/s² (g 9,811), konvence `C·(X − B)` jako u registru 23. Týž den
+večer **zapsáno do flash** (autor), viz „Zapsáno do flash“ na konci sekce.
 
 ⚠️ **`UncompAccel` ve FW 3.0 NESE registr 25**, ačkoli ICD 2.4.3 říká jen tovární kalibraci — po zápisu se
 změnil stejně jako `Accel`. Táž past jako `UncompMag` a registr 23: **další kalibraci akcelerometru měřit
@@ -1339,3 +1339,22 @@ skok o 10° na 100 s, `records/vnbench/20261129-krok-40aba.csv`):
 - ⚠️ V klidu rychlejší neznamená lepší za jízdy — viz odrážka níž; další krok je A/B na robotu.
 - Rychlejší korekce v klidu **není automaticky lepší**: tatáž důvěra v akcelerometr za jízdy víc
   pustí dynamické zrychlení do svislice. Rozhodne až A/B na robotu.
+
+**Zapsáno do flash 29. 11. 2026 večer** (autor: „novou kalibraci akcelerometru a VAngularWalk 6 zapiš
+trvale, uvidíme, co to provede na robotu“). Cesta: `tools/vnbench.cs flash COM7 --ano` — nejdřív porovná
+25 konfiguračních registrů v RAM se stavem z flash (čtení po zapnutí téhož dne; `VNWNV` ukládá **celou**
+RAM) a při jakémkoli rozdílu nezapíše nic, pak zapíše **jen** registr 25 (kalibrace výš) a registr 40
+`6,6,6,4,4,4,0,0,0`, přečte je zpět, `VNWNV`, a celou sadu přečte znovu. Bez `--ano` je to suchý běh.
+**Ověřeno vypnutím a zapnutím senzoru:** 25 i 40 drží, ostatní registry beze změny, `|a|` v klidu
+**9,795 m/s²** při 27,8 °C (g 9,811, −0,17 %; při 29 °C bylo 9,803 — teplotní závislost biasu změřená
+není). [`deploy/vnrestore.sh`](../deploy/vnrestore.sh) registry 25 a 40 nepíše, jeho `VNWNV` je ale z RAM
+uloží znovu, takže zůstanou; od teď je vypisuje před zápisem i po něm.
+
+- **Po zapnutí ~1–2 min `AttitudeQuality` = NotTracking** a `YprU` yaw 7 → 5° (kurz se ustaluje; u stolu
+  s rušeným polem), pak *Excellent*, yaw σ 0,38 → 0,17° za 3 min. S továrním registrem 40 se čerstvý start
+  neměřil, takže není jisté, jestli je to VAngularWalk 6. V ustáleném stavu je yaw σ 0,17° proti 0,11°
+  s továrním — fúze bere `YprU` kvadraticky s podlahou `imuheadingstd=5°`, takže je to pod rozlišením.
+- **Na robotu se má projevit:** `|a|` v klidu ≈ 9,81 místo 10,48–10,51 (rozbory, které braly +7 % jako
+  vlastnost senzoru, platí jen pro starší záznamy); náklon VPE se k akcelerometru vrací ~1,7× rychleji,
+  což za jízdy znamená i víc dynamického zrychlení ve svislici. Porovnat s dřívějšími jízdami
+  (`ARBot.Analyze svislice`, `heading`, `vn100`); **na robotu neběželo**.

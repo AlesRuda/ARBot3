@@ -233,6 +233,10 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
     odometrie nebyly vidět. Jen hlásí. Nad 33 záznamy (zaznamenané pózy) 14 epizod, u 13 doložená
     porucha pózy nebo GPS (`ARBot.Analyze gpsrozchod`); falešné alarmy dnešní binárky neměřené.
     ⚠️ Na zařízení neběželo (`lok-gps-rozchod-s-pozou`).
+  - **Od 29. 11. 2026 i BIAS KOMPASU** (jen s `ekfcompassbias=true`): bias a jeho σ v tabulce, při
+    alarmu (nad 15° po 10 s) v hlavičce „BIAS KOMPASU … — kompas vyřazen z fúze“, oranžově
+    s pojistkou `ekfcompassalarmdrop=` a červeně bez ní (`CompassBiasGuard`, týž objekt, který ve fúzi
+    rozhoduje). ⚠️ Na zařízení neběželo (`lok-bias-senzoru-jako-stav-ekf`).
   - **Ověřeno na Orange Pi 5. 9. 2026**: služba, SIGTERM → `Stop()` 7 ms, zámek, náhled včetně textu
     měřítka a živého snímku z D435, CPU 6,2 % ve fázi čekání. **Neověřeno: start po skutečném rebootu** (`prov-start-po-rebootu`; misi ze stránky robot
     14. 9. odjel, celý seznam Tracku ale neobjel). ⚠️ Jednou spadl na **SIGSEGV**, když byl na Pi zároveň
@@ -338,12 +342,16 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   v kódu a A/B nad 12 jízdami vyšlo **podmíněně přijatelné**: kde je kompas vedle, stáhne |p50|
   o 1,2–2,8°, zdravé jízdy mění o ±0,3°; bez koridoru je jedna regrese (27. 9. +1,4°). Bias nad
   15° hlásí `Trace` (`CompassBiasAlarm`). Vypnuto, zapnutí rozhodne autor. Na robotu neběželo.
+  Od 29. 11. je v kódu i pojistka `ekfcompassalarmdrop=` (výchozí true, jen s `ekfcompassbias=true`):
+  při alarmu kurz z kompasu do fúze nejde, zpět až koncem alarmu; hlídač je kvůli tomu v mapperu
+  (`CompassBiasGuard`), ne v `ControlLoop`. Přehrání: 23. 9. p90 13,8 → 5,3° a 29,8 → 16,9°,
+  16. 9. 8,1 → 5,9°, jízdy bez alarmu beze změny.
   Proti mediánu kurzu ze zdrojů (způsob ARBot2, `ARBot.Analyze kurzmedian`, 25. 11.) je V1 na zdravých
   jízdách vyrovnaný a na špatném kompasu lepší, plynulost má EKF; ⚠️ výhoda mediánu „s GPS“ byla
   artefakt reference (směr posunu GPS na přímých úsecích nadržuje mediánu), viz [ekf-fusion.md](doc/ekf-fusion.md).
   **Vyhodnocení pro provoz (25. 11.):** bias gyra nezapínat (neutrální, bias kompenzovaného gyra jede
-  se změnou teploty); bias kompasu ano, ale zkušební jízdou a s pojistkou „při alarmu nebrat kompas“,
-  která v kódu zatím není — viz plan-ekf-chyby-senzoru.md, sekce „Vyhodnocení pro provoz“.
+  se změnou teploty); bias kompasu ano, ale zkušební jízdou a s pojistkou „při alarmu nebrat kompas“
+  (od 29. 11. v kódu, viz výš) — viz plan-ekf-chyby-senzoru.md, sekce „Vyhodnocení pro provoz“.
   Se zapnutým biasem se kurz ze `start=` do EKF nevkládá, převezme ho kompas (O3, autor 24. 11.).
   **Fáze 3 (korelovaná chyba GPS) je odložená** (autor 25. 11., specifikace a A0 v
   [plan-ekf-faze3-gps.md](doc/plan-ekf-faze3-gps.md)); místo ní jen hlídač rozchodu GPS s pózou.
@@ -591,11 +599,13 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   +7 % podezření na tovární kalibraci. **VPE nikdo nikdy neladil** (36–38 tovární); registr 85 („filtry
   a masky") na VPE nepůsobí; páka je kanál náklonu a bias gyra, ne magnetometr (`hw-vn100-vpe-ladeni`).
   ✅ **Laboratoř 29. 11. 2026** (senzor přímo na PC, [tools/vnbench.cs](tools/vnbench.cs), nikdy
-  `VNWNV`): **+7 % `|a|` je bias akcelerometru 0,77 m/s² v ose z, ne měřítko** — registr 25 v RAM
-  ověřený, do flash ne (`hw-vn100-akcelerometr-7pct`); ⚠️ `UncompAccel` ve FW 3.0 registr 25 nese.
+  `VNWNV` mimo `flash --ano`): **+7 % `|a|` je bias akcelerometru 0,77 m/s² v ose z, ne měřítko**
+  (`hw-vn100-akcelerometr-7pct`); ⚠️ `UncompAccel` ve FW 3.0 registr 25 nese.
   VPE dotahuje náklon k akcelerometru jen **~0,18 °/s přes odhad biasu gyra** a registry 35 ani 38
   to v klidu nezmění; hýbe s ní registr 40 (`VAngularWalk`, manuál rev 2.45 pro FW 3.0, kap. 7.3.5:
-  6 → t90 32 s místo 48–62, potvrzeno A-B-A). Viz imu-and-frames.md, „Laboratoř“.
+  6 → t90 32 s místo 48–62, potvrzeno A-B-A). ⚠️ **Od 29. 11. 2026 večer je ve flash registr 25
+  (kalibrace) i 40 = `6,6,6,4,4,4,0,0,0`** (autor, ověřit jízdou; [decisions.md](doc/decisions.md));
+  `|a|` +7 % v rozborech platí jen pro starší záznamy. Viz imu-and-frames.md, „Laboratoř“.
 - [doc/hardware.md](doc/hardware.md) — senzory a připojení (per-zařízení, orientační).
   ⚠️ **Výpadky D435 za provozu jsou cizí, Intelem NEVYŘEŠENÝ problém** (rešerše 11. 9. 2026) —
   naše léčba (detekce + zbourání pipeline + reconnect) je to, k čemu ve vláknech všichni dojdou.

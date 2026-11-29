@@ -2846,8 +2846,9 @@ temata:
       - co: "Vyhodnocení pro provoz (25. 11. 2026, `doc/plan-ekf-chyby-senzoru.md`, sekce „Vyhodnocení pro provoz“): bias gyra (`ekfgyrobias`) NEZAPÍNAT — neutrální na 19 jízdách (V2 − V0 0,00°, V3 − V1 +0,01°), bias kompenzovaného gyra jede se změnou teploty a mění se o stovky °/h za minuty; bias kompasu (`ekfcompassbias`) ANO, zkušební jízdou a s pojistkou — lepší všude, kde je kompas vedle (bez GPS kurzu proti Doppleru 7 : 1, p 0,020), na zdravých neutrální, grid a regulátor se ho nedotknou (`localframe=odom`), bez koridoru chyba pózy na špatném kompasu 2–8× menší; skutečně selže jen při nefunkčním kompasu (17. 9.), 23. 9. je V1 blíž pravdě než V0 (dřívější zápis opraven)"
         stav: hotovo
         kdy: 2026-11-25
-      - co: "Pojistka biasu kompasu: při aktivním `CompassBiasAlarm` nebrat `IMU/heading` (emulace nad záznamy: 23. 9. p90 30,7 → 8,6° a 41,7 → 20,7°, jinde ≤ 0,12°; strop `b_c` škodí) a `b_c` se stavem alarmu na stránku náhledu"
-        stav: otevreno
+      - co: "Pojistka biasu kompasu: při aktivním `CompassBiasAlarm` nebrat `IMU/heading` (emulace nad záznamy: 23. 9. p90 30,7 → 8,6° a 41,7 → 20,7°, jinde ≤ 0,12°; strop `b_c` škodí) a `b_c` se stavem alarmu na stránku náhledu — v kódu 29. 11. 2026: `ekfcompassalarmdrop=` (výchozí true, jen s `ekfcompassbias=true`), `CompassBiasGuard` v mapperu (hlídač přestěhován z `ControlLoop`, takže pojistku zopakuje i přehrání), stránka náhledu (bias, σ, alarm v hlavičce). Přehrání `kompasab` V1p proti V1, p90 kurzu proti posunu GPS: 23. 9. 13,83 → 5,27° a 29,79 → 16,85°, 16. 9. 8,08 → 5,85°, 29. 9. a 1. 10. s alarmem −0,06 / −0,08°, pět zdravých jízd totožných; na zařízení neběželo"
+        stav: hotovo
+        kdy: 2026-11-29
       - co: "Před zapnutím biasu kompasu na robotu: jízda vzad (`lok-gps-kurz-jizda-vzad`), výkon na Pi (rozměr 6), po přestavbě dílů z PLA a nové kalibraci nejdřív jízda s V0 a offline přehrání s `ekfcompassbias=true`, pak zkušební jízda přes příkazovou řádku s předem daným kritériem vypnutí (alarm na zdravé jízdě, pokles přijatých měření koridoru o > 5 %, rotace svět − odom p90 > 5° za 10 s)"
         stav: otevreno
       - co: "Výkon na Pi (`perf`) při větším stavu — před zapnutím kterékoli fáze na robotu"
@@ -2863,7 +2864,7 @@ temata:
         cesta: doc/ekf-fusion.md
       - text: rozhodnutí 24. 11. 2026
         cesta: doc/decisions.md
-    devlog: [2026-08-25, 2026-09-07, 2026-09-12, 2026-09-18, 2026-09-30, 2026-11-24, 2026-11-25]
+    devlog: [2026-08-25, 2026-09-07, 2026-09-12, 2026-09-18, 2026-09-30, 2026-11-24, 2026-11-25, 2026-11-29]
     ceka_na: []
 
   - id: lok-mapcorr-tvrdy-gate
@@ -5466,8 +5467,9 @@ temata:
     oblast: hw
     nazev: Akcelerometr VN100 měří o 7 % víc než g
     druh: vada
-    stav: otevreno
+    stav: v-kodu
     nalezeno: 2026-09-06
+    vyreseno: 2026-11-29
     popis: >
       Vedlejší nález z rozboru kurzu: medián `|a|` je 10,51 m/s² proti 9,81, tedy +7 %, a sklon
       pole vychází 61–63° proti tabulkovým ~66°. Později se dohledal bias +0,27 m/s² v ose Z,
@@ -5490,7 +5492,10 @@ temata:
         kdy: 2026-11-29
       - co: "Teplotní závislost biasu (měřeno jen 29,6–33,3 °C, na robotu senzor jezdí 30–55 °C)"
         stav: otevreno
-      - co: "Zapsat registr 25 do flash (rozšířit `vnrestore.sh` o explicitní hodnoty a zpětné čtení) a ověřit `|a|` na robotu — rozhodne autor"
+      - co: "Zapsat registr 25 do flash — autor 29. 11. 2026: „zapiš trvale“; `tools/vnbench.cs flash` (kontrola celé RAM proti flash, explicitní hodnoty, zpětné čtení), ověřeno vypnutím senzoru (`|a|` 9,795 m/s² při 27,8 °C); `vnrestore.sh` registr 25 nepíše a vypisuje ho"
+        stav: hotovo
+        kdy: 2026-11-29
+      - co: "Ověřit na robotu: `|a|` v klidu ≈ 9,81 (dřív 10,48–10,51), sklon pole a kurz z pole (`ARBot.Analyze vn100`, `svislice`)"
         stav: otevreno
     odkazy:
       - text: imu-and-frames.md
@@ -11154,12 +11159,13 @@ temata:
       - co: "Registr 40 potvrdit protokolem A-B-A (tovární mezi variantami, 90 s ustálení): tovární 4 bloky shodné (t90 48–50 / 60–62 s), `VAngularWalk` 6 → 32 / 32 s bez překmitu, `BaseTuning` 2 → 40 / 34 s, `BaseTuning` 6 → 38 / 38 s s překmitem 1,0–1,3° — nemonotónnost `BaseTuning` je skutečná, přenos stavu ne"
         stav: hotovo
         kdy: 2026-11-29
-      - co: "A/B na robotu: registr 40 `VAngularWalk` 6 (jen RAM) proti továrnímu, jízda s koridorem nebo v Tracku a s živým ukazatelem `|VN yaw − GPS kurz|`; rychlejší korekce v klidu může za jízdy víc pustit dynamické zrychlení do svislice — rozhodne autor"
+      - co: "Registr 40 `VAngularWalk` 6 ověřit na robotu — autor 29. 11. 2026 rozhodl zapsat trvale (flash) a porovnat s dřívějšími jízdami místo A/B v RAM; jezdit s koridorem nebo v Tracku, sledovat `|VN yaw − GPS kurz|` a svislici VPE proti akcelerometru (`ARBot.Analyze svislice`); rychlejší korekce může za jízdy víc pustit dynamické zrychlení do svislice"
         stav: otevreno
       - co: "Pokusy v RAM (po jednom, A/B, ve ≥ 2 relacích): TuningMode Static (`35,1,0,1,0`), FilteringMode Unfiltered (`35,1,0,0,1`), registr 38, `51` Disable, teplotní kompenzace biasu přes 84 (znaménko po každé ose zvlášť, z první, nikdy do flash). Až po opravě dílů z PLA a ověření kalibrace magnetometru (`hw-naklon-robotu-od-29-9`, `hw-vn100-zmena-po-27-9`); živý ukazatel `|VN yaw − GPS kurz|` na stránce povinně, jezdit s koridorem nebo v Tracku"
         stav: otevreno
-      - co: "Rozhodnout (autor) o trvalé konfiguraci; zápis do flash jen rozšířeným `vnrestore.sh` s explicitními hodnotami a zpětným čtením"
-        stav: otevreno
+      - co: "Rozhodnout (autor) o trvalé konfiguraci; zápis do flash jen s explicitními hodnotami a zpětným čtením — autor 29. 11. 2026: registr 25 (kalibrace akcelerometru) a 40 (`6,6,6,4,4,4,0,0,0`) trvale; zapsáno `tools/vnbench.cs flash` na PC po kontrole celé RAM, ověřeno vypnutím senzoru; `vnrestore.sh` je vypisuje"
+        stav: hotovo
+        kdy: 2026-11-29
     odkazy:
       - text: imu-and-frames.md
         cesta: doc/imu-and-frames.md

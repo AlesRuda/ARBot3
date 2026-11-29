@@ -15,10 +15,16 @@
 //       najde useky klidu, prolozi akcelerometr (bias, bias + meritko, bias + symetricka matice),
 //       vypise gyro v klidu, AhrsStatus a naklon VPE proti akcelerometru.
 //
+//   dotnet run tools/vnbench.cs -- flash COM7 [--ano]   (bez --ano jen kontrola RAM)
+//       JEDINE misto, kde nastroj ulozi do flash (VNWNV): porovna vsechny konfiguracni registry
+//       v RAM se stavem z flash z 29. 11. 2026, pri jakemkoli rozdilu nezapise nic; jinak zapise
+//       jen registry v Flash() (25 kalibrace akcelerometru, 40 VAngularWalk 6), VNWNV, zpetne cteni.
+//
 // POJISTKY (proc: doc/imu-and-frames.md, "Rozbor 14. 10. 2026"):
-// - Nastroj NIKDY neposle VNWNV (ulozi CELOU RAM do flash - tak se tam uz jednou dostal registr 83
-//   a 44 = Run) ani VNRFS (tovarni nastaveni: HeadingMode Relative, registr 26 identita = kurz
-//   o 180 st, smaze 23). Odmitne je i z --cmd. Povolene jsou jen VNRRG, VNWRG a VNRST.
+// - Nastroj neposle VNWNV (ulozi CELOU RAM do flash - tak se tam uz jednou dostal registr 83
+//   a 44 = Run) jinak nez z `flash --ano` po kontrole cele RAM, a NIKDY VNRFS (tovarni nastaveni:
+//   HeadingMode Relative, registr 26 identita = kurz o 180 st, smaze 23). Z --cmd projdou jen
+//   VNRRG, VNWRG a VNRST.
 // - Vsechno zapsane je jen v RAM; VNRST nebo vypnuti senzoru vrati stav z flash.
 // - `log` si na zacatku precte registr 75 a na konci ho vrati. Po VNRST z --cmd zapise
 //   laboratorni sadu znovu (VNRST nacte 75 z flash).
@@ -52,6 +58,7 @@ try
         "log" => Log(args),
         "fit" => Fit(args),
         "tau" => Tau(args),
+        "flash" => Flash(args),
         _ => Usage(),
     };
 }
@@ -63,8 +70,128 @@ catch (Exception ex)
 
 static int Usage()
 {
-    Console.Error.WriteLine("pouziti: vnbench probe <port> | log <port> <sekund> <csv> [--rate=50] [--cmd=<s>:<telo>]... | fit <csv>");
+    Console.Error.WriteLine("pouziti: vnbench probe <port> | log <port> <sekund> <csv> [--rate=50] [--cmd=<s>:<telo>]... | fit <csv> | tau <csv> <t>... | flash <port> --ano");
     return 2;
+}
+
+// ------------------------------------------------------------------------------------------
+// ZAPIS DO FLASH (pokyn autora 29. 11. 2026: "novou kalibraci akcelerometru a VAngularWalk 6 zapis
+// trvale"). VNWNV ulozi CELOU RAM, takze se nejdriv kazdy konfiguracni registr porovna se stavem,
+// ktery 29. 11. 2026 senzor hlasil po zapnuti (= flash), a pri JAKEMKOLI rozdilu se nezapise nic.
+// U 25 a 40 se pripousti i cilova hodnota (opakovane spusteni). Po VNWNV se vse precte znovu;
+// skutecny test trvalosti je az vypnuti a zapnuti senzoru (cteni jde z RAM).
+static int Flash(string[] a)
+{
+    if (a.Length < 2) return Usage();
+    bool ano = a.Contains("--ano");   // bez --ano jen kontrola RAM (suchy beh), nic se nezapise
+    const string Acc25 = "1.00050,-0.00080,0.00006,-0.00080,1.00047,-0.00105,0.00006,-0.00105,1.00263,0.0559,0.0053,0.7704";
+    const string Gyro40 = "6,6,6,4,4,4,0,0,0";
+    // Stav flash 29. 11. 2026 (probe po zapnuti senzoru, doc/imu-and-frames.md, "Laborator").
+    var ocekavano = new SortedDictionary<int, string[]>
+    {
+        [5] = new[] { "115200" },
+        [6] = new[] { "0" },
+        [7] = new[] { "40" },
+        [23] = new[] { "1.09236,0.004495,-0.00226,0.004495,1.10041,-0.036768,-0.00226,-0.036768,1.02086,-0.181532,0.163761,-0.109534" },
+        [25] = new[] { "1,0,0,0,1,0,0,0,1,0,0,0", Acc25 },
+        [26] = new[] { "-1,0,0,0,1,0,0,0,-1" },
+        [30] = new[] { "0,0,0,0,1,0,1" },
+        [32] = new[] { "3,0,0,0,3,0,0,500000,0" },
+        [35] = new[] { "1,0,1,1" },
+        [36] = new[] { "4,4,4,5,5,5,5.5,5.5,5.5" },
+        [37] = new[] { "0,0,0,6,6,6,0.4,2,1000" },
+        [38] = new[] { "6,6,6,3,3,3,5,5,5" },
+        [39] = new[] { "0,0,0,6,6,6,0.4,5,1000" },
+        [40] = new[] { "8,8,8,4,4,4,0,0,0", Gyro40 },
+        [43] = new[] { "0,0,0" },
+        [44] = new[] { "0,1,5" },
+        [50] = new[] { "0,0,0" },
+        [51] = new[] { "1,0.1,0.01" },
+        [75] = new[] { "1,8,14,071A,0102" },
+        [76] = new[] { "0,0,00" },
+        [77] = new[] { "0,0,00" },
+        [82] = new[] { "0,0,0,0,0" },
+        [83] = new[] { "1,1,0,0,1000,2026.709,50.03247680,14.52533830,128.150" },
+        [84] = new[] { "1,0,0,0,1,0,0,0,1,0,0,0" },
+        [85] = new[] { "0,4,4,4,0,0,3,3,3,0" },
+    };
+    var cil = new SortedDictionary<int, string> { [25] = Acc25, [40] = Gyro40 };
+
+    using var vn = new VnPort(a[1], null);
+    Thread.Sleep(300);
+    string? Read(int r)
+    {
+        var s = vn.Request($"VNRRG,{r}", 1.0);
+        if (s == null || !s.StartsWith("VNRRG,")) return null;
+        var p = s.Split(',', 3);
+        return p.Length > 2 ? p[2] : "";
+    }
+    bool Check(string phase)
+    {
+        Console.WriteLine($"=== {phase} ===");
+        bool vse = true;
+        foreach (var (r, ok) in ocekavano)
+        {
+            string? v = Read(r);
+            bool shoda = v != null && ok.Any(o => SameValues(v, o));
+            Console.WriteLine($"{(shoda ? "OK" : "!!")} {r,3}: {v ?? "(bez odpovedi)"}");
+            vse &= shoda;
+        }
+        return vse;
+    }
+
+    if (!Check("PRED zapisem: RAM proti stavu flash z 29. 11. 2026"))
+    {
+        Console.WriteLine("RAM se lisi od ocekavaneho stavu (!!) - do senzoru se NEZAPISUJE NIC.");
+        return 5;
+    }
+    if (!ano)
+    {
+        Console.WriteLine("Suchy beh: RAM odpovida, nic se nezapsalo. Zapis do flash: flash <port> --ano");
+        return 0;
+    }
+    foreach (var (r, v) in cil)
+    {
+        string? odp = vn.Request($"VNWRG,{r},{v}", 1.5);
+        string? zpet = Read(r);
+        Console.WriteLine($"zapis {r}: {odp ?? "(bez odpovedi)"}  zpet: {zpet}");
+        if (zpet == null || !SameValues(zpet, v))
+        {
+            Console.WriteLine($"Registr {r} se nezapsal - do flash se NEUKLADA (v RAM muze byt zmena, vypnuti ji vrati).");
+            return 5;
+        }
+    }
+    foreach (var (r, v) in cil) ocekavano[r] = new[] { v };
+    if (!Check("PRED VNWNV: RAM = flash + cilove registry"))
+    {
+        Console.WriteLine("Po zapisu se RAM lisi od ocekavaneho - do flash se NEUKLADA.");
+        return 5;
+    }
+    string? w = vn.SaveToFlash(5.0);
+    Console.WriteLine($"VNWNV: {w ?? "(bez odpovedi)"}");
+    if (w == null || w.StartsWith("VNERR")) return 6;
+    Thread.Sleep(1500);
+    bool po = Check("PO VNWNV (zpetne cteni z RAM)");
+    Console.WriteLine(po ? "Ulozeno. Trvalost overi az vypnuti a zapnuti senzoru a nove `probe`."
+                         : "!! Po ulozeni se neco lisi - zkontroluj vypis.");
+    return po ? 0 : 6;
+}
+
+// Porovnani odpovedi senzoru: stejny pocet poli, kazde pole shodne jako text, nebo jako cislo
+// (senzor cisla preformatuje: 0.00006 -> 6E-05, +050.0324768 apod.).
+static bool SameValues(string got, string want)
+{
+    var g = got.Split(','); var w = want.Split(',');
+    if (g.Length != w.Length) return false;
+    for (int i = 0; i < g.Length; i++)
+    {
+        if (g[i] == w[i]) continue;
+        if (double.TryParse(g[i], NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+            && double.TryParse(w[i], NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
+            && Math.Abs(x - y) <= 1e-6 * Math.Max(1, Math.Abs(y))) continue;
+        return false;
+    }
+    return true;
 }
 
 // ------------------------------------------------------------------------------------------
@@ -853,6 +980,28 @@ sealed class VnPort : IDisposable
                     if (sp2[0] != parts[0]) continue;
                     if (reg < 0) return s;
                     if (sp2.Length > 1 && int.TryParse(sp2[1], out int r2) && r2 == reg) return s;
+                }
+            Thread.Sleep(10);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// VNWNV mimo <see cref="Guard"/> - vola ho jedine <c>Flash()</c> po kontrole cele RAM.
+    /// Senzor pri ukladani ~1 s neodpovida, proto delsi cekani.
+    /// </summary>
+    public string? SaveToFlash(double timeoutS)
+    {
+        lock (lk) ascii.Clear();
+        sp.Write("$VNWNV*" + Xor("VNWNV").ToString("X2") + "\r\n");
+        var sw = Stopwatch.StartNew();
+        while (sw.Elapsed.TotalSeconds < timeoutS)
+        {
+            lock (lk)
+                while (ascii.Count > 0)
+                {
+                    string s = ascii.Dequeue();
+                    if (s.StartsWith("VNERR") || s.StartsWith("VNWNV")) return s;
                 }
             Thread.Sleep(10);
         }
