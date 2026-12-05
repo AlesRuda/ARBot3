@@ -87,6 +87,15 @@ namespace ARBot.Common.Runtime
         /// </summary>
         public string FieldHeadingBlockedReason { get; set; }
 
+        /// <summary>
+        /// Hlidac a pojistka biasu kompasu (<see cref="Diagnostics.CompassBiasGuard"/>): pred kazdym
+        /// kurzem z kompasu zkontroluje alarm nad stavem fuze a s
+        /// <see cref="FusionConfig.CompassBiasAlarmDrop"/> pri alarmu kurz nevyda. <c>null</c>, kdyz stav
+        /// bias kompasu nema nebo mapper nema engine (neni z ceho cist stav). Stranka nahledu z nej cte
+        /// <see cref="Diagnostics.CompassBiasGuard.Read"/>.
+        /// </summary>
+        public Diagnostics.CompassBiasGuard CompassBiasGuard { get; }
+
         /// <param name="config">Konfigurace fuze (sigma merenia, <see cref="FusionConfig.GeoReference"/>).</param>
         /// <param name="engine">
         /// Volitelne fuzni jadro. Je-li zadane, mapper zaridi <b>fallback inicializaci polohy</b>
@@ -100,7 +109,16 @@ namespace ARBot.Common.Runtime
             cfg = config ?? new FusionConfig();
             this.engine = engine;
             layout = engine?.Model.Layout ?? StateLayout.From(cfg);
+            if (layout.CompassBias >= 0 && engine != null)
+                CompassBiasGuard = new Diagnostics.CompassBiasGuard(cfg.CompassBiasAlarmDrop);
         }
+
+        /// <summary>
+        /// Nepustit kurz z kompasu v case <paramref name="t"/>? Rozhoduje <see cref="CompassBiasGuard"/>
+        /// nad stavem fuze v case mereni; bez hlidace vzdy <c>false</c>. Vola se az po skrceni
+        /// (<see cref="VydatKurz"/>), takze stav se cte nejvys tou kadenci.
+        /// </summary>
+        private bool KompasVyrazen(DateTime t) => CompassBiasGuard != null && CompassBiasGuard.ShouldDrop(t, engine.GetStateAt);
 
         /// <inheritdoc/>
         public IEnumerable<IMeasurement> ToMeasurements(Message msg)
@@ -144,8 +162,9 @@ namespace ARBot.Common.Runtime
                     if (kurzZPole)
                     {
                         // Kurz z magnetometru MISTO yaw VN100 (zdroj je vzdy jen jeden - oba stoji
-                        // na temz magnetometru). Tataz kadence a podlaha jako VN yaw.
-                        if (VydatKurz(imu.TimeStamp))
+                        // na temz magnetometru). Tataz kadence a podlaha jako VN yaw i tataz pojistka
+                        // biasu kompasu (kurz z pole nese b_c stejne).
+                        if (VydatKurz(imu.TimeStamp) && !KompasVyrazen(imu.TimeStamp))
                         {
                             var fh = KurzZPole(imu.TimeStamp);
                             if (fh != null) yield return fh;
@@ -155,7 +174,8 @@ namespace ARBot.Common.Runtime
                     else if (imu.Rotation.HasValue)
                     {
                         var ypr = imu.YPR();
-                        if (ypr != null && VydatKurz(imu.TimeStamp))
+                        // Pojistka biasu kompasu (CompassBiasGuard): pri alarmu kurz nejde do fuze.
+                        if (ypr != null && VydatKurz(imu.TimeStamp) && !KompasVyrazen(imu.TimeStamp))
                         {
                             // S biasem kompasu ve stavu meri theta + b_c (FusionConfig.CompassBiasState);
                             // jen tohle merenie - GPS kurz a koridor jsou to, z ceho se b_c pozna.

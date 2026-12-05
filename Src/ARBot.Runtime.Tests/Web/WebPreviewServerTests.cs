@@ -1012,6 +1012,51 @@ namespace ARBot.Runtime.Tests.Web
             return m;
         }
 
+        // Hlidac biasu kompasu po 'sec' s biasem 'deg' (volani jako z mapperu, 10 Hz).
+        private static ARBot.Common.Diagnostics.CompassBiasGuard KompasSBiasem(bool pojistka, double deg, double sec)
+        {
+            var g = new ARBot.Common.Diagnostics.CompassBiasGuard(pojistka);
+            var t0 = new DateTime(2026, 11, 29, 12, 0, 0);
+            for (int k = 0; k <= sec * 10; k++)
+                g.ShouldDrop(t0.AddSeconds(k * 0.1), t => new ARBot.Common.Fusion.RobotState
+                {
+                    TimeStamp = t,
+                    SensorErrors = new[] { new ARBot.Common.Fusion.SensorErrorEstimate(
+                        ARBot.Common.Fusion.StateLayout.CompassBiasName, deg * Math.PI / 180, 1.2 * Math.PI / 180) },
+                });
+            return g;
+        }
+
+        // Bias kompasu na strance (lok-bias-senzoru-jako-stav-ekf): hodnota a sigma vzdy, alarm
+        // v hlavicce oranzove s pojistkou a cervene bez ni; bez hlidace (vychozi beh) nic.
+        [Test]
+        public void BiasKompasu_HodnotaAAlarmVHlavicce()
+        {
+            string klid = new WebStatus { CompassBiasSource = () => KompasSBiasem(true, 3.2, 5) }.ToJson(running: true);
+            string alarm = new WebStatus { CompassBiasSource = () => KompasSBiasem(true, 23.4, 25) }.ToJson(running: true);
+            string bezPojistky = new WebStatus { CompassBiasSource = () => KompasSBiasem(false, 23.4, 25) }.ToJson(running: true);
+            string nic = new WebStatus { CompassBiasSource = () => null }.ToJson(running: true);
+            string vadny = new WebStatus { CompassBiasSource = () => throw new InvalidOperationException("test") }.ToJson(running: true);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(klid, Does.Contain("\"compassBias\":3.2"));
+                Assert.That(klid, Does.Contain("\"compassBiasStd\":1.2"));
+                Assert.That(klid, Does.Not.Contain("compassAlarm"));
+                Assert.That(alarm, Does.Contain("\"compassAlarm\":\"BIAS KOMPASU +23.4° (σ 1.2°), alarm 15 s — kompas vyřazen z fúze"));
+                Assert.That(alarm, Does.Not.Contain("compassAlarmNoDrop"));
+                Assert.That(alarm, Does.Contain("\"compassDropped\":"));
+                Assert.That(bezPojistky, Does.Contain("pojistka vypnutá"));
+                Assert.That(bezPojistky, Does.Contain("\"compassAlarmNoDrop\":true"));
+                Assert.That(bezPojistky, Does.Not.Contain("compassDropped"));
+                Assert.That(nic, Does.Not.Contain("compassBias"));
+                Assert.That(vadny, Does.Not.Contain("compassBias"), "vadny zdroj nesmi shodit stranku");
+            });
+            string html = new WebStatus().ToHtml();
+            Assert.That(html, Does.Contain("h.compassAlarm"));
+            Assert.That(html, Does.Contain("compassBias:'bias kompasu"));
+        }
+
         /// <summary>
         /// Prokluz kol v hlavicce (lok-fuze-rucni-otoceni): probihajici oranzove, nedavno skonceny
         /// jako informace - epizoda trva 1-2 s a obsluha by ji jinak minula. Text sklada hlidac.

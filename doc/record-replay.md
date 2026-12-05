@@ -827,7 +827,8 @@ jelo / + klid / + bias gyra / obojí / syrové gyro. Tiskne:
 
 **`kompasab`** (od 24. 11. 2026) — **A/B biasu kompasu jako stavu EKF** (`ekfcompassbias=`; fáze 2
 téhož plánu). Varianty:
-- V0 jak jelo a V1 bias 4°/600 s;
+- V0 jak jelo a V1 bias 4°/600 s (od 29. 11. 2026 vždy bez pojistky);
+- V1p = V1 + pojistka `ekfcompassalarmdrop` (od 29. 11. 2026, rozdíly proti V1);
 - V0n a V2 bez koridoru;
 - V3 bez zmrazení ve stání;
 - V4 τ 300/1800 s a σ 2,5/6°;
@@ -1282,6 +1283,19 @@ Tentýž histogram barev na plném snímku a na snímku zmenšeném nejbližší
 body na snímek, 2 koridor (Ok, jedna hrana, důvody, inliery) včetně brány přepočtené na počet řádků,
 3 přesnost plný vs. zmenšený, 4 stopa jednoho řádku po zemi (grid). Výsledky:
 [semantic-segmentation.md](semantic-segmentation.md#-síť-mění-rozlišení-pravděpodobnostního-obrazu).
+
+### `objekty`: co a na jakou vzdálenost kamery vidí (od 5. 12. 2026)
+
+```bash
+ARBot.Analyze objekty --adresar=records/Robotour2026 [--krok=0.5] [--tridy=person,bench] [--prah=0.3] [--model=models/yolox/yolox_s.onnx] [--vlakna=4] [--csv=] [--png=] [--pngnatridu=3]
+```
+
+Předtrénovaný detektor YOLOX-S (COCO, 80 tříd; model se **stahuje**, v gitu není — viz
+[models/README.md](../models/README.md)) nad barevnými snímky ze záznamu, s krokem `--krok`
+sekund na kameru. Ke každé detekci vzdálenost z hloubky (H), jinak průmětem spodní hrany na zem
+(Z), výška horní hrany nad zemí a uříznutí okrajem obrazu. Výpis po kamerách a po třídách, blok
+*celý vs. uříznutý nahoře* a *zem − hloubka* (jak věřit Z). Výsledky a čtení výpisu:
+[object-detection.md](object-detection.md). ⚠️ `--png=` ukládá snímky s lidmi — do repa nepatří.
 
 ### `vn100`: prověření samotného senzoru ze záznamu
 

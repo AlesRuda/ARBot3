@@ -11,7 +11,8 @@ namespace ARBot.Common.Diagnostics
     /// biasu kompasu (<see cref="StateLayout.CompassBiasName"/>) drzi nad <see cref="OnDeg"/> aspon
     /// <see cref="OnSec"/>, napise do <see cref="Trace"/>, ze si kompas a absolutni reference kurzu
     /// (GPS kurz, koridor) odporuji; konec ohlasi, kdyz odhad drzi pod <see cref="OffDeg"/> aspon
-    /// <see cref="OffSec"/>. <b>Chovani fuze nemeni</b> — jen hlasi.
+    /// <see cref="OffSec"/>. <b>Sam chovani fuze nemeni</b> — jen hlasi; pojistku (kompas pri alarmu
+    /// do fuze nepoustet) dela <see cref="CompassBiasGuard"/>, ktery ho pouziva.
     ///
     /// <para><b>Proc:</b> bias kompasu za zdrave jizdy je jednotky stupnu (RMS 3,77° pres 14 jizd,
     /// A/B 1. 10. 2026). Desitky stupnu znamenaji poruchu — epizodu chyby naklonu VPE ve VN100
@@ -21,7 +22,9 @@ namespace ARBot.Common.Diagnostics
     /// i na zdravem startu.</para>
     ///
     /// <para>Ven jdou jen dve hlasky na epizodu (zacatek a konec), takze skrceni neni potreba. Cas je
-    /// razitko stavu (<see cref="TimeBase"/>). Vola se z jednoho vlakna (takt rizeni).</para>
+    /// razitko stavu (<see cref="TimeBase"/>). Instance neni vlaknove bezpecna, vola se z jednoho
+    /// vlakna: v runtime od 29. 11. 2026 z konzumniho vlakna fuze pres <see cref="CompassBiasGuard"/>
+    /// (do te doby z taktu rizeni v <c>ControlLoop</c>).</para>
     /// </summary>
     public sealed class CompassBiasAlarm
     {
@@ -39,6 +42,15 @@ namespace ARBot.Common.Diagnostics
 
         /// <summary>Je alarm prave aktivni?</summary>
         public bool Active => aktivni;
+
+        /// <summary>
+        /// Text pripojeny za hlasku o zacatku alarmu (<c>null</c> = nic). Pouziva ho
+        /// <see cref="CompassBiasGuard"/>, aby v jedne hlasce stalo i to, ze kompas jde z fuze ven.
+        /// </summary>
+        public string StartNote { get; set; }
+
+        /// <summary>Text pripojeny za hlasku o konci alarmu (<c>null</c> = nic).</summary>
+        public string EndNote { get; set; }
 
         /// <summary>
         /// Zpracuj stav fuze. Vraci text hlasky, ktera prave sla do <see cref="Trace"/>, nebo
@@ -60,7 +72,8 @@ namespace ARBot.Common.Diagnostics
                 podOd = default;
                 return Hlas(string.Format(CultureInfo.InvariantCulture,
                     "Fuze: bias kompasu {0:F1} deg (sigma {1:F1}) drzi nad {2:F0} deg uz {3:F0} s - kompas a GPS kurz/koridor si odporuji (porucha VPE nebo zelezo u senzoru?).",
-                    Conversions.Rad2Deg(b.Value), Conversions.Rad2Deg(b.Std), OnDeg, (t - nadOd).TotalSeconds));
+                    Conversions.Rad2Deg(b.Value), Conversions.Rad2Deg(b.Std), OnDeg, (t - nadOd).TotalSeconds)
+                    + (string.IsNullOrEmpty(StartNote) ? string.Empty : " " + StartNote));
             }
 
             if (deg >= OffDeg) { podOd = default; return null; }
@@ -70,7 +83,8 @@ namespace ARBot.Common.Diagnostics
             nadOd = default;
             return Hlas(string.Format(CultureInfo.InvariantCulture,
                 "Fuze: bias kompasu zpet pod {0:F0} deg ({1:F1} deg) - konec rozporu kompasu.",
-                OffDeg, Conversions.Rad2Deg(b.Value)));
+                OffDeg, Conversions.Rad2Deg(b.Value))
+                + (string.IsNullOrEmpty(EndNote) ? string.Empty : " " + EndNote));
         }
 
         private static string Hlas(string text)

@@ -481,6 +481,15 @@ Obnovuje se každou sekundu.
   (`ARBot.Common/Diagnostics`, pravidla a prahy v [ekf-fusion.md](ekf-fusion.md)); tentýž objekt
   hlásí do Trace. Jen hlásí. ⚠️ Na zařízení neběželo; ověřeno testy a přehráním záznamů.
 
+- **Bias kompasu a jeho alarm** (od 29. 11. 2026, jen s `ekfcompassbias=true`,
+  `lok-bias-senzoru-jako-stav-ekf`): v tabulce „bias kompasu [°]“ a „sigma biasu kompasu [°]“ ze
+  stavu fúze i bez alarmu, aby bylo vidět, jak daleko je práh 15°. Při alarmu (nad 15° po 10 s)
+  v hlavičce „BIAS KOMPASU +23.4° (σ 1.2°), alarm 15 s — kompas vyřazen z fúze, kurz drží gyro,
+  GPS kurz a koridor“: oranžově s pojistkou (`ekfcompassalarmdrop=true`, výchozí), červeně bez ní,
+  protože fúze se pak řídí kompasem, o kterém se ví, že je vedle. Počet kurzů, které pojistka
+  nepustila, je v tabulce. Čte se z `CompassBiasGuard` (`ARBot.Common/Diagnostics`), tedy z téhož
+  objektu, který ve fúzi rozhoduje. ⚠️ Na zařízení neběželo; ověřeno testy a přehráním záznamů.
+
 ![Webový náhled headless: půdorys s occupancy gridem, senzory, stav](media/headless-web-nahled.png)
 
 *Snímek z běhu v simulaci (`virtualhw=true mission=freerun`, rovná mapa): zelená je potvrzeně

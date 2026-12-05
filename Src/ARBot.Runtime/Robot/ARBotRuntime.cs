@@ -422,6 +422,7 @@ namespace ARBot.Robot
             // kdyz ji nezalozila mapa) a engine kvuli fallback inicializaci polohy z prvniho
             // pouzitelneho GPS fixu. Viz doc/global-navigation-runtime.md.
             var mapper = new DefaultMeasurementMapper(fusionConfig, engine);
+            CompassBiasGuard = mapper.CompassBiasGuard;   // stranka nahledu (null bez biasu kompasu)
 
             // Mapa (parametr map=): sit + pocatek lokalni ENU roviny. Musi byt PRED prvnim merenim
             // polohy, aby fuze pocitala od pocatku danem mapou, ne od prvniho fixu.
@@ -1519,6 +1520,13 @@ namespace ARBot.Robot
         /// </summary>
         public ARBot.Common.Diagnostics.VpeTiltMonitor VpeTilt { get; private set; }
 
+        /// <summary>
+        /// Hlidac a pojistka biasu kompasu z mapperu fuze (jen s <c>ekfcompassbias=true</c>, jinak
+        /// <c>null</c>) - stranka nahledu z nej cte bias, jeho sigmu a stav alarmu. Viz
+        /// doc/plan-ekf-chyby-senzoru.md, faze 2.
+        /// </summary>
+        public ARBot.Common.Diagnostics.CompassBiasGuard CompassBiasGuard { get; private set; }
+
         /// <summary>Bezici mise FreeRun, nebo <c>null</c> (viz <c>mission=</c>).</summary>
         public ARBot.Common.Missions.FreeRunMission FreeRunMission { get; private set; }
 
@@ -2252,6 +2260,7 @@ namespace ARBot.Robot
             cfg.GyroBiasState = ParamRegistry.EkfGyroBias.Value;
             cfg.StillRateStd = ParamRegistry.EkfStill.Value ? FusionConfig.StillRateStdDefault : 0;
             cfg.CompassBiasState = ParamRegistry.EkfCompassBias.Value;
+            cfg.CompassBiasAlarmDrop = ParamRegistry.EkfCompassAlarmDrop.Value;
             // Faze 5 (ekftilt, imuheadingsrc, imufieldoffset, imufieldbref): totez mapovani jako
             // prehravani zaznamu (TiltParams), aby se A/B a runtime nerozesly.
             var faze5 = new Param[] { ParamRegistry.EkfTilt, ParamRegistry.ImuHeadingSrc,
@@ -2265,7 +2274,10 @@ namespace ARBot.Robot
                     cfg.GyroBiasState ? "ANO" : "ne",
                     cfg.StillRateStd > 0 ? $"ANO (Odo/still, sigma {cfg.StillRateStd:G3} rad/s)" : "ne",
                     cfg.CompassBiasState
-                        ? $"ANO (Gauss-Markov {Conversions.Rad2Deg(cfg.CompassBiasSteadyStd):F1} deg / {cfg.CompassBiasTauSec:F0} s, ve stani zmrazeny)"
+                        ? $"ANO (Gauss-Markov {Conversions.Rad2Deg(cfg.CompassBiasSteadyStd):F1} deg / {cfg.CompassBiasTauSec:F0} s, ve stani zmrazeny; "
+                          + (cfg.CompassBiasAlarmDrop
+                              ? "pojistka ANO - pri alarmu biasu kompas do fuze nejde)"
+                              : "pojistka VYPNUTA (ekfcompassalarmdrop=false) - alarm jen hlasi)")
                         : "ne"));
         }
 

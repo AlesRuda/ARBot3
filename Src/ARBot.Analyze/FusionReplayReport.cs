@@ -179,6 +179,9 @@ namespace ARBot.Analyze
             if (IsSet(c, "gpsminsat")) f.GpsMinSatellites = (int)Math.Round(GetD(c, "gpsminsat", f.GpsMinSatellites));
             if (IsSet(c, "gpsmaxdop")) f.GpsMaxDop = GetD(c, "gpsmaxdop", f.GpsMaxDop);
             if (IsSet(c, "gpsposstd")) f.GpsPosStd = GetD(c, "gpsposstd", f.GpsPosStd);
+            // gpsposstdmoving= je od 26. 11. 2026 (vychozi 0 = vypnuto); runtime ho prenasi jen IsSet.
+            // Do 29. 11. tu chybel, takze jizda s nim by se prehrala bez nej.
+            if (IsSet(c, "gpsposstdmoving")) f.GpsPosStdMoving = GetD(c, "gpsposstdmoving", f.GpsPosStdMoving);
             if (IsSet(c, "gpsdopsigma")) f.GpsScaleStdByDop = GetB(c, "gpsdopsigma", f.GpsScaleStdByDop);
             if (IsSet(c, "imuheadingstd")) f.CompassHeadingStdFloor = Conversions.Deg2Rad(GetD(c, "imuheadingstd", 5));
             if (IsSet(c, "imuheadinghz"))
@@ -195,6 +198,11 @@ namespace ARBot.Analyze
             f.GyroBiasState = GetB(c, "ekfgyrobias", false);
             f.StillRateStd = GetB(c, "ekfstill", false) ? FusionConfig.StillRateStdDefault : 0;
             f.CompassBiasState = GetB(c, "ekfcompassbias", false);
+            // Pojistka biasu kompasu (29. 11. 2026, vychozi true): zaznam bez klice jel bez ni, takze
+            // vychozi tady je false - jinak by se varianty s biasem kompasu nad starymi zaznamy
+            // (kompasab, kurzmedian, gpsduvera, naklonab) tise zmenily. Pojistku nad nimi zapne
+            // --set=ekfcompassalarmdrop=true nebo varianta V1p v kompasab.
+            f.CompassBiasAlarmDrop = GetB(c, "ekfcompassalarmdrop", false);
             // Faze 5: totez mapovani jako runtime (TiltParams); zaznam bez klice jel bez naklonu a s VN yaw.
             TiltParams.Apply(f, k => c.TryGetValue(k, out var v) ? v.Value : null);
             f.GeoReference = origin;

@@ -598,12 +598,14 @@ namespace ARBot.Robot.Web
             var gpsDiv = GpsDivergence();
             // Hlidac svislice VPE taky PRED zamkem.
             var vpe = VpeTilt();
+            // Hlidac biasu kompasu taky PRED zamkem (vlastni zamek).
+            var bc = CompassBias();
 
             lock (gate)
             {
                 sb.Append('{');
                 sb.Append("\"running\":").Append(running ? "true" : "false");
-                AppendHead(sb, mise, stuck, slip, gpsDiv, vpe);
+                AppendHead(sb, mise, stuck, slip, gpsDiv, vpe, bc);
                 Num(sb, "x", state?.X); Num(sb, "y", state?.Y); Num(sb, "theta", state?.Theta);
                 Num(sb, "v", state?.V); Num(sb, "omega", state?.Omega);
                 // Udaje planu jen z CERSTVEHO planu (jinak by po vypadku kamer zustala stara cisla)
@@ -638,6 +640,15 @@ namespace ARBot.Robot.Web
                 // i bez alarmu, aby obsluha videla, jak blizko prahu je.
                 if (gpsDiv.HasValue && gpsDiv.Value.Valid)
                     Num(sb, "gpsRozchod", Math.Round(gpsDiv.Value.DistM, 1));
+                // Bias kompasu ze stavu fuze (jen s ekfcompassbias=true) i bez alarmu, aby obsluha
+                // videla, jak daleko je od prahu 15°. Pocet vyrazenych kurzu jen, kdyz nejaky byl.
+                if (bc.HasValue && bc.Value.Valid)
+                {
+                    Num(sb, "compassBias", Math.Round(bc.Value.BiasDeg, 1));
+                    Num(sb, "compassBiasStd", Math.Round(bc.Value.StdDeg, 1));
+                    if (bc.Value.DroppedHeadings > 0)
+                        sb.Append(",\"compassDropped\":").Append(bc.Value.DroppedHeadings);
+                }
                 if (perf != null) sb.Append(",\"missedTicks\":").Append(perf.MissedTicks);
                 if (mission != null)
                 {
@@ -709,7 +720,8 @@ namespace ARBot.Robot.Web
         private void AppendHead(StringBuilder sb, MiseSnimek mise, ARBot.Common.Diagnostics.StuckReading? stuck,
                                 ARBot.Common.Diagnostics.WheelSlipReading? slip = null,
                                 ARBot.Common.Diagnostics.GpsDivergenceReading? gpsDiv = null,
-                                ARBot.Common.Diagnostics.VpeTiltReading? vpe = null)
+                                ARBot.Common.Diagnostics.VpeTiltReading? vpe = null,
+                                ARBot.Common.Diagnostics.CompassBiasGuardReading? bc = null)
         {
             var b = BuildInfo.Current;
             sb.Append(",\"head\":{");
@@ -813,6 +825,15 @@ namespace ARBot.Robot.Web
             // SVISLICE VPE (hlidac, jen s vpewatch=true): trida jina nez OK oranzove. Text sklada C#.
             if (vpe.HasValue && vpe.Value.Valid && vpe.Value.Text.Length > 0)
                 sb.Append(",\"vpeTilt\":\"").Append(Escape(vpe.Value.Text)).Append('"');
+
+            // BIAS KOMPASU (alarm, jen s ekfcompassbias=true): kompas a GPS kurz/koridor si odporuji.
+            // S pojistkou je kompas mimo fuzi (oranzove - pojistka zasahla), bez ni cervene, protoze
+            // fuze se pak ridi kompasem, o kterem se vi, ze je vedle. Text sklada C#.
+            if (bc.HasValue && bc.Value.Alarm && !string.IsNullOrEmpty(bc.Value.Text))
+            {
+                sb.Append(",\"compassAlarm\":\"").Append(Escape(bc.Value.Text)).Append('"');
+                if (!bc.Value.Dropping) sb.Append(",\"compassAlarmNoDrop\":true");
+            }
 
             AppendMissionPick(sb);
             AppendMagCal(sb);
@@ -1032,6 +1053,30 @@ namespace ARBot.Robot.Web
 
         private static ARBot.Common.Diagnostics.VpeTiltMonitor VpeTiltZRuntime()
             => ARBotRuntime.HasCurrent ? ARBotRuntime.Current.VpeTilt : null;
+
+        /// <summary>
+        /// Zdroj hlidace a pojistky <b>biasu kompasu</b> (<see cref="ARBot.Common.Diagnostics.CompassBiasGuard"/>,
+        /// jen s <c>ekfcompassbias=true</c>). Vychozi cte tentyz objekt, ktery rozhoduje ve fuzi; test si
+        /// podstrci vlastni. Viz doc/plan-ekf-chyby-senzoru.md, faze 2.
+        /// </summary>
+        public Func<ARBot.Common.Diagnostics.CompassBiasGuard> CompassBiasSource { get; set; } = CompassBiasZRuntime;
+
+        private static ARBot.Common.Diagnostics.CompassBiasGuard CompassBiasZRuntime()
+            => ARBotRuntime.HasCurrent ? ARBotRuntime.Current.CompassBiasGuard : null;
+
+        /// <summary>Stav hlidace biasu kompasu, nebo <c>null</c>. Nesmi shodit stranku.</summary>
+        private ARBot.Common.Diagnostics.CompassBiasGuardReading? CompassBias()
+        {
+            try
+            {
+                return CompassBiasSource?.Invoke()?.Read();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("WebStatus: cteni hlidace biasu kompasu selhalo: " + ex.Message);
+                return null;
+            }
+        }
 
         /// <summary>Stav hlidace svislice VPE, nebo <c>null</c>. Nesmi shodit stranku.</summary>
         private ARBot.Common.Diagnostics.VpeTiltReading? VpeTilt()
@@ -1540,6 +1585,7 @@ var popisky={running:'běží',x:'X [m]',y:'Y [m]',theta:'kurz [rad]',v:'rychlos
  batteryTemp:'teplota BMS [°C]',batteryAh:'kapacita',
  gpsFix:'GPS fix',gpsSat:'GPS družic',gpsDop:'GPS DOP',gpsStd:'GPS sigma polohy [m]',gpsStdJizda:'GPS sigma polohy za jízdy [m]',
  gpsOdmitnuto:'GPS se NEPOUŽÍVÁ',gpsRozchod:'GPS proti póze [m] (medián 30 s)',
+ compassBias:'bias kompasu [°] (alarm nad 15)',compassBiasStd:'sigma biasu kompasu [°]',compassDropped:'kurzů z kompasu vyřazeno',
  missionCode:'kód',missionAbort:'přerušeno',missionCodes:'QR kódy',missionReject:'kód ZAMÍTNUT',
  corridor:'koridor',corridorWidth:'šířka koridoru [m]',
  lateral:'odchylka [m]',cameras:'kamery',cameraShown:'na obrázku (čte QR)'};
@@ -1686,6 +1732,10 @@ function hlavicka(h){
  if(h.gpsDiv)
   m+=(m?'<br>':'')+'<span class=""ceka"">'
    +h.gpsDiv.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+ // Bias kompasu (alarm): s pojistkou oranzove (kompas je mimo fuzi), bez ni cervene.
+ if(h.compassAlarm)
+  m+=(m?'<br>':'')+'<span class=""'+(h.compassAlarmNoDrop?'chyba':'ceka')+'"">'
+   +h.compassAlarm.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
  // Vybita baterie: v hlavicce, cervene - na Robotouru 19. 9. robot zastavil s vybitou baterii
  // a stranka napeti vubec neukazovala. Start mise se neblokuje, rozhoduje obsluha.
  if(h.batteryLow)

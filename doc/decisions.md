@@ -13,6 +13,28 @@ Absolutní datum (ne „minulý týden"). Detailní doménovou dokumentaci nech 
 
 ## Rozhodnutí
 
+### 2026-12-05 — Detektor objektů YOLOX-S (Apache-2.0), ne YOLOv8; stažený model mimo git
+
+**Co:** pro offline rozbor „co a na jakou vzdálenost kamery vidí“ (`ARBot.Analyze objekty`,
+registr `vid-detekce-objektu`) se použil předtrénovaný **YOLOX-S** z oficiálního releasu Megvii
+(`yolox_s.onnx`, 0.1.1rc0, COCO, 80 tříd). Model leží v `models/yolox/`, **do gitu nejde**
+(`.gitignore`); URL a SHA-256 jsou v [models/README.md](../models/README.md). Rozhodnutí autora.
+
+**Proč:** repo je veřejné pod **MIT**. YOLOv8/YOLO11 od Ultralytics jsou **AGPL-3.0** — s modelem
+v repu nebo na robotu by se licence střetla; k převodu do ONNX by navíc byl potřeba `ultralytics`
+a `torch`. YOLOX je Apache-2.0 a ONNX vydává přímo. Ze tří hotových variant (Nano 3,7 MB / mAP 25,8,
+Tiny 20 MB / 32,8, S 36 MB / 40,5) S, protože otázka „na jakou vzdálenost“ stojí na malých
+objektech, kde jsou malé modely nejslabší. Mimo git proto, že oficiální soubor jde kdykoli stáhnout
+znovu — kdežto `Model61.1`/`Model96.2` jsou naše převody, které jdou zopakovat jen s TensorFlow,
+a proto verzované jsou (7. 9. 2026).
+
+**Důsledky:** čistá pracovní kopie `objekty` nespustí, dokud se model nestáhne (hláška odkáže na
+README). COCO nezná popelnice, roboty ani dopravní značky kromě `stop sign` — na ty by byl potřeba
+jiný model nebo vlastní učení. YOLOX je i v Rockchip model zoo, takže pozdější cesta na NPU zůstává
+otevřená.
+
+**Odkazy:** [object-detection.md](object-detection.md); `Src/ARBot.Common/Vision/Detection/`.
+
 ### 2026-11-29 — VN100 trvale s kalibrací akcelerometru (registr 25) a VAngularWalk 6 (registr 40)
 
 **Co:** do flash senzoru (S/N 100016133, FW 3.0.0.0) se zapsala kalibrace akcelerometru

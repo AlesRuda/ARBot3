@@ -99,6 +99,41 @@ namespace ARBot.Common.Vision
         }
 
         /// <summary>
+        /// Paprsek barevneho pixelu v ramci <b>robotu</b>: pocatek = stred barevne kamery, smer jednotkovy.
+        /// Bez hloubky - pro predmety mimo dosah hloubkoveho senzoru (pres <see cref="GroundPoint"/>)
+        /// a pro vysku hrany objektu ve znamem odstupu. Zkresleni barevne strany se zanedbava jako
+        /// v <see cref="ToRobot"/>.
+        /// </summary>
+        /// <param name="colorX">Sloupec barevneho obrazu [px], smi byt neceleciselny.</param>
+        /// <param name="colorY">Radek barevneho obrazu [px], smi byt neceleciselny.</param>
+        /// <param name="origin">Stred barevne kamery v ramci robotu [m].</param>
+        /// <param name="direction">Jednotkovy smer paprsku v ramci robotu.</param>
+        public void ColorRay(double colorX, double colorY, out Vector3 origin, out Vector3 direction)
+        {
+            // Barevna kamera -> hloubkova (extrinsika) -> robot (montaz). Smer jako rozdil dvou bodu,
+            // aby se posun v obou transformacich odecetl a zustala jen rotace.
+            var c0 = Vector3.Transform(Vector3.Zero, colorToDepth);
+            var c1 = Vector3.Transform(Deproject(color, (float)colorX, (float)colorY, 1f), colorToDepth);
+            origin = Vector3.Transform(c0, projection.Transformation);
+            direction = Vector3.Normalize(Vector3.Transform(c1, projection.Transformation) - origin);
+        }
+
+        /// <summary>
+        /// Prusecik paprsku barevneho pixelu s rovinou zeme <c>z = 0</c> ramce robotu [m]. <c>A == 0</c>,
+        /// kdyz paprsek k zemi nemiri (vodorovne nebo vzhuru). Predpoklada rovinu, ve ktere robot stoji -
+        /// stoupani terenu a chyba montaze (sklopeni kamery) jdou primo do vzdalenosti.
+        /// </summary>
+        /// <param name="colorX">Sloupec barevneho obrazu [px].</param>
+        /// <param name="colorY">Radek barevneho obrazu [px].</param>
+        public Point4D GroundPoint(double colorX, double colorY)
+        {
+            ColorRay(colorX, colorY, out var o, out var d);
+            if (d.Z >= -1e-6f || o.Z <= 0f) return default;
+            float t = -o.Z / d.Z;
+            return new Point4D { X = o.X + t * d.X, Y = o.Y + t * d.Y, Z = 0f, A = 1 };
+        }
+
+        /// <summary>
         /// Barevny pixel → hloubkovy pixel. Pri zarovnanych streamech prepocet intrinsik (exaktni),
         /// jinak hledani podel epipolary jako <c>rs2_project_color_pixel_to_depth_pixel</c>: konce
         /// usecky se ziskaji promitnutim paprsku v <c>min</c>/<c>max</c> dosahu do hloubkoveho

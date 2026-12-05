@@ -42,7 +42,8 @@ Na dotaz autora. Podklady: `kurzmedian` nad 19 jízdami proti čtyřem referenc�
 a klid, V3 = oba biasy, souhrn `doc/skripty/kurzmedian/souhrn.py`, [ekf-fusion.md](ekf-fusion.md))
 a čtyři nezávislé rozbory (důkazy z dokumentace, selhání biasu kompasu, dopad na polohu a koridor
 přes `fusionreplay --set=`, bias gyra z oken a teploty). Pomocné nástroje rozborů (emulace pojistek,
-okna gyra) leží mimo repozitář; čísla níž jsou výsledky, kód pojistky v repu zatím není.
+okna gyra) leží mimo repozitář; čísla níž jsou výsledky. Pojistka je v kódu od 29. 11. 2026
+(`ekfcompassalarmdrop=`, viz níž).
 
 | fáze | doporučení | proč |
 |---|---|---|
@@ -88,8 +89,33 @@ Syrové gyro z leží v klidu na přímce −2307 − 90,4·(T − 40) °/h (zby
   16. 9. 10,1 → 8,4°, jinde změna ≤ 0,12°. Strop `|b_c|` škodí (23. 9. 77 / 67° proti 31°), izolace
   podle inovace vyřadí dobrý kompas při ručním otočení. Levnější alternativa bez stavu, podlaha σ
   kompasu 10° (V0 k10), dá na špatném kompasu ~60 % zisku V1 a na zdravých nic nemění.
-- **Zbývá před zapnutím:** pojistka v mapperu; `b_c` a stav alarmu na stránce náhledu (dnes jen
-  Trace a desktopová telemetrie, v terénu je jen mobil); jízda vzad (`lok-gps-kurz-jizda-vzad`:
+  **V kódu od 29. 11. 2026:** `CompassBiasGuard` (`ARBot.Common/Diagnostics`) v mapperu před každým
+  kurzem z kompasu (VN yaw i kurz z pole) zkontroluje alarm nad stavem fúze v čase měření (nejvýš
+  1× za sekundu) a při alarmu kurz nevydá. Parametr `ekfcompassalarmdrop=`, **výchozí true** (bez
+  `ekfcompassbias=true` nedělá nic); `false` = alarm jen hlásí. Hlídač se tím přestěhoval z
+  `ControlLoop` do mapperu, takže pojistku zopakuje i přehrání záznamu (záznam bez klíče ji bere
+  jako vypnutou). Přehrání `kompasab`, varianta V1p = V1 + pojistka, kurz proti směru posunu GPS
+  polohy, p90 |e| [°] (jiná reference než emulace, ta měřila proti kurzu z pole):
+
+  | jízda | V0 | V1 | **V1p** | alarmy V1 / V1p |
+  |---|---|---|---|---|
+  | 23. 9. `144934` | 39,36 | 13,83 | **5,27** | 1 / 1 |
+  | 23. 9. `145648` | 72,91 | 29,79 | **16,85** | 1 / 1 |
+  | 16. 9. `164926` | 17,42 | 8,08 | **5,85** | 2 / 1 |
+  | 29. 9. `151634` | 7,67 | 4,22 | 4,16 | 1 / 1 |
+  | 1. 10. `144638` | 3,13 | 2,53 | 2,44 | 3 / 2 |
+  | 17. 9. `160558` (kompas nefunkční) | 169,6 | 169,0 | 149,5 | 1 / 1 |
+  | zdravé: 18. 9. `154028`, 23. 9. `143515`, 25. 9. `144658`, 1. 10. `152906`, Kolo 4 | | | totožné s V1 | 0 / 0 |
+
+  - Kde alarm nepřijde, je V1p s V1 **totožná** (rozdíl 0,00°): pojistka bez alarmu nic nedělá.
+  - |p50| se nezhorší nikde o víc než 0,07° (16. 9. 0,26 → 0,33°), na 23. 9. `144934` 3,61 → 3,22°.
+  - 17. 9. pojistka nezachrání: kompas je nefunkční od začátku a nepoužitelná je i V0 (přehrání
+    tam ani nesedí na záznam, M10 p90 25,6°).
+  - ⚠️ Na zařízení neběželo; data ze září a 1. 10. (před přestavbou dílů z PLA).
+- **Stránka náhledu (od 29. 11. 2026):** bias kompasu a jeho σ v tabulce i bez alarmu, při alarmu
+  řádek „BIAS KOMPASU … — kompas vyřazen z fúze“ v hlavičce (oranžově, bez pojistky červeně);
+  čte se z téhož `CompassBiasGuard`, který ve fúzi rozhoduje (doc/headless.md).
+- **Zbývá před zapnutím:** jízda vzad (`lok-gps-kurz-jizda-vzad`:
   GPS kurz otočený o 180° by šel do `b_c` na τ 600 s); výkon na Pi (rozměr 6); chyba koridoru do
   `b_c` (O4/M8: bez GPS kurzu zhoršil Robotour o 0,6–1,9°); dlouhé stání (≥ 60 s jen 4 okna);
   restart (`b_c` od nuly, znovu naučený za 10–20 s jízdy, alarm 12–14 s po restartu). Všechna data
@@ -217,9 +243,11 @@ posunout mohou (viz O3).
 tvrdá brána na měření s biasem by zahodila právě ta rezidua, která má stav pojmout) a žádný
 ořez |b_c|. V extrému 23. 9. by ořez na 10° zhoršil p90 ze 44 na 144°.
 
-**Pojistka jen diagnostická:** `CompassBiasAlarm` (|b̂| > 15° po 10 s → `Trace`, konec pod 10° po
-30 s). Volá se v `ControlLoop` u `RobotStateMsg`. Do telemetrie jdou sloupce „bias kompasu [°]“
-a „σ bias kompasu [°]“.
+**Pojistka:** `CompassBiasAlarm` (|b̂| > 15° po 10 s → `Trace`, konec pod 10° po 30 s). Do 29. 11.
+2026 jen diagnostická a volaná v `ControlLoop` u `RobotStateMsg`; od 29. 11. ji volá
+`CompassBiasGuard` v mapperu a s `ekfcompassalarmdrop=true` (výchozí) při alarmu kompas do fúze
+nepouští (sekce „Vyhodnocení pro provoz“). Do telemetrie jdou sloupce „bias kompasu [°]“ a
+„σ bias kompasu [°]“.
 
 **A/B** (`ARBot.Analyze kompasab`, 12 jízd 18. 9.–1. 10. 2026, finální kód). Kurz proti směru
 posunu GPS polohy, |p50| a p90 |e| [°]:

@@ -55,6 +55,29 @@ nesežene float checkpoint těch lepších vah.
 Model je U-Net s MobileNetV2 bloky: vstup `[1,128,128,3]`, výstup `[1,128,128,2]`,
 **kanál 1 = sjízdno**, 112,5 MMAC na snímek.
 
+## YOLOX — detekce objektů (stahuje se, v gitu NENÍ)
+
+Předtrénovaný detektor pro offline rozbor `ARBot.Analyze objekty` (co a na jakou vzdálenost
+kamery vidí, viz [doc/object-detection.md](../doc/object-detection.md)). COCO, 80 tříd.
+
+| soubor | odkud | velikost | SHA-256 |
+|---|---|---|---|
+| `yolox/yolox_s.onnx` | <https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx> | 35 858 002 B | `c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063` |
+
+```bash
+mkdir -p models/yolox
+curl -L -o models/yolox/yolox_s.onnx https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx
+sha256sum models/yolox/yolox_s.onnx
+```
+
+**Licence Apache-2.0** (YOLOX, Megvii) — slučitelná s MIT tohoto repa. YOLOv8 od Ultralytics je
+AGPL-3.0, proto se nepoužil (rozhodnutí autora 5. 12. 2026, [decisions.md](../doc/decisions.md)).
+**Do gitu nejde** (`.gitignore`, `/models/yolox/`): oficiální soubor jde kdykoli stáhnout znovu,
+kdežto naše převody výše se dají zopakovat jen s TensorFlow. Kontrakt (vstup NCHW **B, G, R 0..255
+bez normalizace**, letterbox vlevo nahoře s výplní 114, výstup `[1, 8400, 85]` nedekódovaný) je
+popsaný v `Src/ARBot.Common/Vision/Detection/YoloxDecoder.cs`; modely YOLOX starší než 0.1.1rc0
+normalizovaly RGB a tímhle kódem by tiše dávaly horší detekce.
+
 ## Převod
 
 Potřebuje TensorFlow, tedy Linux/WSL a Python 3.11 (na Windows nejde):
@@ -98,7 +121,8 @@ ne jako tiše horší segmentace.
 
 ## Co s tím v gitu
 
-**Modely jsou verzované** (rozhodnutí autora 7. 9. 2026) — dohromady ~5 MB. Bez nich by se
+**Modely jsou verzované** (rozhodnutí autora 7. 9. 2026) — dohromady ~5 MB. Výjimka je stažený
+YOLOX v `models/yolox/` (viz výš), ten se do gitu nedává. Bez nich by se
 `backproject=nn` na čerstvé pracovní kopii nedalo ani spustit, ani přeměřit, a `.onnx` varianty
 navíc nejsou surová data: vznikly převodem, který se dá zopakovat jen s TensorFlow ve WSL.
 `.gitattributes` je značí jako `binary`, aby se jim nenormalizovaly konce řádků.

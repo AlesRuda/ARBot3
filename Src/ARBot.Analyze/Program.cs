@@ -115,6 +115,48 @@ namespace ARBot.Analyze
                 return 0;
             }
 
+            // Detekce objektu umi vic zaznamu najednou (--adresar), stejne jako montaz.
+            if (cmd == "objekty")
+            {
+                List<string> zaznamy;
+                var tridy = (HashSet<int>)null;
+                try
+                {
+                    zaznamy = MontazReport.Zaznamy(path, Text(args, "--adresar"), Text(args, "--vynechat"));
+                    string seznam = Text(args, "--tridy");
+                    if (seznam != null)
+                    {
+                        tridy = new HashSet<int>();
+                        foreach (var t in seznam.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            int id = ARBot.Common.Vision.Detection.CocoClasses.IdOf(t);
+                            if (id < 0) throw new ArgumentException($"neznama trida '{t}' (jmena COCO, napr. person,bench,dog)");
+                            tridy.Add(id);
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is ArgumentException or IOException)
+                {
+                    Console.Error.WriteLine($"objekty: {ex.Message}");
+                    return 1;
+                }
+                if (zaznamy.Count == 0) { Console.Error.WriteLine("Zadny zaznam nenalezen."); return 1; }
+                ObjektyReport.Run(zaznamy, new ObjektyReport.Nastaveni
+                {
+                    Model = Text(args, "--model") ?? ARBot.Common.Configuration.RepoPaths.Resolve("models/yolox/yolox_s.onnx"),
+                    KrokS = Arg(args, "--krok", 0.5),
+                    Prah = (float)Arg(args, "--prah", 0.3),
+                    Nms = (float)Arg(args, "--nms", 0.45),
+                    Limit = (int)Arg(args, "--limit", 0),
+                    Vlakna = (int)Arg(args, "--vlakna", 4),
+                    Tridy = tridy,
+                    Png = Text(args, "--png"),
+                    PngNaTridu = (int)Arg(args, "--pngnatridu", 3),
+                    Csv = Text(args, "--csv"),
+                });
+                return 0;
+            }
+
             if (path == null) { Console.Error.WriteLine("Zadny zaznam nenalezen."); return 1; }
             Console.WriteLine($"Zaznam: {path}");
             Console.WriteLine();
@@ -558,7 +600,8 @@ namespace ARBot.Analyze
             Console.WriteLine("             kurz proti smeru posunu GPS, kurz bez absolutnich referenci od --dr= (vychozi polovina");
             Console.WriteLine("             jizdy) a bias gyra proti oknum klidu (--map=, --maxedge=, --minspeed=0.8)");
             Console.WriteLine("  kompasab   A/B biasu kompasu jako stavu EKF (ekfcompassbias; faze 2): varianty V0-V8 (tau, sigma,");
-            Console.WriteLine("             zmrazeni, Soft brana, sigma GPS kurzu, bez koridoru), M1 kurz proti posunu GPS a po");
+            Console.WriteLine("             zmrazeni, Soft brana, sigma GPS kurzu, bez koridoru; V1p = V1 + pojistka ekfcompassalarmdrop),");
+            Console.WriteLine("             M1 kurz proti posunu GPS a po");
             Console.WriteLine("             smerech, M3 hold-out (--holdout=60 s bez GPS a koridoru), M6 klid, M11 alarmy, bias");
             Console.WriteLine("             po minutach proti empirii (--map=, --maxedge=, --minspeed=0.8)");
             Console.WriteLine("             --jenm8: jen M8 = prenos vnesene chyby kurzu koridoru do biasu a kurzu (--delta=2),");
@@ -723,6 +766,12 @@ namespace ARBot.Analyze
             Console.WriteLine("             --vynechat=jmeno1,jmeno2.rec (jmeno i s priponou, nebo cesta) --od=2026-09-29 --do=...");
             Console.WriteLine("             --snimku=150 --vmin=0.2 --wmax=0.3 --vse --rmin=0.5 --rmax=2.5 --maxz=0.15 --krok=3");
             Console.WriteLine("             --prah=0.03 --minsnimku=20 --csv=soubor; --pp-opraveno = zaznamy po oprave prevraceni PP");
+            Console.WriteLine("  objekty    predtrenovany detektor YOLOX (COCO) nad barvou D435 (vid-detekce-objektu): co kamery vidi,");
+            Console.WriteLine("             na jakou vzdalenost (hloubka, jinak spodni hrana na zemi) a jak casto je objekt uriznuty");
+            Console.WriteLine("             okrajem obrazu; jeden zaznam nebo --adresar=dir1;dir2 --vynechat=... jako montaz;");
+            Console.WriteLine("             --model=models/yolox/yolox_s.onnx (stazeni viz models/README.md) --krok=0.5 (s na kameru)");
+            Console.WriteLine("             --prah=0.3 --nms=0.45 --limit=0 --vlakna=4 --tridy=person,dog,bench --csv=soubor");
+            Console.WriteLine("             --png=adresar (snimky s obdelniky, --pngnatridu=3 epizody na tridu, kameru a zaznam)");
             Console.WriteLine("  zotaveni   casova osa kolem drzeneho zastaveni: snimky po kamerach, LocalNavigator (PerfMsg), grid,");
             Console.WriteLine("             plany i bez drahy, cil navigace, hlasky; t = 0 je uvolneni (lp-zastaraly-regulator-toci-na-miste);");
             Console.WriteLine("             --po=3 (s za prvnim planem s drahou), --max=40, --pred=3; --kontext = jen z hlasek: za kolik s");

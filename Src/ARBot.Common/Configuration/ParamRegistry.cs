@@ -328,6 +328,13 @@ namespace ARBot.Common.Configuration
               + "hlasi Trace. Kurz ze start= pak do EKF nejde, prevezme ho kompas. "
               + "Viz doc/plan-ekf-chyby-senzoru.md.");
 
+        public static readonly BoolParam EkfCompassAlarmDrop = Bool("ekfcompassalarmdrop", new FusionConfig().CompassBiasAlarmDrop ? "true" : "false", K_FUZE,
+              "Pojistka biasu kompasu (jen s ekfcompassbias=true): kdyz bias kompasu drzi nad 15 st "
+              + "dele nez 10 s (alarm), kurz z kompasu do fuze nejde a vrati se az koncem alarmu "
+              + "(pod 10 st po 30 s); kurz mezitim drzi gyro, GPS kurz a koridor. Alarm se nad 20 "
+              + "jizdami spustil jen pri skutecne poruse kompasu. false = alarm jen hlasi (Trace, "
+              + "stranka nahledu). Viz doc/plan-ekf-chyby-senzoru.md.");
+
         public static readonly BoolParam EkfTilt = Bool("ekftilt", new FusionConfig().TiltState ? "true" : "false", K_FUZE,
               "Naklon (pitch, roll) jako stav EKF, nezavisly na svislici VPE ve VN100: predikce gyrem "
               + "x/y (rychlosti a biasy ve stavu), korekce smerem tize z akcelerometru s odectenou "

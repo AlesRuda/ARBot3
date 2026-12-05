@@ -390,3 +390,8 @@ arbot.lock
 # Proprietary & Confidential a tenhle repozitar je VEREJNY, takze sem NEPATRI.
 # Lezi jen lokalne; vsechny zavery z ni se citují s cislem kapitoly. Viz CLAUDE.md.
 /doc/Vectornav/
+
+# Modely stahovane z oficialniho releasu (URL a SHA-256 v models/README.md) - do gitu nejdou
+# (rozhodnuti autora 5. 12. 2026): jdou kdykoli stahnout znovu, kdezto nase prevody (Model61.1,
+# Model96.2) se daji zopakovat jen s TensorFlow ve WSL, proto jsou verzovane.
+/models/yolox/

@@ -88,9 +88,10 @@ namespace ARBot.Common.Runtime
         private DateTime hlaseniTik;
         private readonly Diagnostics.PoruchaHlasic hlasic;
 
-        // Hlidac velkeho biasu kompasu ve fuzi (faze 2 doc/plan-ekf-chyby-senzoru.md): jen Trace,
-        // rizeni nemeni. Bez biasu kompasu ve stavu (vychozi) nic nedela. Jen vlakno tiku.
-        private readonly Diagnostics.CompassBiasAlarm compassBiasAlarm = new Diagnostics.CompassBiasAlarm();
+        // Hlidac velkeho biasu kompasu tu byl do 29. 11. 2026 (jen Trace nad RobotStateMsg). Presunul
+        // se do mapperu (DefaultMeasurementMapper.CompassBiasGuard), protoze pojistka ma kompas pri
+        // alarmu vyradit z fuze, a to musi umet i prehravani zaznamu, ktere ControlLoop nespousti.
+        // Dva hlidace by hlasily tutez epizodu dvakrat s ruznym casovanim.
 
         /// <summary>
         /// Regulator, ktery smycka jede (bodovy <see cref="PointRegulator"/> nebo dráhový <see cref="PathResult"/>).
@@ -387,7 +388,6 @@ namespace ARBot.Common.Runtime
             motor.Drive(forvard, dif);
 
             EmitDerived(new RobotStateMsg(rs));
-            compassBiasAlarm.Check(rs);
 
             // Ground truth (jen virtualni HW) - se STEJNYM casem jako RobotStateMsg, aby rozdil
             // obou zprav v jednom taktu byl primo chyba odhadu. Viz GroundTruthAt.

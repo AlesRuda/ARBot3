@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **288**: otevřeno **46** · v kódu, na HW neověřeno **47** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **289**: otevřeno **47** · v kódu, na HW neověřeno **47** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -58,6 +58,7 @@ Témat celkem **288**: otevřeno **46** · v kódu, na HW neověřeno **47** · 
 | otevřeno | Vidění | [Gray16/Gray32.Values ořezává hodnotu na bajt — Resize a UnDistort hloubky by zahodily milimetry](#vid-gray16-values-orez) | 9. 11. 2026 |  |
 | otevřeno | Lokalizace a fúze senzorů | [GPS kurz při jízdě vzad by šel do fúze otočený o 180°](#lok-gps-kurz-jizda-vzad) | 24. 11. 2026 |  |
 | otevřeno | Lokalizace a fúze senzorů | [Větší důvěra v GPS polohu za jízdy (gpsposstd 10 za jízdy, 30 ve stání)](#lok-gps-vyssi-duvera-za-jizdy) | 25. 11. 2026 |  |
+| otevřeno | Vidění | [Detekce objektů (lidé, zvířata, lavičky, roboti, značky) neuronovou sítí](#vid-detekce-objektu) | 5. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Náklon robota jde mimo fúzi (řídicí smyčka bere poslední došlé IMU)](#lok-ekf-pitch-roll-stav) | 11. 8. 2026 |  |
 | v kódu, na HW neověřeno | Vidění | [Okluzní pravidlo zahazuje většinu barevných vzorků](#vid-inshadow-zahazuje-vzorky) | 14. 8. 2026 | [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) |
@@ -1749,6 +1750,20 @@ Setter `IPixel.Values` u `Gray16` a `Gray32` (`Src/ARBot.Common/Common/Gray16.cs
 - [ ] Setter Values bez přetypování na byte (Gray16, Gray32); test Resize a UnDistort nad Image<Gray16> s hodnotami nad 255 a Gray32 nad 65535
 
 DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="vid-detekce-objektu"></a>
+### ⬜ Detekce objektů (lidé, zvířata, lavičky, roboti, značky) neuronovou sítí
+
+`vid-detekce-objektu` · záměr · **otevřeno** · nalezeno 5. 12. 2026
+
+Dotaz autora, jestli by robot poznal dopravní značky a sledoval objekty kolem sebe. Než se cokoli dá na NPU, vzniklo offline měřidlo `ARBot.Analyze objekty`: předtrénovaný YOLOX-S (COCO, Apache-2.0, model se stahuje, v gitu není) nad barevnými snímky ze záznamu, se vzdáleností z hloubky nebo průmětem na zem a s uříznutím okrajem obrazu. Nad Robotourem 2026 (10 jízd) je člověk na víc než polovině snímků, ale do 15 m jen po pás a do 4 m po kolena — obě D435 míří k zemi a nad horizontem je 4–9 % obrazu. Lavičky, psi a kola se najdou, roboty COCO nezná, dopravní značka nepadla ani jednou. Za 8 m dává vzdálenost jen průmět na zem, a ten je za 15 m jen řádový.
+
+- [x] Offline měřidlo ARBot.Analyze objekty (YoloxDecoder, YoloxOnnxDetector, ColorPixelTo3D.GroundPoint) s testy a rozbor Robotouru 2026 (5. 12. 2026)
+- [ ] Rozhodnout, jestli detekce má běžet za jízdy (jen „někdo je blízko“ do ~8 m z dnešních kamer), a podle toho změřit YOLOX v RKNN na třetím jádře NPU
+- [ ] Značky a celé postavy: další kamera mířící vodorovně, změřit týmž měřidlem
+- [ ] Vlastní třídy (robot, popelnice, kužel): anotace snímků z našich kamer, předvyplnit modelem s otevřeným slovníkem
+
+[object-detection.md](object-detection.md), [rozhodnutí 5. 12. 2026](decisions.md) · DevLog [2026-12-05](devlog.md#2026-12-05)
 
 <a id="vid-inshadow-zahazuje-vzorky"></a>
 ### 🧪 Okluzní pravidlo zahazuje většinu barevných vzorků

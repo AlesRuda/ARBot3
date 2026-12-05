@@ -767,6 +767,15 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   (+0,07 resp. +0,02 p. b.); práh 0,40 dá +0,45 p. b. přesnosti, ale **zhorší** falešně přidanou
   cestu ze 7,45 na 10,38 %. Chyby v notebooku (sigmoid + SCC, **validace = testovací sada**,
   dropout v každém bloku, `GenericModel25` definovaný dvakrát) jsou sepsané v dokumentu.
+- [doc/object-detection.md](doc/object-detection.md) — **detekce objektů předtrénovanou sítí**
+  (od 5. 12. 2026, `vid-detekce-objektu`): zatím jen offline měřidlo `ARBot.Analyze objekty`
+  — YOLOX-S (COCO, **Apache-2.0**; YOLOv8 je AGPL, proto ne) nad barevnými snímky ze záznamu,
+  vzdálenost z hloubky nebo průmětem na zem, uříznutí okrajem obrazu. Model se **stahuje, v gitu
+  není** ([models/README.md](models/README.md)); ⚠️ PNG z `--png=` jsou snímky diváků, do repa
+  nepatří. Nad Robotourem 2026: lidé jsou na víc než polovině snímků, ale **do 15 m jen po pás,
+  do 4 m po kolena** (horizont v řádku 21 / 42 z 480) — celý člověk až od ~17 / 35 m; lavičky,
+  psi a kola se najdou; **dopravní značka ani jednou** — na značky by byla nutná další kamera.
+  Roboty COCO nezná. Za běhu robotu se nic nedetekuje, na NPU neměřeno.
 - [doc/world-view.md](doc/world-view.md) — world (geo) pohled: mapa (Mapsui) s přepínatelným podkladem
   (OSM online / MBTiles offline / žádný — offline-first na OrangePI) a vypínatelnými vrstvami dat ze
   streamu (poloha+kurz, trajektorie, trasa/graf, značky) + vrstva „Mapa (vize)" mimo stream

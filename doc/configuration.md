@@ -1,7 +1,7 @@
 # Konfigurace aplikace — parametry, profily, panel
 
 > **Stav 2026-09-01:** **hotové a otestované** (`ARBot.Common/Configuration`, panel *Tools →
-> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **115 k 11. 10. 2026** po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5)
+> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **115 k 11. 10. 2026** po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5; **128 k 26. 11. 2026** po `gpsposstdmoving`; **129 k 29. 11. 2026** po `ekfcompassalarmdrop`)
 > a strážný test hlídá, že se neroze­jde se zdrojovým kódem.
 >
 > **Ověřeno za běhu:** aplikace nastartuje s profilem (`config=`), bezobslužný self-test s ním
@@ -394,6 +394,7 @@ Fúze posuzuje, **jak dobrý fix dostala**, místo aby brala každý stejně:
 | `ekfgyrobias=` | false | **bias gyra jako stav EKF** (gyro měří ω + bias); vypnuto do A/B, viz [plan-ekf-chyby-senzoru.md](plan-ekf-chyby-senzoru.md) |
 | `ekfstill=` | false | **detekce klidu**: kola stojí a gyro se neotáčí ⇒ do fúze ω = 0 (`Odo/still`) místo `Odo/rate` |
 | `ekfcompassbias=` | false | **bias kompasu jako stav EKF** (kompas měří kurz + bias, Gauss–Markov 4°/600 s, ve stání bez predikce); bias nad 15° déle než 10 s hlásí `Trace`; kurz ze `start=` pak do EKF nejde, převezme ho kompas; vypnuto do A/B |
+| `ekfcompassalarmdrop=` | true | **pojistka biasu kompasu** (jen s `ekfcompassbias=true`): když bias kompasu drží nad 15° déle než 10 s (alarm), kurz z kompasu do fúze nejde a vrátí se až koncem alarmu (pod 10° po 30 s); kurz mezitím drží gyro, GPS kurz a koridor; bias, jeho σ a alarm ukazuje stránka náhledu; `false` = alarm jen hlásí; přehrání záznamu bez klíče ji bere jako vypnutou |
 | `ekftilt=` | false | **náklon (pitch, roll) jako stav EKF**, nezávislý na svislici VPE: predikce gyrem x/y, korekce směrem tíže z akcelerometru s odečtenou dynamikou z kol (`IMU/tilt` 10 Hz); `ControlLoop` pak náklon nepřepisuje posledním IMU; vypnuto do A/B, viz [plan-ekf-faze5-naklony.md](plan-ekf-faze5-naklony.md) |
 | `imuheadingsrc=` | `vn` | **zdroj absolutního kurzu z IMU**: `vn` = yaw VN100, `field` = kurz z magnetometru s vlastní svislicí (s `ekftilt=true` ze stavu, bez něj z komplementárního filtru); sdílí `imuheadingstd`, `imuheadinghz` a `ekfcompassbias` |
 | `imufieldoffset=` | 3,42 | konstanta D kurzu z pole ve stupních (deklinace + montáž; 3,42 = deklinace, kterou aplikuje VN) |

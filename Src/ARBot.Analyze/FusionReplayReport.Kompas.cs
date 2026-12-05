@@ -66,11 +66,14 @@ namespace ARBot.Analyze
             }
 
             // ---- varianty
-            void Bc(FusionConfig f) => f.CompassBiasState = true;
+            // V1 a odvozene varianty bez pojistky (ekfcompassalarmdrop) i nad zaznamem, ktery jel s ni,
+            // aby V1 znamenalo vzdy totez; pojistku meri V1p (29. 11. 2026).
+            void Bc(FusionConfig f) { f.CompassBiasState = true; f.CompassBiasAlarmDrop = false; }
             var defs = new List<(string Name, bool Send, Action<FusionConfig> Tweak, string Base)>
             {
                 ("V0 jak jelo", drove, null, null),
                 ("V1 bc 4/600", drove, f => Bc(f), "V0 jak jelo"),
+                ("V1p bc + pojistka", drove, f => { Bc(f); f.CompassBiasAlarmDrop = true; }, "V1 bc 4/600"),
                 ("V3 bez zmrazeni", drove, f => { Bc(f); f.CompassBiasFreezeAtRest = false; }, "V0 jak jelo"),
                 ("V4 tau 300", drove, f => { Bc(f); f.CompassBiasTauSec = 300; }, "V0 jak jelo"),
                 ("V4 tau 1800", drove, f => { Bc(f); f.CompassBiasTauSec = 1800; }, "V0 jak jelo"),

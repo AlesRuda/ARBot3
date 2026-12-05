@@ -32,7 +32,7 @@
   <p class="lead">Co se kdy ukázalo jako problém, co se s tím udělalo a co ještě čeká. Každá položka vede
   do dokumentace v repozitáři, kde jsou čísla a měření.</p>
   <form class="filtr" id="filtr" onsubmit="return false" autocomplete="off">
-    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">46</span></label>
+    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">47</span></label>
     <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">47</span></label>
     <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">172</span></label>
     <label><input type="checkbox" name="stav" value="odlozeno" checked> <span class="stav stav-odlozeno">odloženo</span> <span class="mono">14</span></label>
@@ -502,6 +502,12 @@
       <li data-tema="lok-gps-vyssi-duvera-za-jizdy"><span class="mono">25. 11.</span> <span class="typ">začato</span> <a href="#lok-gps-vyssi-duvera-za-jizdy">Větš&#237; důvěra v GPS polohu za j&#237;zdy (gpsposstd 10 za j&#237;zdy, 30 ve st&#225;n&#237;)</a></li>
       <li data-tema="lok-kurz-z-pole-vlastni-svislice"><span class="mono">25. 11.</span> <span class="typ">začato i vyřešeno</span> <a href="#lok-kurz-z-pole-vlastni-svislice">Kurz z magnetometru s vlastn&#237; svislic&#237; m&#237;sto yaw VN100 a hl&#237;dač svislice VPE</a></li>
       <li data-tema="hw-vn100-akcelerometr-7pct"><span class="mono">29. 11.</span> <span class="typ">vyřešeno</span> <a href="#hw-vn100-akcelerometr-7pct">Akcelerometr VN100 měř&#237; o 7 % v&#237;c než g</a></li>
+    </ul>
+  </div>
+  <div class="osa">
+    <h3>prosinec 2026</h3>
+    <ul>
+      <li data-tema="vid-detekce-objektu"><span class="mono">5. 12.</span> <span class="typ">začato</span> <a href="#vid-detekce-objektu">Detekce objektů (lid&#233;, zv&#237;řata, lavičky, roboti, značky) neuronovou s&#237;t&#237;</a></li>
     </ul>
   </div>
 </section>
@@ -1903,6 +1909,18 @@
       <li class="otevreno">Setter Values bez přetypov&#225;n&#237; na byte (Gray16, Gray32); test Resize a UnDistort nad Image&lt;Gray16&gt; s hodnotami nad 255 a Gray32 nad 65535</li>
     </ul>
     <p class="tema-odkazy">DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-11-09">2026-11-09</a></p>
+  </article>
+  <article class="tema" id="vid-detekce-objektu" data-stav="otevreno">
+    <h3>Detekce objektů (lid&#233;, zv&#237;řata, lavičky, roboti, značky) neuronovou s&#237;t&#237;</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>záměr</span> <span>nalezeno 5. 12. 2026</span></p>
+    <p>Dotaz autora, jestli by robot poznal dopravn&#237; značky a sledoval objekty kolem sebe. Než se cokoli d&#225; na NPU, vzniklo offline měřidlo <code>ARBot.Analyze objekty</code>: předtr&#233;novan&#253; YOLOX-S (COCO, Apache-2.0, model se stahuje, v gitu nen&#237;) nad barevn&#253;mi sn&#237;mky ze z&#225;znamu, se vzd&#225;lenost&#237; z hloubky nebo průmětem na zem a s uř&#237;znut&#237;m okrajem obrazu. Nad Robotourem 2026 (10 j&#237;zd) je člověk na v&#237;c než polovině sn&#237;mků, ale do 15 m jen po p&#225;s a do 4 m po kolena — obě D435 m&#237;ř&#237; k zemi a nad horizontem je 4–9 % obrazu. Lavičky, psi a kola se najdou, roboty COCO nezn&#225;, dopravn&#237; značka nepadla ani jednou. Za 8 m d&#225;v&#225; vzd&#225;lenost jen průmět na zem, a ten je za 15 m jen ř&#225;dov&#253;.</p>
+    <ul class="kroky">
+      <li class="hotovo">Offline měřidlo ARBot.Analyze objekty (YoloxDecoder, YoloxOnnxDetector, ColorPixelTo3D.GroundPoint) s testy a rozbor Robotouru 2026 <span class="mono">5. 12. 2026</span></li>
+      <li class="otevreno">Rozhodnout, jestli detekce m&#225; běžet za j&#237;zdy (jen „někdo je bl&#237;zko“ do ~8 m z dnešn&#237;ch kamer), a podle toho změřit YOLOX v RKNN na třet&#237;m j&#225;dře NPU</li>
+      <li class="otevreno">Značky a cel&#233; postavy: dalš&#237; kamera m&#237;ř&#237;c&#237; vodorovně, změřit t&#253;mž měřidlem</li>
+      <li class="otevreno">Vlastn&#237; tř&#237;dy (robot, popelnice, kužel): anotace sn&#237;mků z našich kamer, předvyplnit modelem s otevřen&#253;m slovn&#237;kem</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/object-detection.md">object-detection.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/decisions.md">rozhodnut&#237; 5. 12. 2026</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-05">2026-12-05</a></p>
   </article>
   <article class="tema" id="vid-inshadow-zahazuje-vzorky" data-stav="v-kodu">
     <h3>Okluzn&#237; pravidlo zahazuje většinu barevn&#253;ch vzorků</h3>

@@ -11430,3 +11430,36 @@ temata:
         cesta: doc/traversability-grid.md
     devlog: [2026-11-09]
     ceka_na: []
+
+  - id: vid-detekce-objektu
+    oblast: videni
+    nazev: Detekce objektů (lidé, zvířata, lavičky, roboti, značky) neuronovou sítí
+    druh: zamer
+    stav: otevreno
+    nalezeno: 2026-12-05
+    popis: >
+      Dotaz autora, jestli by robot poznal dopravní značky a sledoval objekty kolem sebe. Než se
+      cokoli dá na NPU, vzniklo offline měřidlo `ARBot.Analyze objekty`: předtrénovaný YOLOX-S
+      (COCO, Apache-2.0, model se stahuje, v gitu není) nad barevnými snímky ze záznamu, se
+      vzdáleností z hloubky nebo průmětem na zem a s uříznutím okrajem obrazu. Nad Robotourem 2026
+      (10 jízd) je člověk na víc než polovině snímků, ale do 15 m jen po pás a do 4 m po kolena —
+      obě D435 míří k zemi a nad horizontem je 4–9 % obrazu. Lavičky, psi a kola se najdou,
+      roboty COCO nezná, dopravní značka nepadla ani jednou. Za 8 m dává vzdálenost jen průmět na
+      zem, a ten je za 15 m jen řádový.
+    kroky:
+      - co: "Offline měřidlo ARBot.Analyze objekty (YoloxDecoder, YoloxOnnxDetector, ColorPixelTo3D.GroundPoint) s testy a rozbor Robotouru 2026"
+        stav: hotovo
+        kdy: 2026-12-05
+      - co: "Rozhodnout, jestli detekce má běžet za jízdy (jen „někdo je blízko“ do ~8 m z dnešních kamer), a podle toho změřit YOLOX v RKNN na třetím jádře NPU"
+        stav: otevreno
+      - co: "Značky a celé postavy: další kamera mířící vodorovně, změřit týmž měřidlem"
+        stav: otevreno
+      - co: "Vlastní třídy (robot, popelnice, kužel): anotace snímků z našich kamer, předvyplnit modelem s otevřeným slovníkem"
+        stav: otevreno
+    odkazy:
+      - text: object-detection.md
+        cesta: doc/object-detection.md
+      - text: rozhodnutí 5. 12. 2026
+        cesta: doc/decisions.md
+    devlog: [2026-12-05]
+    ceka_na: []

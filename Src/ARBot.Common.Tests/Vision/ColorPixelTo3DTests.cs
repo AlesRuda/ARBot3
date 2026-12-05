@@ -256,4 +256,60 @@ public class ColorPixelTo3DTests
 
         Assert.That(p.A, Is.EqualTo(0));
     }
+
+    // --- GroundPoint / ColorRay (vid-detekce-objektu): vzdalenost objektu za dosahem hloubky
+    //     z prusecku spodni hrany obdelniku s rovinou zeme.
+
+    /// <summary>Kamera 0,5 m nad zemi, sklopena o 20° dolu, hledi vpred (montaz jako Profile).</summary>
+    private static ColorPixelTo3D SklopenaKamera()
+        => Projector(Conversions.CameraToWorldTransform(0, Conversions.Deg2Rad(-20), 0, new Vector3(0, 0, 0.5f)));
+
+    [Test]
+    public void GroundPoint_stredObrazuTrefiZemPredRobotem()
+    {
+        var color = Color();
+
+        var g = SklopenaKamera().GroundPoint(color.PPx, color.PPy);
+
+        Assert.That(g.A, Is.EqualTo(1));
+        Assert.That(g.X, Is.EqualTo(0.5 / Math.Tan(Conversions.Deg2Rad(20))).Within(0.005), "vpred 0,5/tan 20°");
+        Assert.That(g.Y, Is.EqualTo(0).Within(0.005));
+        Assert.That(g.Z, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void GroundPoint_pixelVpravoJeVpravoOdRobotu()
+    {
+        var color = Color();
+
+        var g = SklopenaKamera().GroundPoint(color.PPx + 100, color.PPy);
+
+        Assert.That(g.A, Is.EqualTo(1));
+        Assert.That(g.Y, Is.LessThan(-0.1), "FLU: vpravo = zaporne Y");
+    }
+
+    [Test]
+    public void GroundPoint_paprsekNadObzoremJeNeplatny()
+    {
+        var color = Color();
+
+        // Horni radek: pulka svisleho zorneho pole ~27,5° > sklon 20°, paprsek miri vzhuru.
+        var g = SklopenaKamera().GroundPoint(color.PPx, 0);
+
+        Assert.That(g.A, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void ColorRay_pocatekVKamereASmerJednotkovy()
+    {
+        var color = Color();
+
+        SklopenaKamera().ColorRay(color.PPx, color.PPy, out var o, out var d);
+
+        Assert.That(o.X, Is.EqualTo(0).Within(1e-5));
+        Assert.That(o.Y, Is.EqualTo(0).Within(1e-5));
+        Assert.That(o.Z, Is.EqualTo(0.5).Within(1e-5));
+        Assert.That(d.Length(), Is.EqualTo(1).Within(1e-5));
+        Assert.That(Math.Asin(-d.Z), Is.EqualTo(Conversions.Deg2Rad(20)).Within(1e-4), "miri 20° pod vodorovnou");
+    }
 }

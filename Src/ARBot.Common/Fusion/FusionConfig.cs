@@ -440,6 +440,19 @@ namespace ARBot.Common.Fusion
         /// </summary>
         public bool CompassBiasFreezeAtRest = true;
 
+        /// <summary>
+        /// <b>Pojistka biasu kompasu</b>; parametr <c>ekfcompassalarmdrop=</c>. Plati jen s
+        /// <see cref="CompassBiasState"/>: kdyz alarm biasu kompasu (|b_c| nad 15° po 10 s) bezi,
+        /// kurz z kompasu do fuze nejde, zpet az koncem alarmu (pod 10° po 30 s). Dela to
+        /// <see cref="Diagnostics.CompassBiasGuard"/> v mapperu. <c>false</c> = alarm jen hlasi.
+        ///
+        /// <para><b>Proc vychozi true:</b> bias kompasu se podle rozboru 25. 11. 2026 ma zapinat jen
+        /// s touto pojistkou (doc/plan-ekf-chyby-senzoru.md, „Vyhodnoceni pro provoz“), a bez
+        /// <c>ekfcompassbias=true</c> nedela nic, takze vychozi beh se nemeni. Prehravani zaznamu
+        /// bez klice ji bere jako vypnutou (binarka ji tehdy nemela).</para>
+        /// </summary>
+        public bool CompassBiasAlarmDrop = true;
+
         // --- faze 5: naklon a kurz z magnetometru (doc/plan-ekf-faze5-naklony.md) ---
 
         /// <summary>

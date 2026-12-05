@@ -39,6 +39,26 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-05
+
+- **Detekce objektů: offline měřidlo `ARBot.Analyze objekty`** (`vid-detekce-objektu`). Autor se
+  ptal na řeč na NPU (stačí mu Vosk, nic se nedělalo) a na rozpoznání značek a sledování objektů.
+  Místo odhadu z geometrie vznikl rozbor skutečných snímků: YOLOX-S (COCO, Apache-2.0 — YOLOv8 je
+  AGPL, autor zvolil YOLOX a model mimo git, [decisions.md](decisions.md)) v `ARBot.Common/Vision/Detection`
+  (dekodér bez ONNX Runtime, takže testovatelný a použitelný i pro NPU), `ColorPixelTo3D.ColorRay`
+  / `GroundPoint` pro vzdálenost za dosahem hloubky.
+  - **Hotovo:** build x64, `ARBot.Common.Tests` 2 074 / 0 selhalo / 4 přeskočené, ratchet
+    komentářů OK. Rozbor nad 10 jízdami Robotouru 2026 (7 125 snímků): lidé na 53–58 % snímků,
+    do 15 m jen po pás, do 4 m po kolena; celý člověk až od ~17 m (pravá) / ~35 m (levá); lavičky,
+    psi, kola ano; roboty COCO nezná (jeden se ozval jako `truck`, malé u země vůbec); **značka ani
+    jednou**. Z průmětu na zem je bez vychýlení, ale p90 chyby 62–84 % a předpokládá rovnou zem.
+    Výsledky: [object-detection.md](object-detection.md).
+  - **Past:** obdélníky YOLOX končí 2–10 px **před** okrajem obrazu (regrese, ne ořez), takže
+    „uříznutý“ s prahem 1 px vyšel u lidí jen ze 55–69 %; práh je 10 px. A „neuříznutý nahoře“ není
+    „celý“ — jsou to lidé v podřepu, sedící a ruce obsluhy.
+  - **Rozpracováno / další krok:** rozhodnutí autora, jestli detekce má běžet za jízdy, a kamera na
+    značky (`vid-detekce-objektu`). Na zařízení nic neběželo.
+
 ## 2026-11-29
 
 - **VN100 v laboratoři: senzor přímo na PC, ladění VPE na stole** (`hw-vn100-vpe-ladeni`,
