@@ -75,10 +75,23 @@ namespace ARBot.Common.Configuration
               "Seriovy port ridici jednotky motoru (SDC2160). Default podle platformy (Profile.PortMotor).");
         public static readonly StringParam UartGPS = Text("UartGPS", Profile.PortGPS, K_HW,
               "Seriovy port GPS (uBlox). Default podle platformy (Profile.PortGPS).");
+        /// <summary>Cesta k chytre BMS: off / uart (port <see cref="UartBms"/>) / ble (adresa <see cref="BmsBle"/>).</summary>
+        public static readonly StringParam Bms = Vycet("bms", Profile.BmsMode, new[] { "off", "uart", "ble" }, K_HW,
+              "Cesta k chytre BMS JBD (jen cteni stavu baterie): 'ble' = Bluetooth LE na adresu bmsble= "
+              + "(vychozi na Orange Pi od 22. 12. 2026), 'uart' = prevodnik na portu UartBms= (zalozni cesta; "
+              + "vychozi jinde, s prazdnym UartBms= se BMS nezaklada), 'off' = BMS nezakladat. Pres BLE "
+              + "drzi robot jedine spojeni, ktere BMS prijme, takze aplikace v mobilu se nepripoji - na "
+              + "ni bms=off. Viz doc/plan-bms-jbd.md, doc/hardware.md.");
+        /// <summary>Adresa Bluetooth BMS pro <c>bms=ble</c>.</summary>
+        public static readonly StringParam BmsBle = Slozeny("bmsble", Profile.BmsBle, ParamParsers.BleAdresa, K_HW,
+              "Adresa Bluetooth BMS pro bms=ble (AA:BB:CC:DD:EE:FF). Default podle platformy (Profile.BmsBle: "
+              + "na Orange Pi BMS tohoto robotu, jinde prazdna = BMS se nezaklada). Spojeni se navazuje "
+              + "az prvnim dotazem; kdyz BMS neni v dosahu, zkousi se znovu po 5 s az 60 s.");
         public static readonly StringParam UartBms = Text("UartBms", Profile.PortBms, K_HW,
-              "Seriovy port chytre BMS JBD (prevodnik USB-RS485, 9600 Bd). Prazdny = BMS se nezaklada "
-              + "(vychozi na vsech platformach, dokud se na robotu nezjisti cesta /dev/serial/by-id). "
-              + "Jen cteni. Viz doc/plan-bms-jbd.md.");
+              "Seriovy port chytre BMS JBD pro bms=uart (v robotu DP04S007 pres prevodnik USB-UART, RS485 "
+              + "nema; 9600 Bd; zem UART je B-, takze galvanicky oddeleny prevodnik a pin 4 nikam - ma "
+              + "12,7 V). Prazdny = BMS se nezaklada (vychozi na vsech platformach). Jen cteni. Viz "
+              + "doc/plan-bms-jbd.md.");
         public static readonly DoubleParam BatWarn = Num("batwarn", "11.6", K_HW,
               "Prah varovani napeti baterie [V] - median za 5 s z motorove jednotky; pod nim cervena "
               + "radka v hlavicce stranky nahledu a hlaska do Trace (jen pri prechodu, navrat o 0,2 V "
@@ -89,7 +102,7 @@ namespace ARBot.Common.Configuration
         public static readonly DoubleParam BatWarnSoc = Num("batwarnsoc", "20", K_HW,
               "Prah varovani stavu nabiti baterie [%] podle BMS; pod nim cervena radka v hlavicce stranky "
               + "nahledu a hlaska do Trace (jen pri prechodu, navrat o 5 % vys). Plati, dokud chodi cerstva "
-              + "data z BMS (UartBms=); bez nich se varuje podle napeti (batwarn=). 0 = nevarovat.",
+              + "data z BMS (bms=); bez nich se varuje podle napeti (batwarn=). 0 = nevarovat.",
               ParamParsers.BatWarnSoc);
         // Model magnetickeho pole v senzoru (8. 9. 2026). Je to NASTAVENI SENZORU (zapis do
         // registru 83 VN100), proto Hardware, ne Fuze - ta si jen odnasi dusledek v kurzu.

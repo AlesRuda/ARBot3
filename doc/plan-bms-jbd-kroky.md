@@ -6,6 +6,10 @@
 > pokynu autora** (viz [CLAUDE.md](../CLAUDE.md)) — commity v krocích níž jsou připravené texty,
 > ne pokyn.
 
+> ⚠️ **10. 12. 2026:** v robotu je **JBD-DP04S007, 60 A, deska verze 2.1**, ne SP04S020, a **RS485 nemá** —
+> připojuje se přes UART (převodník USB–UART). Úryvky kódu níž jsou z 8. 10. a o RS485 mluví;
+> Task 9 je opravený. Detail: [hardware.md](hardware.md), „Napájení — trakční baterie".
+
 **Cíl:** Robot čte z BMS JBD (přes USB–RS485) stav nabití, proud, napětí článků, teplotu
 a příznaky ochran, posílá je jako zprávu `BmsState` do pipeline a záznamu a ukazuje je na stránce
 náhledu; varování o slabé baterii jde podle procent, bez BMS dál podle napětí.
@@ -2019,12 +2023,25 @@ git commit -m "BMS: dokumentace, registr ukolu, DevLog"
 
 Ruční runbook, ne kód — výsledky do `doc/hardware.md` a registru.
 
-- [ ] Zapojit BMS a převodník USB–RS485 (FTDI) na volný port hubu; UART BMS jen Bluetooth modul,
-  **pin VCC na UART nikam**.
+- [ ] Zapojit BMS a **galvanicky oddělený** převodník **USB–UART** (PL2303HXA, na Windows bez
+  ovladače, viz [hardware.md](hardware.md), „Napájení — trakční baterie") na volný port hubu —
+  DP04S007 RS485 nemá (10. 12. 2026). Konektor **J3, HY2.0-4P s aretací**: 1 GND → GND oddělené
+  strany, 3 TXD → RX převodníku, 2 RXD → TX převodníku, **4 VDD nikam — ⛔ je na něm 12,7 V,
+  ne 5 V z listu** (22. 12. 2026 to zničilo oddělenou stranu PL2303HXA). Oddělená strana převodníku
+  potřebuje napájení vztažené k B− — nejlépe převodník s vlastním izolovaným DC-DC. Zem UART je B−,
+  Pi visí na C−, proto oddělení (výrobce: neizolovaný port „nepodporuje komunikaci se zátěží").
+  Předem multimetrem proti B−, **před připojením čehokoli**: pin 1 0 V, pin 4 (naměřeno 12,7 V),
+  klidová úroveň TXD (3,3 / 5 V); list je pro
+  V1.5, deska je 2.1, takže piny ověřit podle potisku. Vyzkoušet, jestli jde zároveň aplikace
+  v mobilu přes Bluetooth (v J3 nic, nebo převodník).
 - [ ] Na Orange Pi `ls -l /dev/serial/by-id/` → cesta převodníku; zapsat do `config/pi-provoz.cfg`
   jako `UartBms=<cesta>` a do `Profile.PortBms` větve `IsARM64`.
-- [ ] Zachytit skutečné odpovědi: `stty -F <port> 9600 raw -echo; (printf '\xDD\xA5\x03\x00\xFF\xFD\x77'; sleep 0.3; printf '\xDD\xA5\x04\x00\xFF\xFC\x77') > <port> & timeout 1 xxd <port>`
-  — bajty uložit jako testovací vektory do `JbdProtocolTests` (nový test „Skutecny ramec SP04S020").
+- [ ] Zachytit skutečné odpovědi: `python3 /tmp/bmsprobe.py <port>` ([deploy/bmsprobe.py](../deploy/bmsprobe.py))
+  — ⚠️ dřívější `stty … & timeout 1 xxd <port>` přes `ssh` bez `-t` zatuhne (port se stane řídicím
+  terminálem a čtení dostane SIGTTIN, 22. 12. 2026)
+  — bajty uložit jako testovací vektory do `JbdProtocolTests` (nový test „Skutecny ramec DP04S007").
+  ✅ **22. 12. 2026 zachyceno přes Bluetooth LE** (`deploy/bmsprobe_ble.py`, UART převodník shořel):
+  testy `SkutecnyRamec_DP04S007_Zakladni` / `_Clanky`, rámce jsou tytéž jako po UART.
   Pokud převodník vrací ozvěnu, je vidět jako `DD A5 …` před odpovědí.
 - [ ] Porovnat se stránkou a s aplikací v mobilu: procenta, napětí článků, **znaménko proudu**
   při jízdě (má být záporné) a na nabíječce (kladné), počet čidel.

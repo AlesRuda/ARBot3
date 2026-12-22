@@ -813,8 +813,139 @@ Poznámky:
   **Změřeno 7. 10. 2026 (autor): 3,29 V na článek**, balík ~13,16 V — články jsou vyrovnané
   a zdravé, (c) tedy odpadá. Zbývá porovnat napětí na svorkách s údajem na stránce náhledu
   ve stejnou chvíli: rozdíl ~0,7–0,8 V znamená (a).
-- **Dnešní BMS je jednoduchá** (autor, 7. 10. 2026): vyvažuje, chrání články a umí baterii
-  odpojit, ale nic nehlásí — o odpojení se robot dozví až tím, že zhasne.
+- **V robotu je chytrá BMS JBD-DP04S007, varianta 60 A, verze desky 2.1** (autor, 10. 12. 2026),
+  **ne objednaná SP04S020**. Katalogový list je v repu od 8. 11. 2026, ale **pro verzi V1.5**
+  ([BMS/JBD-DP04S007_V1.5-LiFePO4-Specification_Sheet.pdf](BMS/JBD-DP04S007_V1.5-LiFePO4-Specification_Sheet.pdf),
+  3D model `3D/BMS-JBD-DP04S007.step`) — co z něj platí pro 2.1, je potřeba ověřit na kusu (potisk
+  u konektorů). Až do 10. 12. nikde nestálo, že je v robotu právě tahle deska; plány i registr
+  dál psaly SP04S020 a připojení přes RS485. Podle listu (strana v závorce):
+  - 3–4S LiFePO4, varianty 60 / 80 / 100 / 150 A trvale (s. 3, 4, 6). **Pro 60 A:** nadproud
+    nabíjení i 1. stupeň vybíjení 70 ± 5 A po 7–13 s, 2. stupeň vybíjení 220 ± 50 A po 100–500 ms,
+    zkrat 750 ± 150 A; obnova po 32 s (s. 5, 6, 8). Požadavek výš (≥ 30 A trvale, ≥ 60 A
+    krátkodobě) splňuje.
+  - Článek: přepětí 3,75 V (uvolnění 3,60 V), podpětí 2,20 V (uvolnění 2,60 V), zpoždění 1–3 s
+    (s. 5).
+  - **160 × 105 × 17 mm** (s. 4) — do prostoru baterie (92 mm) se nevejde, stejně jako SP04S020.
+  - Pasivní vyvažování, odběr ≤ 10 mA; po 1 min ± 30 s bez proudu, komunikace a ochrany usne
+    (≤ 800 µA), probudí ji komunikace, spínač nebo proud (s. 3, 4, 9).
+  - **Komunikace: UART BEZ galvanického oddělení a Bluetooth standardně; RS485, izolovaný UART,
+    CAN ani RS232 NE** (s. 3). 9600 Bd, 8N1 (s. 10). Protokol list nepopisuje.
+  - **Výkonová část má zvlášť B− (minus článků) a C− (minus zátěže a nabíječky)** (s. 13) — spíná
+    se v záporné větvi, Orange Pi i motory tedy visí na **C−**.
+  - **Konektory (s. 13), všechny HY2.0 s aretací:**
+
+    | Konektor | Funkce | Piny |
+    |---|---|---|
+    | J1, HY2.0-5P | měření článků | 1 BC0 (minus 1. článku), 2–5 BC1–BC4 (plus 1.–4. článku) |
+    | J2, HY2.0-2P | čidlo NTC (10k/3950, s. 11) | 1, 2 čidlo |
+    | **J3, HY2.0-4P** | **UART / Bluetooth** | **1 GND, 2 RXD, 3 TXD, 4 VDD** — list: 5 V, ⛔ **naměřeno 12,7 V** (22. 12. 2026, viz níž) |
+    | J4, HY2.0-2P | spínač (rezerva) | 1 K+, 2 K− |
+
+    HY2.0 je konektor s roztečí 2,0 mm (obecná znalost, ne z listu; rozměrově blízký JST PH 2.0,
+    verze s aretací se s PH úplně nekryje). Kabel shánět jako „HY2.0 4P s aretací" a rozteč na
+    kusu přeměřit. Číslování pinů list u J2 kreslí zprava doleva (pohled zepředu), takže pin 1 na
+    J3 určit měřením, ne podle obrázku.
+  - ⚠️ **Zem UART je B− a port je neizolovaný; podle výrobce „nepodporuje komunikaci
+    s nabíječkou ani zátěží"** (s. 14; poznámka píše „J4-UART", ale v tabulce je UART na J3 —
+    nesoulad v listu).
+
+  **Důsledky pro připojení k Orange Pi:**
+  - **Přes UART, ne přes RS485.** Rešerše níž (konektor RS485, kabel „RS485-USB", „UART nechat
+    Bluetooth modulu") je pro SP04S020 a pro tuhle desku neplatí — **kromě „pin VCC je plus
+    baterie", to platí i tady** (naměřeno 22. 12. 2026, viz níž; 10. 12. se to vyhodnotilo
+    opačně podle listu). Driver
+    `JbdBms` se nemění: protokol JBD (0x03, 0x04, 9600 Bd) je u desek JBD týž a na RS485 v kódu nic
+    nezávisí; ověří se ve fázi 4 (`hw-bms-jbd-driver`).
+  - **Převodník USB–UART musí být galvanicky oddělený.** Orange Pi je zátěž na C−, zem UART je B−;
+    obyčejný převodník by je spojil a při zásahu ochrany (rozepnutý MOSFET mezi B− a C−) by proud
+    hledal cestu zemí převodníku a USB — přesně to, co výrobce u zátěže nepodporuje. Ideálně
+    s čipem FTDI (stabilní cesta v `/dev/serial/by-id/`).
+  - **Oddělený převodník, který je k dispozici, má čip Prolific PL2303HXA** (autor, 22. 12. 2026;
+    USB `067B:2303`, revize 0300), ne FTDI. ⚠️ **Na Windows ho dnešní ovladač nepustí:** Prolific
+    3.9.6.0 z Windows Update ho ve Správci zařízení ukáže jako „PL2303HXA PHASED OUT SINCE 2012.
+    PLEASE CONTACT YOUR SUPPLIER." a port **nedostane číslo COM**. Prolific HXA (a jeho klony)
+    od Windows 8 nepodporuje a Microsoft Update Catalog nemá žádný ovladač, který by ho bral
+    (nejstarší „Prolific USB-to-Serial Comm Port" je tam z června 2015; prohledáno 22. 12. 2026).
+    Šel by jen ovladač 3.3.2.102 z roku 2008, oficiálně ke stažení není. **Linux takové omezení
+    nemá:** na Orange Pi ho 22. 12. 2026 modul jádra `pl2303` vzal bez potíží („pl2303 converter
+    now attached to ttyUSB0") a cesta je
+    `/dev/serial/by-id/usb-Prolific_Technology_Inc._USB-Serial_Controller-if00-port0`. HXA nemá
+    sériové číslo, takže je cesta bez něj; jiný Prolific v robotu není, kolize tedy nehrozí.
+    ⚠️ Čísla `ttyUSB*` se s ním dělí s CP2102 od VN100 (22. 12. byl BMS převodník `ttyUSB0`,
+    protože VN100 zapojená nebyla), proto i tady jen `by-id`. Dotazy posílá
+    [deploy/bmsprobe.py](../deploy/bmsprobe.py) (jen čtení). **První pokus 22. 12. 2026: na 0x03,
+    0x04 ani 0x05 nepřišel jediný bajt** — oddělená strana tohohle převodníku potřebuje vlastní
+    napájení (autor) a pin 4 tehdy zapojený nebyl.
+  - ⛔ **Pin 4 (VDD) na J3 NENÍ 5 V, jak píše list, ale 12,7 V** (autor, 22. 12. 2026, deska 2.1)
+    — zhruba napětí baterie (4 články LiFePO4), takže se mění se stavem nabití; jestli je to přímo
+    B+, se proti napětí článků neověřovalo. **Oddělenou stranu převodníku to při připojení na pin 4
+    spolehlivě zničilo.** USB strana přežila: PL2303 na Pi dál enumeruje a `dmesg` nehlásí
+    odpojení ani přetížení (22. 12. 2026). Jestli přepětí nepoškodilo vstup RXD v BMS, ověřené
+    není — zkontrolovat aplikací v mobilu a při příštím pokusu o komunikaci. Rešerše ze 7. 10.
+    („pin VCC na konektoru UART je plus baterie (~13 V)", níž) měla pravdu, list V1.5 ne.
+    **Poučení: napětí pinu změřit dřív, než se na něj cokoli připojí, i když ho list uvádí** —
+    rada zapojit pin 4 na napájení oddělené strany (22. 12.) vycházela z hodnoty v listu.
+  - Zapojení na J3: **1 GND → GND oddělené strany převodníku, 3 TXD → RX převodníku, 2 RXD → TX
+    převodníku, 4 VDD nikam.** Oddělená strana potřebuje napájení vztažené k B−. **Lepší je
+    převodník s vlastním izolovaným zdrojem** (izolovaný DC-DC napájí oddělenou stranu z USB):
+    nic z baterie, když robot stojí vypnutý, a žádná závislost na pinu 4. Kandidáti (rešerše
+    22. 12. 2026, z údajů výrobců, nic z toho v ruce): **Waveshare „USB TO RS232/485/422/TTL"
+    s FT232RNL** (izolace napájení i signálu, TTL 3,3/5 V přepínačem, oddělená strana bez
+    vnějšího napájení; FTDI má sériové číslo, takže jednoznačnou cestu v `by-id`) — pozor na
+    záměnu s neizolovaným „USB TO TTL (C)" a s variantou s CH343G. Alternativa: **Olimex USB-ISO**
+    (izolátor USB, 1000 V, oddělených 5 V do ~350 mA) a za ním libovolný převodník FTDI s úrovní
+    podle TXD. Bez izolovaného zdroje zbývá
+    stabilizátor z pinu 4 se vstupem dimenzovaným s rezervou nad nabíjecí napětí (14,6 V); tam
+    zůstává nevyjasněné, jestli pin 4 drží napětí i ve spánku BMS (jinak ji dotaz přes oddělení
+    neprobudí, probudí ji až proud), a odběr jde z baterie i ve stání. Napájení z Pi nejde,
+    zrušilo by oddělení. Úroveň linky list neuvádí a po pinu 4 se mu věřit nedá: **klidové napětí
+    TXD (pin 3) proti pinu 1 změřit předem** a oddělenou stranu napájet stejným napětím (3,3
+    nebo 5 V), jinak pošle do RXD BMS vyšší úroveň, než snese.
+  - **Bluetooth a Pi zároveň:** J3 je popsaný „UART\Blue-tooth", takže pokud se Bluetooth modul
+    zapojuje do J3, aplikace v mobilu a Pi najednou nepůjdou. V seznamu součástek je ale Telink
+    TLSR8250 (s. 11), což je čip pro Bluetooth LE — Bluetooth tedy může být přímo na desce.
+    Vyzkoušet: připojí se aplikace, když v J3 nic není?
+  - ✅ **BMS odpovídá přes Bluetooth LE přímo z Orange Pi** (22. 12. 2026,
+    [deploy/bmsprobe_ble.py](../deploy/bmsprobe_ble.py), jen čtecí dotazy). Pi 5 Ultra má vestavěný
+    Bluetooth (BlueZ 5.85, ve výchozím stavu vypnutý: `bluetoothctl power on`). BMS se hlásí jménem
+    **„ARBot"**, adresa `A5:C2:3A:5A:C0:B4`, služba `0xFF00`: dotaz se zapisuje do `0xFF02`
+    (write-without-response), odpověď chodí notifikacemi z `0xFF01` po 20 B a skládá se do `0x77`.
+    Rámce jsou **tytéž jako po UART** a náš `JbdProtocol` je bere beze změny (testy
+    `SkutecnyRamec_DP04S007_*`). Spojení trvá ~2,5 s; BMS přijme jen jedno, takže s připojeným
+    mobilem nepůjde. Naměřeno: 0x05 vrací **„DP04S007L4S60A"**; 0x03 13,08 V, **−0,47 A** při
+    běžícím Pi bez nabíjení (vybíjení je tedy záporné, kladné u nabíječky ověřit), 23,07 / 60,00 Ah,
+    **38 %**, 0 cyklů, oba spínače sepnuté, 1 čidlo 23,8 °C, verze SW 0x35, datum výroby
+    2026-09-22; články 3,270 / 3,270 / 3,269 / 3,269 V. ⚠️ Data 0x03 mají 34 B, tedy **9 B navíc**
+    za teplotou (`00 00 00 17 70 09 03 01 DD`; podle vzoru novějších firmwarů JBD nejspíš vlhkost,
+    alarm, plná a zbývající kapacita a ještě jedna hodnota, `0x01DD` / `0x01DC` se mezi dotazy
+    mění) — význam ověřený není, parser je ignoruje. Bluetooth je zjevně na desce (TLSR8250), J3
+    k němu potřeba není. Jestli přežil UART BMS, to BLE neříká.
+  - ✅ **Bluetooth Wi-Fi náhled měřitelně nezhorší** (22. 12. 2026, mobil na AP,
+    [deploy/wifibttest.py](../deploy/wifibttest.py)). Wi-Fi robota je AP „arbot" na **kanálu 6
+    (2,4 GHz, 20 MHz)** a Bluetooth je **na témž čipu** (Synaptics, SDIO `06cb:aabf`, Bluetooth jako
+    SDIO funkce 3 / `btsdio`): jedno rádio a jedna anténa, o čas se dělí firmware čipu (coexistence).
+    Spojení s BMS (`btmon`): interval **48,75 ms**, latence 0, supervision timeout 420 ms, 1M PHY,
+    pakety 27 B, BMS si jiné parametry nevyžádala — výpočtem ~0,6 % času rádia (prázdná událost
+    ~0,31 ms). Měření střídalo režimy *vypnuto / spojení s BMS a čtení 0x03 + 0x04 1×/s / LE sken*
+    po 30 s (A-B-C třikrát), mobil stahoval z Pi 2 MiB bloky, pak bez zátěže ping z Pi 20×/s:
+
+    | režim | stahování p50 (Mbit/s) | p10 | ping p50 / p90 / p99 / max (ms) | ztráta |
+    |---|---|---|---|---|
+    | vypnuto | 69,8 (fáze 68,3–71,7) | 53,8 | 3,0 / 4,7 / 7,0–15,9 / 26 | 0 % |
+    | spojení s BMS | 68,6 (68,5–68,6) | 55,5 | 3,0 / 5,3 / 15,9 / 31 | 0 % |
+    | LE sken | 69,7 (69,5–69,9) | 61,3 | 3,1 / 5,0 / 22,0 / 55 | 0 % |
+
+    Spojení ubere 1,2 Mbit/s (−1,7 %), tedy méně, než se liší dvě fáze s vypnutým BT mezi sebou
+    (3,4 Mbit/s); medián odezvy beze změny. ❌ **Odhad „sken zabere celé rádio a Wi-Fi ztratí velkou
+    část času" (týž den, z okna = interval) měření VYVRÁTILO** — propustnost při skenu je stejná,
+    jen chvost odezvy je delší (p99 22 ms, max 55 ms); firmware zjevně dává Wi-Fi přednost. Opačným
+    směrem taky nic: pod plnou zátěží Wi-Fi odpověděla BMS na **102 ze 102** dotazů (46 ze 46 bez
+    zátěže), spojení nespadlo. Platí pro jeden mobil kousek od robotu a domácí rušení; v davu na
+    soutěži (mnoho telefonů na 2,4 GHz) neměřeno. Driveru přes BLE i tak sluší připojovat se ke
+    známé adrese a po ztrátě spojení skenovat s pauzou, ale kvůli Wi-Fi to nutné není.
+- **Původní BMS byla jednoduchá** (autor, 7. 10. 2026; typ nezapsaný, vyměněná za DP04S007):
+  vyvažovala, chránila články a uměla baterii odpojit, ale nic nehlásila — o odpojení se robot
+  dozvěděl až tím, že zhasl.
 - **Chytrá BMS s UART** (zvažováno 7. 10. 2026) místo dnešní: vedle ochran dává **stav nabití** (počítání
   náboje), **proud z baterie** (celková spotřeba včetně elektroniky — dnes neznámá), napětí
   jednotlivých článků, teplotu a důvod odpojení. K Orange Pi přes USB–UART převodník jako VN100.
@@ -822,12 +953,15 @@ Poznámky:
   (UART/RS485/Bluetooth), **JK** (aktivní vyvažování, RS485/Bluetooth). Pozor, zda má BMS
   **dva porty** — často sdílí jeden mezi Bluetooth a UART, pak nejde mít zároveň aplikaci v mobilu
   a připojení k Pi. Místo: v prostoru zbývá u článků 2 × 2 kapsa ~92 × 65 × 45 mm na konci.
+  ⚠️ **V robotu je nakonec DP04S007 (výš); zbytek odstavce o SP04S020 a RS485 je rešerše ze
+  7.–9. 10. 2026, která pro ni neplatí.**
   **Doporučený typ (7. 10. 2026): JBD-SP04S020, varianta 60 A — objednána 8. 10. 2026** (driver hotový v kódu 8. 10. 2026, `UartBms=` + `batwarnsoc=`, na zařízení neběžel: [plan-bms-jbd.md](plan-bms-jbd.md)) — LiFePO4 4S, **UART a RS485
   zároveň** (jeden port pro Orange Pi, druhý pro Bluetooth modul, ten se kupuje zvlášť),
   vypnutí nabíjení při nízké teplotě, vyvažování 50–60 mA; ~1 000 Kč (Gobel Power, 10/2026).
   **Připojení k Pi přes RS485** (převodník USB–RS485), UART nechat Bluetooth modulu: napěťová
   úroveň UART u JBD není jednoznačně doložená (komunita i manuály uvádějí většinou 5 V TTL,
-  jinde 3,3 V) a ⚠️ **pin VCC na konektoru UART je plus baterie (~13 V)** — nic na něj
+  jinde 3,3 V) a ⚠️ **pin VCC na konektoru UART je plus baterie (~13 V)** (✅ platí i pro
+  DP04S007 2.1, ačkoli její list píše 5 V: naměřeno 12,7 V a zničilo to převodník, 22. 12. 2026) — nic na něj
   nepřipojovat, jinak hrozí zničení převodníku i Pi. Diferenciální RS485 úroveň neřeší a v robotu
   s motory je odolnější. Kdyby se přece šlo přes UART: změřit klidovou úroveň linky TX na
   konkrétním kuse a vzít převodník s přepínačem 3,3/5 V, zapojit jen TX, RX, GND.

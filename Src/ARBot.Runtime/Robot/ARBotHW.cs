@@ -17,6 +17,7 @@ using ARBot.Common.Simulation;
 using ARBot.Common.Vision.Synthetic;
 using ARBot.HAL.Devices.GPSs;
 using ARBot.HAL.Devices.Bms;
+using ARBot.HAL.Devices.Ble;
 using System.Threading.Tasks;
 
 namespace ARBot.Robot
@@ -140,6 +141,8 @@ namespace ARBot.Robot
 
         // Porty UART senzoru zjistene v Init; senzory z nich vznikaji az v SetRealHW.
         private string portAHRS, portMotor, portGPS, portBms;
+        // Cesta k BMS (bms=off|uart|ble) a jeji adresa Bluetooth (bmsble=), take z Init.
+        private string bmsMode, bmsBle;
 
         protected ARBotHW()
         {
@@ -162,6 +165,8 @@ namespace ARBot.Robot
             portMotor = ParamRegistry.UartMotor.Value;
             portGPS = ParamRegistry.UartGPS.Value;
             portBms = ParamRegistry.UartBms.Value;
+            bmsMode = ParamRegistry.Bms.Value;
+            bmsBle = ParamRegistry.BmsBle.Value;
 
             /*
             var f = new FTD2XX_NET.FTDI();
@@ -598,13 +603,32 @@ namespace ARBot.Robot
                 sensors.Add(GPS);
             }
 
-            // Chytra BMS (doc/plan-bms-jbd.md): jen cteni stavu baterie pro stranku a zaznam.
-            if (!noUart && !string.IsNullOrEmpty(portBms))
+            // Chytra BMS (doc/plan-bms-jbd.md): jen cteni stavu baterie pro stranku a zaznam. Cesta
+            // podle bms=: 'uart' = prevodnik na UartBms= (zalozni), 'ble' = Bluetooth LE na bmsble=
+            // (vychozi na Pi od 22. 12. 2026). Driver je v obou pripadech tyz JbdBms - BleUart se
+            // tvari jako port. BLE nezavisi na no_uart=, neni to seriovy port.
+            if (bmsMode == "uart" && !noUart && !string.IsNullOrEmpty(portBms))
             {
                 // Bez hlaseni timeoutu: driver cte s kratkym timeoutem a ticho BMS hlasi sam.
                 UartBms = new Uart("UartBms", portBms, JbdProtocol.BaudRate) { ReportReadTimeouts = false };
                 Bms = new JbdBms(UartBms);
                 sensors.Add(Bms);
+            }
+            else if (bmsMode == "ble")
+            {
+                if (string.IsNullOrWhiteSpace(bmsBle))
+                    Trace.WriteLine("BMS: bms=ble, ale bmsble= je prazdny - BMS se nezaklada.");
+                else
+                {
+#if IsARM64
+                    UartBms = new BleUart(new BlueZLink(bmsBle), "BmsBle");
+                    Bms = new JbdBms(UartBms);
+                    sensors.Add(Bms);
+#else
+                    Trace.WriteLine("BMS: Bluetooth LE je jen na Orange Pi (BlueZ) - BMS se nezaklada; "
+                                    + "prevodnik je bms=uart UartBms=<port>.");
+#endif
+                }
             }
 
             // T265 se od 26. 9. 2026 NEZAKLADA (pokyn autora). Driver ji hledal ~1x za sekundu

@@ -80,5 +80,19 @@ namespace ARBot.Common.Tests.Configuration
             Assert.That(ParamParsers.PoseError("0.6,-0.4,3").Ok, Is.True);
             Assert.That(ParamParsers.PoseError("asd").Ok, Is.False);
         }
+
+        // Adresa BMS pro bms=ble (hw-bms-jbd-driver): prazdna = nezadana, jinak sest hex dvojic.
+        [TestCase("A5:C2:3A:5A:C0:B4", true)]
+        [TestCase("a5:c2:3a:5a:c0:b4", true)]
+        [TestCase(" A5:C2:3A:5A:C0:B4 ", true)]
+        [TestCase("", true)]
+        [TestCase(null, true)]
+        [TestCase("A5:C2:3A:5A:C0", false)]
+        [TestCase("A5:C2:3A:5A:C0:B4:00", false)]
+        [TestCase("A5-C2-3A-5A-C0-B4", false)]
+        [TestCase("A5:C2:3A:5A:C0:G4", false)]
+        [TestCase("A5:C2:3A:5A:C0:B", false)]
+        public void BleAdresa(string? vstup, bool ceka)
+            => Assert.That(ParamParsers.BleAdresa(vstup).Ok, Is.EqualTo(ceka));
     }
 }

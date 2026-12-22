@@ -30,7 +30,7 @@ namespace ARBot.HAL.Devices.Bms
     /// <para>Rámec dotazu <c>DD A5 reg 00 chkH chkL 77</c>, odpovědi <c>DD reg stav délka data
     /// chkH chkL 77</c>; součet = <c>0x10000 − Σ</c> bajtů od pole za registrem (u dotazu
     /// <c>reg</c> a <c>00</c>, u odpovědi stav, délka a data). Rozložení dat je z veřejné
-    /// dokumentace; na skutečném SP04S020 se ověří ve fázi 4.</para>
+    /// dokumentace; na skutečné desce (v robotu DP04S007, doc/hardware.md) se ověří ve fázi 4.</para>
     /// </summary>
     public static class JbdProtocol
     {

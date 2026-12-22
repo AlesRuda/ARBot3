@@ -189,5 +189,56 @@ namespace ARBot.HAL.Tests
         [Test]
         public void Clanky_JinyPocetNezZakladni_Odmitne()
             => Assert.That(JbdProtocol.TryParseCells(new byte[] { 0x0C, 0xDA }, 4, out _, out _), Is.False);
+
+        // Skutecne odpovedi BMS v robotu (JBD-DP04S007, deska 2.1, 0x05 vraci "DP04S007L4S60A"),
+        // zachycene 22. 12. 2026 pres Bluetooth LE (deploy/bmsprobe_ble.py); protokol je tyz jako
+        // po UART, ten se kvuli znicenemu prevodniku zachytit nepodarilo (doc/hardware.md).
+        // Data 0x03 maji 34 B: za teplotou je 9 B navic (novejsi firmware JBD), vyznam overeny neni
+        // a parser je ignoruje. Pi bezel, nic se nenabijelo -> proud zaporny = vybijeni.
+        internal static readonly byte[] SkutecnyZakladni =
+        {
+            0xDD, 0x03, 0x00, 0x22, 0x05, 0x1C, 0xFF, 0xD1, 0x09, 0x03, 0x17, 0x70, 0x00, 0x00, 0x35, 0x36,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x35, 0x26, 0x03, 0x04, 0x01, 0x0B, 0x99, 0x00, 0x00, 0x00,
+            0x17, 0x70, 0x09, 0x03, 0x01, 0xDD, 0xFA, 0x77, 0x77,
+        };
+
+        internal static readonly byte[] SkutecneClanky =
+            { 0xDD, 0x04, 0x00, 0x08, 0x0C, 0xC6, 0x0C, 0xC6, 0x0C, 0xC5, 0x0C, 0xC5, 0xFC, 0xB2, 0x77 };
+
+        [Test]
+        public void SkutecnyRamec_DP04S007_Zakladni()
+        {
+            var buf = SkutecnyZakladni.ToList();
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out var chyba), Is.EqualTo(JbdVysledek.Ramec), chyba);
+            Assert.That(buf, Is.Empty);
+
+            var s = new BmsState();
+            Assert.That(JbdProtocol.TryParseBasic(r.Data, s, out int clanku, out chyba), Is.True, chyba);
+            Assert.Multiple(() =>
+            {
+                Assert.That(r.Data.Length, Is.EqualTo(34), "9 B navic za teplotou");
+                Assert.That(clanku, Is.EqualTo(4));
+                Assert.That(s.PackVoltage, Is.EqualTo(13.08).Within(1e-9));
+                Assert.That(s.Current, Is.EqualTo(-0.47).Within(1e-9));
+                Assert.That(s.RemainingAh, Is.EqualTo(23.07).Within(1e-9));
+                Assert.That(s.NominalAh, Is.EqualTo(60.0).Within(1e-9));
+                Assert.That(s.Cycles, Is.EqualTo(0));
+                Assert.That(s.BalanceMask, Is.EqualTo(0u));
+                Assert.That(s.Protection, Is.EqualTo(BmsProtection.None));
+                Assert.That(s.SocPercent, Is.EqualTo(38));
+                Assert.That(s.ChargeFetOn, Is.True);
+                Assert.That(s.DischargeFetOn, Is.True);
+                Assert.That(s.Temperatures, Is.EqualTo(new[] { 23.8 }).Within(1e-9));
+            });
+        }
+
+        [Test]
+        public void SkutecnyRamec_DP04S007_Clanky()
+        {
+            var buf = SkutecneClanky.ToList();
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out var chyba), Is.EqualTo(JbdVysledek.Ramec), chyba);
+            Assert.That(JbdProtocol.TryParseCells(r.Data, 4, out var v, out chyba), Is.True, chyba);
+            Assert.That(v, Is.EqualTo(new[] { 3.270, 3.270, 3.269, 3.269 }).Within(1e-9));
+        }
     }
 }

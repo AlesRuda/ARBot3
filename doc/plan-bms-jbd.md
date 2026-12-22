@@ -1,7 +1,16 @@
 # Plán: driver chytré BMS JBD — stav baterie do záznamu a na stránku
 
 **Stav:** fáze 1–3 **hotové v kódu 8. 10. 2026** (ověřeno testy a headless se simulovanou BMS), **na zařízení neběželo**; kroky: [plan-bms-jbd-kroky.md](plan-bms-jbd-kroky.md). BMS **JBD-SP04S020
-(60 A)** je objednaná, na zařízení zatím není. Registr: `hw-bms-jbd-driver`.
+(60 A)** byla objednaná 8. 10. 2026, ⚠️ **v robotu je ale JBD-DP04S007, 60 A, deska verze 2.1** (autor, 10. 12. 2026; list v repu je
+pro V1.5): **RS485 nemá**, připojuje se přes **UART bez galvanického oddělení** na konektoru J3
+(HY2.0-4P: GND, RXD, TXD, VDD — podle listu 5 V, ⛔ naměřeno 12,7 V, 22. 12. 2026) a zem UART je B−, takže převodník USB–UART musí být
+**galvanicky oddělený**, viz [hardware.md](hardware.md), „Napájení — trakční baterie". Protokol JBD je týž, takže kód se nemění; zmínky o RS485 a SP04S020
+níž jsou z návrhu 8. 10. Registr: `hw-bms-jbd-driver`.
+
+✅ **Od 22. 12. 2026 se BMS čte přes Bluetooth LE přímo z Orange Pi** (`bms=ble`, na Pi výchozí),
+UART zůstává jako záloha (`bms=uart`). Převodník tím odpadá; driver i protokol jsou tytéž, jen
+pod nimi místo sériového portu leží Bluetooth (sekce „Bluetooth LE" níž). Ověřeno samostatným
+programem na Pi proti skutečné BMS, **ve službě `arbot` ještě neběželo**.
 
 ## Proč
 
@@ -19,8 +28,52 @@ Podrobnosti o baterii a výběru BMS: [hardware.md](hardware.md), „Napájení 
   robot kvůli BMS nezastaví. Varování o slabé baterii přejde z napětí na procenta.
 - **Jen čtení.** Driver posílá výhradně dotazy na čtení (0x03, 0x04), nikdy zápis. Ochrany
   a parametry BMS se nastavují aplikací v mobilu přes Bluetooth modul.
-- **Připojení přes RS485** (převodník USB–RS485, nejlépe FTDI kvůli stabilní cestě
-  v `/dev/serial/by-id/`). UART BMS patří Bluetooth modulu; ⚠️ jeho pin VCC je plus baterie.
+- ~~**Připojení přes RS485**~~ (převodník USB–RS485, nejlépe FTDI kvůli stabilní cestě
+  v `/dev/serial/by-id/`; UART BMS měl patřit Bluetooth modulu). ⚠️ **DP04S007 v robotu RS485
+  nemá** (10. 12. 2026), takže **přes UART** na J3: **galvanicky oddělený** převodník USB–UART
+  (FTDI), jen GND, RXD, TXD; zem UART je B− a Pi visí na C−, pin 4 (VDD 5 V) nikam
+  ([hardware.md](hardware.md)). ⛔ **Pin 4 má 12,7 V, ne 5 V z listu** — připojený na oddělenou
+  stranu převodníku PL2303HXA ji 22. 12. 2026 zničil. Oddělená strana potřebuje napájení vztažené
+  k B−, nejlépe z vlastního izolovaného DC-DC převodníku (hardware.md).
+
+## Bluetooth LE (od 22. 12. 2026)
+
+BMS má vlastní Bluetooth modul (jméno „ARBot", adresa `A5:C2:3A:5A:C0:B4`) a přes něj mluví týmž
+protokolem JBD: služba `0xFF00`, dotaz se zapisuje do charakteristiky `0xFF02`, odpověď chodí
+notifikacemi z `0xFF01` po 20 bajtech. Stačí tedy, aby se Bluetooth tvářil jako sériový port —
+**`JbdBms` a jeho testy se nemění** a UART jde kdykoli vrátit volbou `bms=uart`.
+
+```
+BMS ~~BLE~~ BlueZ (D-Bus) ── BlueZLink : IBleLink ── BleUart : IUart ── JbdBms (beze změny)
+```
+
+| Soubor | Co |
+|---|---|
+| `ARBot.HAL/Devices/Ble/IBleLink.cs` | Spojení s jednou charakteristikou pro zápis a jednou pro notifikace; bez závislosti na platformě |
+| `ARBot.HAL/Devices/Ble/BleUart.cs` | `IUart` nad `IBleLink`: notifikace do fronty bajtů, připojení až prvním dotazem, opakování s pauzou 5 → 60 s |
+| `ARBot.HALArmbian/Devices/Ble/BlueZLink.cs` | BlueZ přes D-Bus (`Tmds.DBus.Protocol` 0.92.0, tatáž verze, kterou tahne Avalonia) |
+
+- **Parametry:** `bms=off|uart|ble` (výchozí na Pi `ble`, jinde `uart`) a `bmsble=` adresa
+  (na Pi výchozí adresa BMS v robotu). `bms=uart` bere port z `UartBms=` jako dřív. BLE nezávisí
+  na `no_uart`. Na Windows se BLE neimplementuje — `bms=ble` tam jen napíše do `Trace`, že BMS
+  nebude.
+- **Adaptér:** Bluetooth je na Pi ve výchozím stavu vypnutý. `BlueZLink` ho zapne a při ukončení
+  zase vypne, ale jen když ho zapnul sám.
+- **Připojení:** BlueZ zapomene zařízení ~30 s po skenu, takže když ho nezná, `BlueZLink` krátce
+  skenuje (limit 10 s, změřeně se BMS najde za 0,2–1,9 s). Od vypnutého adaptéru po první měření
+  **3,7–5,1 s** (zapnutí 0,2–0,3 s, sken 0,3–0,5, connect 0,6–1,8, služby 1,6, notifikace 0,9);
+  hláška o připojení nese rozpis po fázích, takže je vidět, kde se čeká.
+- **Výpadek:** ztráta spojení se ohlásí do `Trace` a další dotaz se hned připojí znovu
+  (obnovení 2,1–3,2 s, chybí 2–3 měření). Nepovedený pokus čeká 5 s, pak 10, 20 … až 60 s.
+  Bez spojení `JbdBms` na odpověď nečeká, po třech dotazech hlásí „BMS neodpovídá".
+- ⚠️ **BMS přijme jen jedno spojení** — když ji drží robot, aplikace v mobilu se nepřipojí
+  (a naopak). Na nastavení ochran v mobilu je potřeba robota zastavit, nebo dát `bms=off`.
+- ⚠️ **Past, která stála 5 s na každém připojení:** úklid po skenu (`StopDiscovery`) se nejdřív
+  volal synchronně z pokračování async metody. To běží na vlákně, které knihovně D-Bus doručuje
+  odpovědi, takže si čekání zablokovalo vlastní odpověď až do timeoutu (`dbus-monitor`: odpověď
+  přišla hned, `Connect` až o 5 s později). Uvnitř async kódu se proto čeká jen přes `await`.
+- **Wi-Fi:** spojení s BMS přístupový bod na témž čipu změřeně nezpomalí (−1,7 % propustnosti,
+  v rozptylu), viz [hardware.md](hardware.md).
 
 ## Uspořádání
 
@@ -30,7 +83,7 @@ pevných bajtech, bez hardwaru; po příchodu BMS se do testů doplní skutečn�
 s portem; cizí knihovna — pro .NET žádná zavedená není a protokol jsou dva dotazy.)
 
 ```
-BMS ──RS485── USB převodník ── Uart ── JbdBms (1 Hz: 0x03 základní údaje, 0x04 napětí článků)
+BMS ──UART── USB převodník ── Uart ── JbdBms (1 Hz: 0x03 základní údaje, 0x04 napětí článků)
                                           │ BmsState
                                           ▼
                      router → stream → záznam (.rec)
@@ -109,6 +162,8 @@ Zpráva je pasivní DTO; převod z bajtů dělá `JbdProtocol`.
 - Kontrola hodnot: 1–32 článků, nejvýš 8 čidel, stav nabití 0–100 %; mimo rozsah = vadný rámec,
   ne měření.
 - Odpojení převodníku: port znovu otevře `Uart.ReOpen`, driver pokračuje.
+- Bluetooth: spojení obnovuje `BleUart` (sekce „Bluetooth LE"); dotaz bez spojení se nezapíše
+  a `JbdBms` hned vrátí zprávu bez měření, aby kvůli BLE nečekal 500 ms na odpověď.
 - Nové soubory driveru přidat do výčtu v `DiagnostikaPoruchTests` (diagnostika jen do `Trace`).
 
 ## Testy
@@ -120,9 +175,11 @@ Zpráva je pasivní DTO; převod z bajtů dělá `JbdProtocol`.
 | `BmsState` | Zápis a čtení (`StateSerializationTest`), registrace v katalogu záznamu |
 | `BatteryMonitor` | Přednost procent při čerstvých datech BMS, návrat k napětí, hystereze, hlášky jen při přechodu |
 | `WebStatus` | JSON a řádky hlavičky s BMS i bez ní |
+| `BleUart` | Náhradní `IBleLink`: skládání notifikací, připojení až zápisem, pauza a její zdvojování (vlastní hodiny), obnova po ztrátě, zrušení připojování, `Dispose`; `JbdBms` nad ním se skutečnými rámci DP04S007 po 20 B |
 
-**Ověří až zařízení:** komunikaci přes RS485, skutečné rozložení bajtů u SP04S020 (firmware se
-liší), znaménko proudu, počet čidel, ozvěnu převodníku a cestu `by-id`.
+**Ověří až zařízení:** komunikaci přes UART (původně psáno RS485 — DP04S007 ho nemá), skutečné
+rozložení bajtů u DP04S007 (firmware se liší), znaménko proudu, počet čidel, ozvěnu převodníku
+a cestu `by-id`.
 
 ## Fáze
 

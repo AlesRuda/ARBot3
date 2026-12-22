@@ -13,6 +13,32 @@ Absolutní datum (ne „minulý týden"). Detailní doménovou dokumentaci nech 
 
 ## Rozhodnutí
 
+### 2026-12-22 — BMS přes Bluetooth LE jako `IUart`, UART zůstává jako záloha
+
+**Co:** chytrá BMS JBD-DP04S007 se na Orange Pi čte přes vestavěný Bluetooth (`bms=ble`, na Pi
+výchozí), ne přes UART. Bluetooth je pod driverem schovaný jako sériový port: `BleUart : IUart`
+nad rozhraním `IBleLink`, které na Pi plní `BlueZLink` (BlueZ přes D-Bus). `JbdBms` ani protokol
+se nemění. UART jde vrátit `bms=uart` (port z `UartBms=` jako dřív). Rozhodnutí autora: driver
+přes Bluetooth, UART zachovat pro případ, že se Bluetooth ukáže jako problematický.
+
+**Proč:** UART na J3 potřebuje galvanicky oddělený převodník s napájením oddělené strany vztaženým
+k B−; první převodník zničilo 12,7 V z pinu 4 a jestli vstup RXD v BMS přežil, se neví. Bluetooth
+nepotřebuje převodník ani vodič k B− a Wi-Fi AP na témž čipu změřeně nezpomalí (−1,7 % propustnosti,
+v rozptylu). Bluetooth jako `IUart` proto, že `JbdBms` s dotazem, hledáním rámce a hláškami je
+hotový a otestovaný — vlastní transport v driveru by znamenal druhou kopii téže logiky. D-Bus přes
+`Tmds.DBus.Protocol` 0.92.0, protože tutéž verzi už do projektu tahne Avalonia (žádná nová
+nativní závislost); zamítnuto volat `bluetoothctl` nebo Python (`bleak` na Pi není, a parsovat
+výstup nástroje je křehké).
+
+**Důsledky:** BMS přijme jen jedno spojení — když ji drží robot, aplikace v mobilu se nepřipojí;
+na nastavování ochran je potřeba `bms=off` nebo zastavit službu. Bluetooth zapíná a vypíná
+`BlueZLink` sám (jen když ho zapnul on). Na Windows BLE není, `bms=ble` tam BMS nezaloží.
+Kód je ověřený na Pi samostatným programem proti skutečné BMS (připojení 3,7–5,1 s, obnova po
+výpadku 2,1–3,2 s), ve službě `arbot` neběžel.
+
+**Odkazy:** [plan-bms-jbd.md](plan-bms-jbd.md), „Bluetooth LE"; `Src/ARBot.HAL/Devices/Ble/`,
+`Src/ARBot.HALArmbian/Devices/Ble/BlueZLink.cs`; registr `hw-bms-jbd-driver`.
+
 ### 2026-12-05 — Detektor objektů YOLOX-S (Apache-2.0), ne YOLOv8; stažený model mimo git
 
 **Co:** pro offline rozbor „co a na jakou vzdálenost kamery vidí“ (`ARBot.Analyze objekty`,

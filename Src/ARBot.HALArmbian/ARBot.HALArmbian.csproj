@@ -35,6 +35,9 @@
   <ItemGroup>
     <!-- System.Device.Spi.SpiDevice pro pristup k /dev/spidev* (WS2812 NeoPixel na Orange Pi). -->
     <PackageReference Include="System.Device.Gpio" Version="4.2.0" />
+    <!-- D-Bus klient pro BlueZ (BMS pres Bluetooth LE, Devices/Ble/BlueZLink.cs). Verze schvalne
+         tataz, kterou tahne Avalonia 12 (Avalonia.FreeDesktop) - na Pi bezi obe v jednom procesu. -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.92.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ARBot.Common\ARBot.Common.csproj" />

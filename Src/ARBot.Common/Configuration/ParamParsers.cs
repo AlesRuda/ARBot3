@@ -292,6 +292,21 @@ namespace ARBot.Common.Configuration
                : ParamParseResult.Invalid("cekam procento radku pravdepodobnostniho obrazu: 0 az 100 "
                                           + "(vychozi 10; 0 = pevnych 25 bodu)");
 
+        /// <summary>
+        /// Adresa zarizeni Bluetooth <c>AA:BB:CC:DD:EE:FF</c> (sest dvojic sestnactkovych cislic,
+        /// velikost pismen nehraje roli). Prazdna hodnota je povolena - znamena "neni zadana".
+        /// </summary>
+        public static ParamParseResult BleAdresa(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return ParamParseResult.Valid();
+            var casti = text.Trim().Split(':');
+            bool ok = casti.Length == 6;
+            foreach (var c in casti)
+                ok &= c.Length == 2 && byte.TryParse(c, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);
+            return ok ? ParamParseResult.Valid()
+                      : ParamParseResult.Invalid("cekam adresu Bluetooth AA:BB:CC:DD:EE:FF (nebo prazdnou)");
+        }
+
         /// <summary>Prah varovani stavu nabiti z BMS [%]: 0 az 100 (0 = nevarovat).</summary>
         public static ParamParseResult BatWarnSoc(string text)
             => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)

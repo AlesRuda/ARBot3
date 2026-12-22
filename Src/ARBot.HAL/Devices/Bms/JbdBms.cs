@@ -9,7 +9,9 @@ using ARBot.Common.Diagnostics;
 namespace ARBot.HAL.Devices.Bms
 {
     /// <summary>
-    /// BMS JBD přes RS485 (převodník USB–RS485, 9600 Bd) — doc/plan-bms-jbd.md. Jednou za
+    /// BMS JBD přes sériový převodník, 9600 Bd (v robotu DP04S007 přes USB–UART, RS485 nemá —
+    /// doc/hardware.md), nebo přes Bluetooth LE (<see cref="Ble.BleUart"/> nad týmž rozhraním
+    /// <see cref="IUart"/>, rámce jsou tytéž; od 22. 12. 2026 výchozí na Pi) — doc/plan-bms-jbd.md. Jednou za
     /// <c>perioda</c> pošle dotaz 0x03 a 0x04 a vydá <see cref="BmsState"/>; po chybě komunikace
     /// zprávu BEZ měření. <b>Jen čtení</b> - jiné bajty na port nepíše.
     ///
@@ -32,7 +34,8 @@ namespace ARBot.HAL.Devices.Bms
         private volatile int chybPoSobe;
         private bool hlasenVypadek;
 
-        /// <param name="uart">Port převodníku USB–RS485 (<see cref="JbdProtocol.BaudRate"/>).</param>
+        /// <param name="uart">Port převodníku USB–UART, u desky s RS485 i USB–RS485 (<see cref="JbdProtocol.BaudRate"/>),
+        /// nebo <see cref="Ble.BleUart"/> pro Bluetooth LE.</param>
         /// <param name="perioda">Perioda dotazů; výchozí 1 s.</param>
         /// <param name="odpovedDo">Jak dlouho čekat na odpověď jednoho dotazu; výchozí 500 ms.</param>
         /// <param name="start">Spustit čtecí vlákno hned (test ho nechá stát a měří sám).</param>
@@ -100,6 +103,13 @@ namespace ARBot.HAL.Devices.Bms
             chyba = null;
             rx.Clear();
             uart.Write(JbdProtocol.ReadRequest(reg));
+            if (!uart.IsOpen)
+            {
+                // Port se neotevrel / BLE se nepripojilo: cekat na odpoved nema smysl a duvod je jiny
+                // nez mlceni BMS (zapis nevyhazuje, podrobnost hlasi port sam).
+                chyba = "spojeni s BMS neni (port zavreny / Bluetooth nepripojeny)";
+                return null;
+            }
             var konec = TimeBase.Now + odpovedDo;
             while (!stopRequired && TimeBase.Now < konec)
             {

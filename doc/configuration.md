@@ -1,7 +1,7 @@
 # Konfigurace aplikace — parametry, profily, panel
 
 > **Stav 2026-09-01:** **hotové a otestované** (`ARBot.Common/Configuration`, panel *Tools →
-> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **115 k 11. 10. 2026** po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5; **128 k 26. 11. 2026** po `gpsposstdmoving`; **129 k 29. 11. 2026** po `ekfcompassalarmdrop`)
+> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **115 k 11. 10. 2026** po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5; **128 k 26. 11. 2026** po `gpsposstdmoving`; **129 k 29. 11. 2026** po `ekfcompassalarmdrop`; **131 k 22. 12. 2026** po `bms` a `bmsble`, BMS přes Bluetooth)
 > a strážný test hlídá, že se neroze­jde se zdrojovým kódem.
 >
 > **Ověřeno za běhu:** aplikace nastartuje s profilem (`config=`), bezobslužný self-test s ním

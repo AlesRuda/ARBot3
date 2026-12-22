@@ -164,7 +164,8 @@ namespace ARBot.Common.Configuration
         /// spatne: na RK3588 zadny /dev/ttyS0 neexistuje, jediny zivy onboard UART je ttyS7 a drzi
         /// si ho bluetooth.</para>
         ///
-        /// <para>PortBms (chytrá BMS JBD přes USB–RS485) je zatím všude prázdný - cesta by-id se zjistí
+        /// <para>PortBms (chytrá BMS JBD-DP04S007 přes převodník USB–UART, RS485 nemá - doc/hardware.md)
+        /// je zatím všude prázdný - cesta by-id se zjistí
         /// až na robotu (doc/plan-bms-jbd.md, fáze 4).</para>
         /// </summary>
 #if IsX64
@@ -182,6 +183,30 @@ namespace ARBot.Common.Configuration
         public static string PortMotor = null;
         public static string PortGPS = null;
         public static string PortBms = null;
+#endif
+
+        /// <summary>
+        /// Vychozi cesta k chytre BMS (parametr <c>bms=</c>): na Orange Pi <c>ble</c> - BMS v robotu
+        /// (JBD-DP04S007) odpovida pres Bluetooth LE a UART prevodnik 22. 12. 2026 znicilo 12,7 V
+        /// z konektoru (doc/hardware.md); jinde <c>uart</c>, tedy jen kdyz je zadany <c>UartBms=</c>.
+        /// </summary>
+        public static string BmsMode =
+#if IsARM64
+            "ble";
+#else
+            "uart";
+#endif
+
+        /// <summary>
+        /// Adresa Bluetooth BMS pro <c>bms=ble</c> (parametr <c>bmsble=</c>). Na Orange Pi je to BMS
+        /// tohoto robotu, hlasi se jmenem "ARBot" (zjisteno skenem 22. 12. 2026); jinde prazdna.
+        /// Adresa neni tajemstvi - zarizeni ji samo vysila v reklame BLE.
+        /// </summary>
+        public static string BmsBle =
+#if IsARM64
+            "A5:C2:3A:5A:C0:B4";
+#else
+            "";
 #endif
 
         /// <summary>

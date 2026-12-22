@@ -39,6 +39,70 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-22
+
+- **BMS DP04S007 poprvé k zařízení (`hw-bms-jbd-driver` fáze 4) — bez odpovědi a se zničeným
+  převodníkem.** K dispozici je galvanicky oddělený převodník s čipem PL2303HXA: na Windows ho
+  ovladač Prolific 3.9.6.0 odmítá („PHASED OUT SINCE 2012") a v Microsoft Update Catalog není žádný,
+  který by ho bral; na Orange Pi ho jádro vzalo hned
+  (`/dev/serial/by-id/usb-Prolific_Technology_Inc._USB-Serial_Controller-if00-port0`).
+  Na čtecí dotazy 0x03/0x04/0x05 nepřišel ani bajt — oddělená strana převodníku potřebuje napájení
+  (autor). Při napájení z pinu 4 na J3 se ukázalo, že tam **není 5 V z listu V1.5, ale 12,7 V**,
+  a oddělená strana shořela. USB strana a Pi v pořádku (převodník dál enumeruje, `dmesg` bez
+  přetížení); jestli nedostal zabrat vstup RXD v BMS, neověřeno. Rešerše ze 7. 10. („VCC je plus
+  baterie") měla pravdu, 10. 12. se podle listu vyhodnotila jako neplatná. Opraveno v
+  [hardware.md](hardware.md), obou plánech BMS a registru; poučení: napětí pinu změřit před
+  připojením, i když ho list uvádí.
+- **Hotovo:** [deploy/bmsprobe.py](../deploy/bmsprobe.py) — jen čtecí dotazy JBD a smyčka pro kontrolu
+  převodníku. Dosavadní `stty … & timeout 1 xxd` z runbooku přes `ssh` bez `-t` zatuhl: port se
+  stane řídicím terminálem relace a čtení z jiné skupiny procesů dostane SIGTTIN.
+- **BMS přes Bluetooth LE z Orange Pi — funguje.** Pi 5 Ultra má vestavěný Bluetooth; BMS se hlásí
+  jako „ARBot" se službou 0xFF00 a na čtecí dotazy odpovídá stejnými rámci jako po UART
+  ([deploy/bmsprobe_ble.py](../deploy/bmsprobe_ble.py), D-Bus BlueZ bez cizích knihoven). Skutečné
+  rámce 0x03/0x04 jsou teď testovací vektory v `JbdProtocolTests` a náš parser je bere beze změny;
+  0x03 má 9 B navíc za teplotou, význam neověřený. 13,08 V, −0,47 A, 38 %, články 3,269–3,270 V,
+  model „DP04S007L4S60A". Ověřeno testy HAL (BMS 26/26). Bluetooth po měření zase vypnutý.
+- **Bluetooth proti Wi-Fi — změřeno, nevadí.** Bluetooth je na témž čipu jako Wi-Fi AP (kanál 6,
+  2,4 GHz), spojení s BMS má interval 48,75 ms (`btmon`). [deploy/wifibttest.py](../deploy/wifibttest.py)
+  s mobilem na AP střídal vypnuto / spojení s BMS (čtení 1×/s) / LE sken: stahování p50 69,8 / 68,6 /
+  69,7 Mbit/s (fáze s vypnutým BT samy 68,3–71,7), ping p50 3,0 ms ve všech, jen při skenu delší
+  chvost (max 55 ms). Odhad z téhož dne, že sken vezme Wi-Fi velkou část času, tím padl. BMS pod
+  plnou zátěží Wi-Fi odpověděla na všech 102 dotazů. Neměřeno v davu telefonů na soutěži.
+- **Driver BMS přes Bluetooth (rozhodnutí autora, UART zůstává jako záloha).** Bluetooth se tváří
+  jako sériový port (`BleUart : IUart` nad `IBleLink`, na Pi `BlueZLink` přes D-Bus BlueZ), takže
+  `JbdBms` zůstal beze změny; jen bez spojení na odpověď nečeká. Volba `bms=off|uart|ble` (na Pi
+  výchozí `ble`) a `bmsble=` adresa. Samostatným programem na Pi proti skutečné BMS: od vypnutého
+  adaptéru první měření za 3,7–5,1 s, po `bluetoothctl disconnect` obnova za 2,1–3,2 s, nedostupná
+  BMS = sken do 10 s a pak pauza 5, 10, 20 … 60 s; adaptér po ukončení zase vypnutý. Dvě věci se
+  našly až na zařízení: (a) každé připojení stálo 5 s navíc — úklid po skenu se volal synchronně
+  z async kódu na vlákně, které D-Bus doručuje odpovědi, a zablokoval si vlastní odpověď
+  (`dbus-monitor`); (b) první dotaz po obnovení spojení zůstal bez odpovědi, proto 0,3 s po
+  přihlášení k notifikacím. Ověřeno testy (HAL 205, Common 2 084, Runtime 178), buildem x64 i
+  OrangePI a ratchetem komentářů ([plan-bms-jbd.md](plan-bms-jbd.md), [decisions.md](decisions.md)).
+- **Rozpracováno / další krok:** `hw-bms-jbd-driver` — nasadit a ověřit BMS přes Bluetooth ve
+  službě `arbot` (stránka, záznam, restart služby, provoz s kamerami a GPS), porovnat s mobilem.
+  Jestli přežil UART BMS, se pořád neví.
+
+## 2026-12-10
+
+- **BMS v robotu je JBD-DP04S007, 60 A, deska verze 2.1, ne objednaná SP04S020** (autor; list
+  v repu je pro V1.5). Katalogový list a 3D model
+  jsou v repu od 8. 11. (`22b09ce`), ale plány, registr i komentáře dál psaly SP04S020 a připojení
+  přes RS485 — to podle listu **DP04S007 nemá** (jen UART bez galvanického oddělení a Bluetooth,
+  9600 Bd 8N1). Zapsáno do [hardware.md](hardware.md) („Napájení — trakční baterie": parametry
+  z listu a co z nich plyne pro zapojení), poznámka do [plan-bms-jbd.md](plan-bms-jbd.md)
+  a opravený runbook fáze 4 v [plan-bms-jbd-kroky.md](plan-bms-jbd-kroky.md). V kódu jen popis
+  parametru `UartBms` a komentáře (`Profile`, `JbdBms`, `JbdProtocol`). Protokol JBD je týž, driver se
+  nemění. Ověřeno buildem (HAL x64), testy konfigurace a BMS (193) a `komentare.cs --diff`.
+- **Konektor UART z listu:** J3, HY2.0-4P s aretací — 1 GND, 2 RXD, 3 TXD, 4 VDD 5 V (ne plus
+  baterie, to platilo z rešerše SP04S020). Zem UART je podle výrobce **B−** a port „nepodporuje
+  komunikaci s nabíječkou ani zátěží"; deska má zvlášť B− a C− (spíná v záporné větvi), Pi visí na
+  C−. Moje dřívější úvaha o dvou zemích je tím doložená: **převodník USB–UART musí být galvanicky
+  oddělený.** Tabulka konektorů a zapojení v [hardware.md](hardware.md).
+- **Rozpracováno / další krok:** `hw-bms-jbd-driver` fáze 4 — oddělený převodník USB–UART (FTDI),
+  kabel HY2.0-4P, piny ověřit podle potisku desky 2.1 a multimetrem proti B−, změřit úroveň TXD,
+  vyzkoušet, jestli jde zároveň aplikace v mobilu.
+
 ## 2026-12-05
 
 - **Detekce objektů: offline měřidlo `ARBot.Analyze objekty`** (`vid-detekce-objektu`). Autor se
