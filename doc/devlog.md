@@ -39,6 +39,34 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-23
+
+- **Po zapnutí se rozpadla USB (`hw-usb-rozpad-23-12`).** Stránka po startu nehlásila kamery, GPS
+  ani VN100 a motorová jednotka blikala jako při nouzovém zastavení. Podle `dmesg` se rozbočovač
+  s VN100 a GPS přihlásil až po 6 min, za 22 s spadl a pak se vrátil; jednotka na portu 2
+  rozbočovače Genesys dostávala „disabled by hub (EMI?)“ a „unable to enumerate“; obě D435
+  zatuhly v nativním `QueryDevices` (minidumpy v `logs/`, nerozebrané). Restart služby vrátil kamery
+  a GPS. VN100 nedal z převodníku ani bajt na žádné rychlosti ani na dotaz, tedy vada za
+  převodníkem. Jednotka přímo v desce i na portu 1 rozbočovače jela. Autor upravil kabeláž a po
+  startu ve 22:30 je online všech pět senzorů včetně VN100. Za jízdy neověřeno.
+- **Softwarové nálezy z toho dne (registr, neopraveno):** `prov-uart-mrtvy-port-po-usb` — `Uart`
+  po odpojení USB port nezavře (`IsOpen` zůstane `true`), takže služba čte ze smazaného uzlu až
+  do restartu; `prov-motor-odpojeny-hlasi-ok` — fail-rámce jednotky drží na stránce „OK“ a čerstvé
+  stáří, i když od ní nepřišel rámec; `prov-sigsegv-pri-stop` — pět z deseti ukončení služby
+  skončilo SIGSEGV, dvakrát až po „Runtime zastaven … Konec.“, a výpis nezůstal, protože apport
+  drží nepřečtený report z 29. 9. a další zahazuje. Hláška „skript starší než 2.2“ byla falešná
+  (jednotka chyběla); opravené je to od 11. 10. (`e429a40`), nasazená binárka 1.0.283 je starší.
+  Poznámka k ladění USB v [hardware.md](hardware.md), „Sériové porty na Orange Pi“.
+- **Roborun+ k motorové jednotce přes síť, bez rozebírání robotu — ověřeno.** Port jednotky na Pi
+  vystavený přes `socat` na TCP 4001 (služba `arbot` zastavená) a Roborun+ v režimu TCP přečetl typ,
+  firmware i konfiguraci; provoz je holý proud bajtů jako po sériové lince. Skript se tak dá nahrát
+  bez přepojování kabelu (samotné nahrání nezkoušené). Past: po záložce *Run* skript v jednotce stál
+  (`!r 0`) a služba ho sama nespouští — před odpojením *Script → Run/Restart*. Postup v
+  [hardware.md](hardware.md), „Sériové porty na Orange Pi“; služba po zkoušce zpět, všech pět
+  senzorů OK.
+- **Rozpracováno / další krok:** `hw-bms-jbd-driver` — nasadit novou binárku (BMS přes Bluetooth,
+  přinese i opravu falešné hlášky) a ověřit ve službě; `hw-usb-rozpad-23-12` — ověřit USB za jízdy.
+
 ## 2026-12-22
 
 - **BMS DP04S007 poprvé k zařízení (`hw-bms-jbd-driver` fáze 4) — bez odpovědi a se zničeným

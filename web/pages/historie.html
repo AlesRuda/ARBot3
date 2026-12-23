@@ -32,7 +32,7 @@
   <p class="lead">Co se kdy ukázalo jako problém, co se s tím udělalo a co ještě čeká. Každá položka vede
   do dokumentace v repozitáři, kde jsou čísla a měření.</p>
   <form class="filtr" id="filtr" onsubmit="return false" autocomplete="off">
-    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">47</span></label>
+    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">50</span></label>
     <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">47</span></label>
     <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">172</span></label>
     <label><input type="checkbox" name="stav" value="odlozeno" checked> <span class="stav stav-odlozeno">odloženo</span> <span class="mono">14</span></label>
@@ -508,6 +508,9 @@
     <h3>prosinec 2026</h3>
     <ul>
       <li data-tema="vid-detekce-objektu"><span class="mono">5. 12.</span> <span class="typ">začato</span> <a href="#vid-detekce-objektu">Detekce objektů (lid&#233;, zv&#237;řata, lavičky, roboti, značky) neuronovou s&#237;t&#237;</a></li>
+      <li data-tema="hw-usb-rozpad-23-12"><span class="mono">23. 12.</span> <span class="typ">nalezeno</span> <a href="#hw-usb-rozpad-23-12">Po zapnut&#237; 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorov&#225; jednotka a rozbočovač s GPS vypad&#225;valy</a></li>
+      <li data-tema="prov-motor-odpojeny-hlasi-ok"><span class="mono">23. 12.</span> <span class="typ">nalezeno</span> <a href="#prov-motor-odpojeny-hlasi-ok">Odpojen&#225; motorov&#225; jednotka se na str&#225;nce n&#225;hledu hl&#225;s&#237; jako OK s čerstv&#253;m měřen&#237;m</a></li>
+      <li data-tema="prov-uart-mrtvy-port-po-usb"><span class="mono">23. 12.</span> <span class="typ">nalezeno</span> <a href="#prov-uart-mrtvy-port-po-usb">S&#233;riov&#253; port se po odpojen&#237; a nov&#233;m přihl&#225;šen&#237; USB znovu neotevře — senzor mlč&#237; do restartu služby</a></li>
     </ul>
   </div>
 </section>
@@ -2417,8 +2420,11 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
   <article class="tema" id="prov-sigsegv-pri-stop" data-stav="otevreno">
     <h3>Nativn&#237; p&#225;d (SIGSEGV) při zastavov&#225;n&#237; runtime je čast&#253;</h3>
     <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>vada</span> <span>nalezeno 14. 9. 2026</span></p>
-    <p>V reprodukčn&#237;m testu (32 kol volba mise → stop → restart) proces 12&#215; spadl nativně při <code>Stop()</code>; dvě dalš&#237; SIGSEGV při <code>Stop()</code> přišly t&#253;ž den za provozu. <code>CrashLog</code> nativn&#237; p&#225;d nezachyt&#237;, takže po něm nezůstane stopa. Př&#237;čina se nehledala; s vypnut&#253;m start-limitem je důsledek restart služby, ne trval&#233; odstaven&#237;, ale p&#225;d při každ&#233;m druh&#233;m zastaven&#237; zůst&#225;v&#225;.</p>
-    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/headless.md">headless.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-14">2026-09-14</a></p>
+    <p>V reprodukčn&#237;m testu (32 kol volba mise → stop → restart) proces 12&#215; spadl nativně při <code>Stop()</code>; dvě dalš&#237; SIGSEGV při <code>Stop()</code> přišly t&#253;ž den za provozu. <code>CrashLog</code> nativn&#237; p&#225;d nezachyt&#237;, takže po něm nezůstane stopa. Př&#237;čina se nehledala; s vypnut&#253;m start-limitem je důsledek restart služby, ne trval&#233; odstaven&#237;, ale p&#225;d při každ&#233;m druh&#233;m zastaven&#237; zůst&#225;v&#225;. **23. 12. 2026 (bin&#225;rka 1.0.283) tot&#233;ž:** z deseti ukončen&#237; služby pět SIGSEGV — dvakr&#225;t při <code>systemctl stop</code> (18:45, 18:49) a dvakr&#225;t po <code>POST /stop</code> ze str&#225;nky (19:16:57, 19:18:12), kde log konč&#237; „Runtime zastaven za 14–16 ms. Konec.&quot; a p&#225;d přijde až potom, tedy při ukončov&#225;n&#237; procesu, ne ve <code>Stop()</code>; u p&#225;t&#233;ho (19:19:04) se př&#237;čina nehledala. Ten den se odpojovala USB zař&#237;zen&#237;, souvislost neprověřen&#225;. **V&#253;pis p&#225;du nezůstal ani jednou:** apport ukl&#225;d&#225; jen jeden nepřečten&#253; report na bin&#225;rku a na Pi od 29. 9. lež&#237; <code>/var/crash/_usr_lib_dotnet_dotnet.1000.crash</code> (91 MB), takže každ&#253; dalš&#237; p&#225;d zahod&#237; („already exists and unseen&quot;, <code>/var/log/apport.log</code>).</p>
+    <ul class="kroky">
+      <li class="otevreno">Rozebrat <code>/var/crash/_usr_lib_dotnet_dotnet.1000.crash</code> z 29. 9. (<code>apport-unpack</code> + gdb, z&#225;sobn&#237;k padaj&#237;c&#237;ho vl&#225;kna) a pak ho odklidit, aby se ukl&#225;daly dalš&#237; p&#225;dy</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/headless.md">headless.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-14">2026-09-14</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-23">2026-12-23</a></p>
   </article>
   <article class="tema" id="prov-zatuhnuti-za-behu-mise" data-stav="otevreno">
     <h3>Runtime zatuhl 4 s po odjezdu mise Track a hl&#237;dač ho nechytil</h3>
@@ -2451,6 +2457,25 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="otevreno">Start/Stop/konec Process pod vlastn&#237;m z&#225;mkem, task přiřadit před spuštěn&#237;m vl&#225;kna a nulovat jen vlastn&#237; (CompareExchange), Start po Dispose ignorovat s hl&#225;škou do Trace, smazat lastFrameNum; testy Start/Stop z v&#237;ce vl&#225;ken a Dispose → Start</li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/architecture.md">architecture.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-11-09">2026-11-09</a></p>
+  </article>
+  <article class="tema" id="prov-motor-odpojeny-hlasi-ok" data-stav="otevreno">
+    <h3>Odpojen&#225; motorov&#225; jednotka se na str&#225;nce n&#225;hledu hl&#225;s&#237; jako OK s čerstv&#253;m měřen&#237;m</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>vada</span> <span>nalezeno 23. 12. 2026</span></p>
+    <p>Když <code>SDC2160Ex</code> nedostane r&#225;mec do 500 ms, vr&#225;t&#237; fail-r&#225;mec (<code>Stop = true</code>, <code>HasMeasurement = false</code>) a ten jde do streamu jako každ&#233; jin&#233; měřen&#237;. Str&#225;nka n&#225;hledu bere st&#225;ř&#237; podle posledn&#237;ho <code>MotorState</code> a <code>IsError</code> (<code>UartSensorBase</code>) je jen v&#253;jimka, ticho nebo <code>!uart.IsOpen</code> — fail-r&#225;mec nic z toho nespust&#237; a mrtv&#253; port <code>IsOpen</code> drž&#237; (<code>prov-uart-mrtvy-port-po-usb</code>). **23. 12. 2026** tak str&#225;nka ukazovala „SDC2160Ex: OK/0,4 s&quot;, zat&#237;mco j&#225;dro jednotku hl&#225;silo „unable to enumerate&quot; a nepřišel od n&#237; jedin&#253; r&#225;mec. F&#250;ze a mise fail-r&#225;mec spr&#225;vně neberou jako měřen&#237; (<code>HasMeasurement</code>), klame jen stav senzoru.</p>
+    <ul class="kroky">
+      <li class="otevreno">Fail-r&#225;mce d&#233;le než ~1 s = <code>IsError</code> u <code>SDC2160Ex</code> a st&#225;ř&#237; na str&#225;nce poč&#237;tat jen z r&#225;mců s <code>HasMeasurement</code>; test, že odpojen&#225; jednotka je na str&#225;nce CHYBA</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/headless.md">headless.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-23">2026-12-23</a></p>
+  </article>
+  <article class="tema" id="prov-uart-mrtvy-port-po-usb" data-stav="otevreno">
+    <h3>S&#233;riov&#253; port se po odpojen&#237; a nov&#233;m přihl&#225;šen&#237; USB znovu neotevře — senzor mlč&#237; do restartu služby</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>vada</span> <span>nalezeno 23. 12. 2026</span></p>
+    <p><code>Uart.ReOpen()</code> (<code>Src/ARBot.HAL/Devices/Uart/Uart.cs</code>) otev&#237;r&#225; port jen při <code>!sp.IsOpen</code> a ž&#225;dn&#225; cesta ho po chybě nezavře. Na Linuxu ale <code>SerialPort.IsOpen</code> po odpojen&#237; USB převodn&#237;ku zůstane <code>true</code> (je to zapsan&#233; i v koment&#225;ři u <code>ReadTimeout</code>), takže po nov&#233;m přihl&#225;šen&#237; zař&#237;zen&#237; drž&#237; proces deskriptor na smazan&#233;m uzlu a čten&#237; jen vyprš&#237;. **23. 12. 2026 na robotu:** rozbočovač s VN100 a GPS se přihl&#225;sil až 6 min po startu, za 22 s spadl a za dalš&#237; minutu se vr&#225;til (jin&#225; č&#237;sla <code>ttyUSB</code>/<code>ttyACM</code>); služba d&#225;l četla z <code>/dev/ttyUSB0 (deleted)</code> (<code>/proc/&lt;pid&gt;/fd</code>) a GPS ožila až restartem služby. Cesty <code>by-id</code> přitom platily — chyba je v tom, že se otevřen&#253; port nikdy nezavře. T&#253;k&#225; se všech uživatelů <code>Uart</code>: VN100, GPS, motorov&#233; jednotky i BMS při <code>bms=uart</code> (<code>BleUart</code> spojen&#237; obnovuje s&#225;m). Nasazen&#225; bin&#225;rka 1.0.283 (11. 10.), k&#243;d v tom m&#237;stě od t&#233; doby beze změny.</p>
+    <ul class="kroky">
+      <li class="otevreno">Poznat mrtv&#253; port: po N s bez dat (nebo při <code>IOException</code>) porovnat zař&#237;zen&#237;, na kter&#233; ukazuje cesta, s t&#237;m, kter&#233; se otevřelo (<code>stat</code> uzlu, <code>st_rdev</code>/inode), a při rozd&#237;lu nebo chyběj&#237;c&#237;m uzlu <code>Close()</code> a znovu otevř&#237;t; hl&#225;ška do Trace přes <code>PoruchaHlasic</code></li>
+      <li class="otevreno">Test s falešn&#253;m portem (v&#253;měna zař&#237;zen&#237; pod cestou) a ověřen&#237; na Pi: odpojit a připojit rozbočovač za běhu služby, senzor se m&#225; vr&#225;tit bez restartu</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-23">2026-12-23</a></p>
   </article>
   <article class="tema" id="prov-start-limit-sluzba" data-stav="v-kodu">
     <h3>Služba se po pěti restartech v pěti minut&#225;ch vzd&#225; a robot je mrtv&#253;</h3>
@@ -2870,6 +2895,16 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="otevreno">Když Stop vzdal ček&#225;n&#237;, teardown odložit na vl&#225;kno kamery (př&#237;znak + h&#225;k na konci Process), ne bourat z ciz&#237;ho vl&#225;kna; test falešn&#233;ho senzoru s blokuj&#237;c&#237;m GetMeasurement; na zař&#237;zen&#237; nebo ve Windows UI SetNoHW během reconnectu D435</li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/plan-drive-hold.md">plan-drive-hold.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-11-09">2026-11-09</a></p>
+  </article>
+  <article class="tema" id="hw-usb-rozpad-23-12" data-stav="otevreno">
+    <h3>Po zapnut&#237; 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorov&#225; jednotka a rozbočovač s GPS vypad&#225;valy</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>vada</span> <span>nalezeno 23. 12. 2026</span></p>
+    <p>Po zapnut&#237; 23. 12. 2026 (18:02) str&#225;nka nehl&#225;sila kamery, GPS ani VN100. Rozbočovač Super Top (VN100 + GPS) se přihl&#225;sil až v 18:08:44, v 18:09:06 spadl a v 18:10:09 se vr&#225;til; motorov&#225; jednotka na portu 2 rozbočovače Genesys dost&#225;vala od 18:05:43 „disabled by hub (EMI?)&quot; a od 18:05:52 „unable to enumerate&quot;; obě D435 v 18:07 zatuhly v nativn&#237;m <code>QueryDevices</code> (<code>NativeCallWatch</code>, minidumpy <code>logs/hang-kamera-*-QueryDevices-20261223-18072*.dmp</code>, nerozebran&#233;; srovnej <code>hw-d435-vlakno-zatuhlo-po-restartu</code>). Po restartu služby jely kamery a GPS, VN100 ne: s vypnutou službou z převodn&#237;ku CP2102 nepřišel ani bajt na ž&#225;dn&#233; rychlosti (9 600–921 600 Bd, pasivně i na <code>$VNRRG</code>), tedy vada za převodn&#237;kem (nap&#225;jen&#237; nebo vodiče TX/RX). Motorov&#225; jednotka př&#237;mo v desce (bez rozbočovače) jela hned, po vr&#225;cen&#237; rozbočovače Genesys na jeho port 1 taky (2 min bez ud&#225;lost&#237; USB). Autor pak upravil kabel&#225;ž a po startu ve 22:30 je online všech pět senzorů: VN100, <code>SDC2160Ex</code>, u-blox a obě D435 (D435 př&#237;mo v USB 3, VN100 a GPS na rozbočovači Super Top, motorov&#225; jednotka př&#237;mo v desce). Softwarov&#233; n&#225;lezy z toho dne: <code>prov-uart-mrtvy-port-po-usb</code>, <code>prov-motor-odpojeny-hlasi-ok</code>, p&#225;dy při zastaven&#237; v <code>prov-sigsegv-pri-stop</code>.</p>
+    <ul class="kroky">
+      <li class="hotovo">Kabel&#225;ž upravena (autor), po startu ve 22:30 všech pět senzorů online, <code>dmesg</code> bez chyb USB <span class="mono">23. 12. 2026</span></li>
+      <li class="otevreno">Ověřit za j&#237;zdy, že USB drž&#237; (<code>dmesg</code> bez odpojen&#237; a EMI, senzory bez v&#253;padku v z&#225;znamu); port 2 rozbočovače Genesys nepouž&#237;vat, dokud se neprověř&#237;</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-23">2026-12-23</a></p>
   </article>
   <article class="tema" id="hw-neopixel-armbian" data-stav="v-kodu">
     <h3>Driver NeoPixel (WS2812) přes SPI na Armbianu</h3>

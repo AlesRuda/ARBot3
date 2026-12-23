@@ -705,10 +705,52 @@ Kopii u driveru hlídá test `KopieSkriptuUDriveru_ShodnaSMbs`. ⚠️ Hláška 
 11. 10. přišla i tehdy, když jednotka **chyběla** (počítaly se i neúspěšné rámce, po ~50 s) —
 opraveno, starší binárky ji při odpojené jednotce vypisují falešně.
 
+**Nahrát skript jde i bez přepojování kabelu z Pi** (zjištěno 23. 12. 2026, nevyzkoušeno): Roborun+
+posílá skript obyčejnou sériovou linkou (`%SLD 321654987` v jeho `Controller.dll`) a jeho překladač
+umí skript uložit jako Intel HEX (*Export HEX*). Týž postup používá otevřený ROS driver Clearpath
+(`roboteq_driver`, `Controller::downloadScript`): zastavit skript, `%SLD 321654987`, čekat na
+`HLD`, pak řádky hexu po jednom a na každý odpověď `+`. **Nejjednodušší cesta: Roborun+ se umí
+připojit přes TCP** (*COM Port* → `TCP`, zadá se IP a port; autor 23. 12. 2026), takže stačí port
+jednotky na Pi vystavit do sítě (`socat` na Pi je, firewall vypnutý):
+
+```
+sudo systemctl stop arbot      # sluzba drzi port vyhradne
+socat TCP-LISTEN:4001,reuseaddr FILE:/dev/serial/by-id/usb-Roboteq_Motor_Controller_SDC2XXX-if00,raw,echo=0
+# Roborun+: COM Port = TCP, IP 192.168.66.1, port 4001 -> Scripting -> nahrat skript
+# pred odpojenim: Script -> Run/Restart; po odpojeni socat skonci sam
+sudo systemctl start arbot     # v journalu hlaska ED= se shodnou rampou
+```
+
+✅ **Připojení ověřeno 23. 12. 2026** (`socat -v` zapisoval provoz): Roborun+ v režimu TCP posílá
+holý proud bajtů jako po sériové lince, přečetl typ (`TRN=SDC2XXX:SDC2160`), firmware
+(`Roboteq v1.7 SDC2XXX 10/13/2016`) i celou konfiguraci (jen čtecí `~`, žádné `^`). Samotné
+nahrání skriptu tudy zatím neproběhlo. Co Roborun+ jednotce posílá sám, a na co dát pozor:
+- při připojení `!EX` (nouzové zastavení řadiče) a po přečtení konfigurace `!MG` (uvolnění);
+- po přechodu na záložku *Run* přišlo `!r 0` a **skript stál** (z logu nejde rozlišit, jestli to
+  poslal Roborun+ sám, nebo tlačítko *Pause*). **Před odpojením skript spustit** (*Script* → *Run*
+  nebo *Restart*, `!r 2`): služba `arbot` skript nespouští, takže by jednotka mlčela až do vypnutí;
+- záložka *Run* posílá příkazy motorům (`!M …`), kola se točí, pokud není stisknuté nouzové
+  zastavení (při zkoušce se enkodéry pohnuly z `0:4` na `5767:2989`).
+
+Po odpojení Roborun+ `socat` skončí sám, pak `sudo systemctl start arbot` a v journalu hláška
+`ED=` se shodnou rampou (23. 12. 2026 prošlo, všech pět senzorů OK). Záložní cesty, kdyby TCP
+nestačilo: nahrávač přímo z Pi (hex vyexportovaný v Roborun+) nebo USB/IP.
+
 Porty **znovu najde skript [`OrangePi5Ultra/find-serial-ports.sh`](../OrangePi5Ultra/find-serial-ports.sh)**
 (pasivně, bez zápisu do portů): inventura `by-id` / `lsusb` / živých `ttyS*`, pak posluch
 a rozpoznání podle toho, co která periferie vysílá, a nakonec výpis hotových `Uart*=`
 parametrů.
+
+⚠️ **Po odpojení a novém přihlášení USB se port sám znovu neotevře** (23. 12. 2026): na Linuxu
+zůstane `SerialPort.IsOpen` po odpojení `true` a `Uart` port po chybě nezavírá, takže služba čte
+ze smazaného uzlu (`/proc/<pid>/fd` → `/dev/ttyUSB0 (deleted)`), dokud se nerestartuje. Senzor
+pak na stránce mlčí a odpojená motorová jednotka se dokonce hlásí OK (fail-rámce). **Při hledání
+poruchy USB proto po každém přepojení restartuj službu**, jinak se zdravé zařízení tváří jako
+mrtvé. Registr `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`, průběh dne
+`hw-usb-rozpad-23-12`. Zapojení po úpravě kabeláže téhož dne: obě D435 přímo v USB 3 (bus 2 a 8),
+VN100 (CP2102) a GPS na rozbočovači Super Top `14cd:8601` (bus 4, porty 1 a 3), motorová jednotka
+přímo v desce (bus 7). Rozbočovač Genesys `05e3:0608`, na kterém jednotka do té doby visela, hlásil
+na portu 2 „disabled by hub (EMI?)“.
 
 Poznámky:
 - Přiřazení COM portů na Windows bylo odečteno za běhu (VN100 na COM5 potvrzeno; motor na

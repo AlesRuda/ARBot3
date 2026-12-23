@@ -7087,10 +7087,21 @@ temata:
       `Stop()`; dvě další SIGSEGV při `Stop()` přišly týž den za provozu. `CrashLog` nativní pád
       nezachytí, takže po něm nezůstane stopa. Příčina se nehledala; s vypnutým start-limitem je
       důsledek restart služby, ne trvalé odstavení, ale pád při každém druhém zastavení zůstává.
+      **23. 12. 2026 (binárka 1.0.283) totéž:** z deseti ukončení služby pět SIGSEGV — dvakrát
+      při `systemctl stop` (18:45, 18:49) a dvakrát po `POST /stop` ze stránky (19:16:57, 19:18:12),
+      kde log končí „Runtime zastaven za 14–16 ms. Konec." a pád přijde až potom, tedy při
+      ukončování procesu, ne ve `Stop()`; u pátého (19:19:04) se příčina nehledala. Ten den se
+      odpojovala USB zařízení, souvislost neprověřená. **Výpis pádu nezůstal ani jednou:** apport
+      ukládá jen jeden nepřečtený report na binárku a na Pi od 29. 9. leží
+      `/var/crash/_usr_lib_dotnet_dotnet.1000.crash` (91 MB), takže každý další pád zahodí
+      („already exists and unseen", `/var/log/apport.log`).
+    kroky:
+      - co: "Rozebrat `/var/crash/_usr_lib_dotnet_dotnet.1000.crash` z 29. 9. (`apport-unpack` + gdb, zásobník padajícího vlákna) a pak ho odklidit, aby se ukládaly další pády"
+        stav: otevreno
     odkazy:
       - text: headless.md
         cesta: doc/headless.md
-    devlog: [2026-09-14]
+    devlog: [2026-09-14, 2026-12-23]
     ceka_na: []
 
   - id: lp-cil-astar-zona
@@ -11505,4 +11516,88 @@ temata:
       - text: rozhodnutí 5. 12. 2026
         cesta: doc/decisions.md
     devlog: [2026-12-05]
+    ceka_na: []
+
+  - id: prov-uart-mrtvy-port-po-usb
+    oblast: provoz
+    nazev: Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby
+    druh: vada
+    stav: otevreno
+    nalezeno: 2026-12-23
+    popis: >
+      `Uart.ReOpen()` (`Src/ARBot.HAL/Devices/Uart/Uart.cs`) otevírá port jen při
+      `!sp.IsOpen` a žádná cesta ho po chybě nezavře. Na Linuxu ale `SerialPort.IsOpen` po
+      odpojení USB převodníku zůstane `true` (je to zapsané i v komentáři u `ReadTimeout`), takže
+      po novém přihlášení zařízení drží proces deskriptor na smazaném uzlu a čtení jen vyprší.
+      **23. 12. 2026 na robotu:** rozbočovač s VN100 a GPS se přihlásil až 6 min po startu, za
+      22 s spadl a za další minutu se vrátil (jiná čísla `ttyUSB`/`ttyACM`); služba dál četla
+      z `/dev/ttyUSB0 (deleted)` (`/proc/<pid>/fd`) a GPS ožila až restartem služby. Cesty
+      `by-id` přitom platily — chyba je v tom, že se otevřený port nikdy nezavře. Týká se všech
+      uživatelů `Uart`: VN100, GPS, motorové jednotky i BMS při `bms=uart` (`BleUart` spojení
+      obnovuje sám). Nasazená binárka 1.0.283 (11. 10.), kód v tom místě od té doby beze změny.
+    kroky:
+      - co: "Poznat mrtvý port: po N s bez dat (nebo při `IOException`) porovnat zařízení, na které ukazuje cesta, s tím, které se otevřelo (`stat` uzlu, `st_rdev`/inode), a při rozdílu nebo chybějícím uzlu `Close()` a znovu otevřít; hláška do Trace přes `PoruchaHlasic`"
+        stav: otevreno
+      - co: "Test s falešným portem (výměna zařízení pod cestou) a ověření na Pi: odpojit a připojit rozbočovač za běhu služby, senzor se má vrátit bez restartu"
+        stav: otevreno
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2026-12-23]
+    ceka_na: []
+
+  - id: prov-motor-odpojeny-hlasi-ok
+    oblast: provoz
+    nazev: Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením
+    druh: vada
+    stav: otevreno
+    nalezeno: 2026-12-23
+    popis: >
+      Když `SDC2160Ex` nedostane rámec do 500 ms, vrátí fail-rámec (`Stop = true`,
+      `HasMeasurement = false`) a ten jde do streamu jako každé jiné měření. Stránka náhledu bere
+      stáří podle posledního `MotorState` a `IsError` (`UartSensorBase`) je jen výjimka, ticho nebo
+      `!uart.IsOpen` — fail-rámec nic z toho nespustí a mrtvý port `IsOpen` drží
+      (`prov-uart-mrtvy-port-po-usb`). **23. 12. 2026** tak stránka ukazovala „SDC2160Ex: OK/0,4 s",
+      zatímco jádro jednotku hlásilo „unable to enumerate" a nepřišel od ní jediný rámec. Fúze
+      a mise fail-rámec správně neberou jako měření (`HasMeasurement`), klame jen stav senzoru.
+    kroky:
+      - co: "Fail-rámce déle než ~1 s = `IsError` u `SDC2160Ex` a stáří na stránce počítat jen z rámců s `HasMeasurement`; test, že odpojená jednotka je na stránce CHYBA"
+        stav: otevreno
+    odkazy:
+      - text: headless.md
+        cesta: doc/headless.md
+    devlog: [2026-12-23]
+    ceka_na: []
+
+  - id: hw-usb-rozpad-23-12
+    oblast: hw
+    nazev: Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly
+    druh: vada
+    stav: otevreno
+    nalezeno: 2026-12-23
+    popis: >
+      Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozbočovač Super
+      Top (VN100 + GPS) se přihlásil až v 18:08:44, v 18:09:06 spadl a v 18:10:09 se vrátil;
+      motorová jednotka na portu 2 rozbočovače Genesys dostávala od 18:05:43 „disabled by hub
+      (EMI?)" a od 18:05:52 „unable to enumerate"; obě D435 v 18:07 zatuhly v nativním
+      `QueryDevices` (`NativeCallWatch`, minidumpy `logs/hang-kamera-*-QueryDevices-20261223-18072*.dmp`,
+      nerozebrané; srovnej `hw-d435-vlakno-zatuhlo-po-restartu`). Po restartu služby jely kamery
+      a GPS, VN100 ne: s vypnutou službou z převodníku CP2102 nepřišel ani bajt na žádné rychlosti
+      (9 600–921 600 Bd, pasivně i na `$VNRRG`), tedy vada za převodníkem (napájení nebo vodiče
+      TX/RX). Motorová jednotka přímo v desce (bez rozbočovače) jela hned, po vrácení rozbočovače
+      Genesys na jeho port 1 taky (2 min bez událostí USB). Autor pak upravil kabeláž a po startu
+      ve 22:30 je online všech pět senzorů: VN100, `SDC2160Ex`, u-blox a obě D435 (D435 přímo
+      v USB 3, VN100 a GPS na rozbočovači Super Top, motorová jednotka přímo v desce).
+      Softwarové nálezy z toho dne: `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`,
+      pády při zastavení v `prov-sigsegv-pri-stop`.
+    kroky:
+      - co: "Kabeláž upravena (autor), po startu ve 22:30 všech pět senzorů online, `dmesg` bez chyb USB"
+        stav: hotovo
+        kdy: 2026-12-23
+      - co: "Ověřit za jízdy, že USB drží (`dmesg` bez odpojení a EMI, senzory bez výpadku v záznamu); port 2 rozbočovače Genesys nepoužívat, dokud se neprověří"
+        stav: otevreno
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2026-12-23]
     ceka_na: []

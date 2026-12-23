@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **289**: otevřeno **47** · v kódu, na HW neověřeno **47** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **292**: otevřeno **50** · v kódu, na HW neověřeno **47** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -59,6 +59,9 @@ Témat celkem **289**: otevřeno **47** · v kódu, na HW neověřeno **47** · 
 | otevřeno | Lokalizace a fúze senzorů | [GPS kurz při jízdě vzad by šel do fúze otočený o 180°](#lok-gps-kurz-jizda-vzad) | 24. 11. 2026 |  |
 | otevřeno | Lokalizace a fúze senzorů | [Větší důvěra v GPS polohu za jízdy (gpsposstd 10 za jízdy, 30 ve stání)](#lok-gps-vyssi-duvera-za-jizdy) | 25. 11. 2026 |  |
 | otevřeno | Vidění | [Detekce objektů (lidé, zvířata, lavičky, roboti, značky) neuronovou sítí](#vid-detekce-objektu) | 5. 12. 2026 |  |
+| otevřeno | Hardware a senzory | [Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly](#hw-usb-rozpad-23-12) | 23. 12. 2026 |  |
+| otevřeno | Provoz na zařízení | [Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením](#prov-motor-odpojeny-hlasi-ok) | 23. 12. 2026 |  |
+| otevřeno | Provoz na zařízení | [Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby](#prov-uart-mrtvy-port-po-usb) | 23. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Náklon robota jde mimo fúzi (řídicí smyčka bere poslední došlé IMU)](#lok-ekf-pitch-roll-stav) | 11. 8. 2026 |  |
 | v kódu, na HW neověřeno | Vidění | [Okluzní pravidlo zahazuje většinu barevných vzorků](#vid-inshadow-zahazuje-vzorky) | 14. 8. 2026 | [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) |
@@ -2340,9 +2343,11 @@ První měření nového panelu Výkon hned něco našlo: v simulaci na Windows 
 
 `prov-sigsegv-pri-stop` · vada · **otevřeno** · nalezeno 14. 9. 2026
 
-V reprodukčním testu (32 kol volba mise → stop → restart) proces 12× spadl nativně při `Stop()`; dvě další SIGSEGV při `Stop()` přišly týž den za provozu. `CrashLog` nativní pád nezachytí, takže po něm nezůstane stopa. Příčina se nehledala; s vypnutým start-limitem je důsledek restart služby, ne trvalé odstavení, ale pád při každém druhém zastavení zůstává.
+V reprodukčním testu (32 kol volba mise → stop → restart) proces 12× spadl nativně při `Stop()`; dvě další SIGSEGV při `Stop()` přišly týž den za provozu. `CrashLog` nativní pád nezachytí, takže po něm nezůstane stopa. Příčina se nehledala; s vypnutým start-limitem je důsledek restart služby, ne trvalé odstavení, ale pád při každém druhém zastavení zůstává. **23. 12. 2026 (binárka 1.0.283) totéž:** z deseti ukončení služby pět SIGSEGV — dvakrát při `systemctl stop` (18:45, 18:49) a dvakrát po `POST /stop` ze stránky (19:16:57, 19:18:12), kde log končí „Runtime zastaven za 14–16 ms. Konec." a pád přijde až potom, tedy při ukončování procesu, ne ve `Stop()`; u pátého (19:19:04) se příčina nehledala. Ten den se odpojovala USB zařízení, souvislost neprověřená. **Výpis pádu nezůstal ani jednou:** apport ukládá jen jeden nepřečtený report na binárku a na Pi od 29. 9. leží `/var/crash/_usr_lib_dotnet_dotnet.1000.crash` (91 MB), takže každý další pád zahodí („already exists and unseen", `/var/log/apport.log`).
 
-[headless.md](headless.md) · DevLog [2026-09-14](devlog.md#2026-09-14)
+- [ ] Rozebrat `/var/crash/_usr_lib_dotnet_dotnet.1000.crash` z 29. 9. (`apport-unpack` + gdb, zásobník padajícího vlákna) a pak ho odklidit, aby se ukládaly další pády
+
+[headless.md](headless.md) · DevLog [2026-09-14](devlog.md#2026-09-14), [2026-12-23](devlog.md#2026-12-23)
 
 <a id="prov-zatuhnuti-za-behu-mise"></a>
 ### ⬜ Runtime zatuhl 4 s po odjezdu mise Track a hlídač ho nechytil
@@ -2381,6 +2386,29 @@ Track 1. 10. 2026 (`20261001-144638.rec`) 15:15:41,819–43,010: mlčely VŠECHN
 - [ ] Start/Stop/konec Process pod vlastním zámkem, task přiřadit před spuštěním vlákna a nulovat jen vlastní (CompareExchange), Start po Dispose ignorovat s hláškou do Trace, smazat lastFrameNum; testy Start/Stop z více vláken a Dispose → Start
 
 [architecture.md](architecture.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="prov-motor-odpojeny-hlasi-ok"></a>
+### ⬜ Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením
+
+`prov-motor-odpojeny-hlasi-ok` · vada · **otevřeno** · nalezeno 23. 12. 2026
+
+Když `SDC2160Ex` nedostane rámec do 500 ms, vrátí fail-rámec (`Stop = true`, `HasMeasurement = false`) a ten jde do streamu jako každé jiné měření. Stránka náhledu bere stáří podle posledního `MotorState` a `IsError` (`UartSensorBase`) je jen výjimka, ticho nebo `!uart.IsOpen` — fail-rámec nic z toho nespustí a mrtvý port `IsOpen` drží (`prov-uart-mrtvy-port-po-usb`). **23. 12. 2026** tak stránka ukazovala „SDC2160Ex: OK/0,4 s", zatímco jádro jednotku hlásilo „unable to enumerate" a nepřišel od ní jediný rámec. Fúze a mise fail-rámec správně neberou jako měření (`HasMeasurement`), klame jen stav senzoru.
+
+- [ ] Fail-rámce déle než ~1 s = `IsError` u `SDC2160Ex` a stáří na stránce počítat jen z rámců s `HasMeasurement`; test, že odpojená jednotka je na stránce CHYBA
+
+[headless.md](headless.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
+
+<a id="prov-uart-mrtvy-port-po-usb"></a>
+### ⬜ Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby
+
+`prov-uart-mrtvy-port-po-usb` · vada · **otevřeno** · nalezeno 23. 12. 2026
+
+`Uart.ReOpen()` (`Src/ARBot.HAL/Devices/Uart/Uart.cs`) otevírá port jen při `!sp.IsOpen` a žádná cesta ho po chybě nezavře. Na Linuxu ale `SerialPort.IsOpen` po odpojení USB převodníku zůstane `true` (je to zapsané i v komentáři u `ReadTimeout`), takže po novém přihlášení zařízení drží proces deskriptor na smazaném uzlu a čtení jen vyprší. **23. 12. 2026 na robotu:** rozbočovač s VN100 a GPS se přihlásil až 6 min po startu, za 22 s spadl a za další minutu se vrátil (jiná čísla `ttyUSB`/`ttyACM`); služba dál četla z `/dev/ttyUSB0 (deleted)` (`/proc/<pid>/fd`) a GPS ožila až restartem služby. Cesty `by-id` přitom platily — chyba je v tom, že se otevřený port nikdy nezavře. Týká se všech uživatelů `Uart`: VN100, GPS, motorové jednotky i BMS při `bms=uart` (`BleUart` spojení obnovuje sám). Nasazená binárka 1.0.283 (11. 10.), kód v tom místě od té doby beze změny.
+
+- [ ] Poznat mrtvý port: po N s bez dat (nebo při `IOException`) porovnat zařízení, na které ukazuje cesta, s tím, které se otevřelo (`stat` uzlu, `st_rdev`/inode), a při rozdílu nebo chybějícím uzlu `Close()` a znovu otevřít; hláška do Trace přes `PoruchaHlasic`
+- [ ] Test s falešným portem (výměna zařízení pod cestou) a ověření na Pi: odpojit a připojit rozbočovač za běhu služby, senzor se má vrátit bez restartu
+
+[hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
 
 <a id="prov-start-limit-sluzba"></a>
 ### 🧪 Služba se po pěti restartech v pěti minutách vzdá a robot je mrtvý
@@ -2864,6 +2892,18 @@ Autor 14. 10. 2026: „VPE je možné poladit, jsou tam nějaké filtry a masky.
 - [ ] Když Stop vzdal čekání, teardown odložit na vlákno kamery (příznak + hák na konci Process), ne bourat z cizího vlákna; test falešného senzoru s blokujícím GetMeasurement; na zařízení nebo ve Windows UI SetNoHW během reconnectu D435
 
 [plan-drive-hold.md](plan-drive-hold.md), [hardware.md](hardware.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="hw-usb-rozpad-23-12"></a>
+### ⬜ Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly
+
+`hw-usb-rozpad-23-12` · vada · **otevřeno** · nalezeno 23. 12. 2026
+
+Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozbočovač Super Top (VN100 + GPS) se přihlásil až v 18:08:44, v 18:09:06 spadl a v 18:10:09 se vrátil; motorová jednotka na portu 2 rozbočovače Genesys dostávala od 18:05:43 „disabled by hub (EMI?)" a od 18:05:52 „unable to enumerate"; obě D435 v 18:07 zatuhly v nativním `QueryDevices` (`NativeCallWatch`, minidumpy `logs/hang-kamera-*-QueryDevices-20261223-18072*.dmp`, nerozebrané; srovnej `hw-d435-vlakno-zatuhlo-po-restartu`). Po restartu služby jely kamery a GPS, VN100 ne: s vypnutou službou z převodníku CP2102 nepřišel ani bajt na žádné rychlosti (9 600–921 600 Bd, pasivně i na `$VNRRG`), tedy vada za převodníkem (napájení nebo vodiče TX/RX). Motorová jednotka přímo v desce (bez rozbočovače) jela hned, po vrácení rozbočovače Genesys na jeho port 1 taky (2 min bez událostí USB). Autor pak upravil kabeláž a po startu ve 22:30 je online všech pět senzorů: VN100, `SDC2160Ex`, u-blox a obě D435 (D435 přímo v USB 3, VN100 a GPS na rozbočovači Super Top, motorová jednotka přímo v desce). Softwarové nálezy z toho dne: `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`, pády při zastavení v `prov-sigsegv-pri-stop`.
+
+- [x] Kabeláž upravena (autor), po startu ve 22:30 všech pět senzorů online, `dmesg` bez chyb USB (23. 12. 2026)
+- [ ] Ověřit za jízdy, že USB drží (`dmesg` bez odpojení a EMI, senzory bez výpadku v záznamu); port 2 rozbočovače Genesys nepoužívat, dokud se neprověří
+
+[hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
 
 <a id="hw-neopixel-armbian"></a>
 ### 🧪 Driver NeoPixel (WS2812) přes SPI na Armbianu
