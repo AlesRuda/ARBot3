@@ -27,7 +27,8 @@ namespace ARBot.HAL.Devices.AHRS
     /// Orientace se bere z VN Ypr (yaw = azimut z magnetometru) a ukládá jako ENU/matematická
     /// orientace (viz Azimut2Orientation), takže Rotation odpovídá konvenci projektu.
     ///
-    /// PŘEDPOKLAD FRAME: na VN100 je nastavena reference frame rotation diag(-1,1,-1), takže
+    /// PŘEDPOKLAD FRAME: na VN100 je od 25. 12. 2026 (čidlo vzhůru nohama) reference frame rotation
+    /// diag(-1,-1,1) — dřív diag(-1,1,-1) — takže
     /// výstup je robotem zarovnaný FRD (X vpřed, Y vpravo, Z dolů) / NED. Surové vektory se pak
     /// převádějí na projektové FLU (negace Y, Z). Pokud se montáž/nastavení VN změní, uprav zde.
     /// </summary>

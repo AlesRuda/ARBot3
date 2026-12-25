@@ -18,10 +18,10 @@ namespace ARBot.Common.Tests.Calibration
     ///   <b>dolozeno ICD</b> (VN100 ICD v3.1.0.0: <c>CalibratedMag = C · (MeasuredMag − B)</c>).</item>
     /// <item><b>Ramec.</b> Registr 23 se aplikuje <b>pred</b> reference frame rotation
     ///   (registr 26), kdezto nas fit bezi nad <c>MagnetometerRaw</c>, tedy <b>po</b> ni i po
-    ///   prevodu FRD→FLU v driveru. Mezi nimi lezi <c>diag(−1, −1, +1)</c>.</item>
+    ///   prevodu FRD→FLU v driveru. Mezi nimi lezi <c>diag(−1, +1, −1)</c> (do 25. 12. 2026 <c>diag(−1, −1, +1)</c>, na te montazi se merilo).</item>
     /// </list>
     ///
-    /// <para>⚠️ <b>Bez te transformace ma kalibrace obracene znamenko biasu v X a Y</b>, tedy
+    /// <para>⚠️ <b>Bez te transformace mela kalibrace obracene znamenko biasu v X a Y</b>, tedy
     /// hard-iron offset <b>pricita misto odecitani</b> — u prvni skutecne kalibrace o
     /// <b>0,22 G vodorovne</b>, coz je vic nez vodorovna slozka zemskeho pole (~0,20 G).
     /// Kompas by prestal reagovat na otaceni.</para>
@@ -37,8 +37,8 @@ namespace ARBot.Common.Tests.Calibration
     /// </summary>
     public class MagCalVnBiasTests
     {
-        /// <summary>Reference frame rotation (registr 26) naseho robota.</summary>
-        private static readonly double[] Reg26 = { -1, 1, -1 };
+        /// <summary>Reference frame rotation (registr 26) naseho robota od 25. 12. 2026 (cidlo vzhuru nohama, X dozadu, Y vlevo, Z dolu).</summary>
+        private static readonly double[] Reg26 = { -1, -1, 1 };
 
         /// <summary>Prevod FRD→FLU v driveru (<c>VN100IMUBinary.FrdToFlu</c>).</summary>
         private static readonly double[] FrdToFlu = { 1, -1, -1 };
@@ -107,10 +107,11 @@ namespace ARBot.Common.Tests.Calibration
         }
 
         [Test]
-        public void BiasXaY_JdouDoRegistru_S_OBRACENYM_Znamenkem()
+        public void BiasXaZ_JdouDoRegistru_S_OBRACENYM_Znamenkem()
         {
-            // Tohle je ta vada, kvuli ktere test vznikl: hard-iron offset +0,111 G ve FLU X
-            // musi do registru jit jako −0,111, jinak ho cidlo PRICTE misto odecteni.
+            // Tohle je ta vada, kvuli ktere test vznikl: hard-iron offset ve FLU ose, kterou cidlo
+            // meri obracene (dnes X a Z), musi do registru jit s opacnym znamenkem, jinak ho cidlo
+            // PRICTE misto odecteni.
             var r = Vysledek();
             var p = r.ToVnwrg23().Split(',')
                      .Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
@@ -118,17 +119,17 @@ namespace ARBot.Common.Tests.Calibration
             Assert.Multiple(() =>
             {
                 Assert.That(p[9], Is.EqualTo(-r.B[0]).Within(1e-6), "X se preklapi");
-                Assert.That(p[10], Is.EqualTo(-r.B[1]).Within(1e-6), "Y se preklapi");
-                Assert.That(p[11], Is.EqualTo(r.B[2]).Within(1e-6), "Z zustava");
-                Assert.That(p[9], Is.LessThan(0),
-                            "stred elipsoidy je v +X, v registru proto musi byt zaporne cislo");
+                Assert.That(p[10], Is.EqualTo(r.B[1]).Within(1e-6), "Y zustava");
+                Assert.That(p[11], Is.EqualTo(-r.B[2]).Within(1e-6), "Z se preklapi");
+                Assert.That(p[11], Is.LessThan(0),
+                            "stred elipsoidy je v +Z, v registru proto musi byt zaporne cislo");
             });
         }
 
         [Test]
-        public void MimodiagonalniCleny_SeZ_MeniZnamenko()
+        public void MimodiagonalniCleny_SeY_MeniZnamenko()
         {
-            // C_s = T·C·T pri T = diag(−1,−1,1): meni se prave cleny, kde je prave jeden index Z.
+            // C_s = T·C·T pri T = diag(−1,1,−1): meni se prave cleny, kde je prave jeden index Y.
             var r = Vysledek();
             var p = r.ToVnwrg23().Split(',')
                      .Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
@@ -138,10 +139,10 @@ namespace ARBot.Common.Tests.Calibration
                 Assert.That(p[0], Is.EqualTo(r.C[0, 0]).Within(1e-6), "diagonala se nemeni");
                 Assert.That(p[4], Is.EqualTo(r.C[1, 1]).Within(1e-6));
                 Assert.That(p[8], Is.EqualTo(r.C[2, 2]).Within(1e-6));
-                Assert.That(p[1], Is.EqualTo(r.C[0, 1]).Within(1e-6), "XY se nemeni (obe osy preklopene)");
-                Assert.That(p[2], Is.EqualTo(-r.C[0, 2]).Within(1e-6), "XZ se preklapi");
+                Assert.That(p[1], Is.EqualTo(-r.C[0, 1]).Within(1e-6), "XY se preklapi");
+                Assert.That(p[2], Is.EqualTo(r.C[0, 2]).Within(1e-6), "XZ se nemeni (obe osy preklopene)");
                 Assert.That(p[5], Is.EqualTo(-r.C[1, 2]).Within(1e-6), "YZ se preklapi");
-                Assert.That(p[6], Is.EqualTo(-r.C[2, 0]).Within(1e-6));
+                Assert.That(p[6], Is.EqualTo(r.C[2, 0]).Within(1e-6));
                 Assert.That(p[7], Is.EqualTo(-r.C[2, 1]).Within(1e-6));
             });
         }
@@ -159,8 +160,8 @@ namespace ARBot.Common.Tests.Calibration
             var p = r.ToVnwrg23().Split(',')
                      .Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
 
-            // Diagonala a XY beze zmeny, cleny se Z preklopene.
-            Assert.That(p.Take(9), Is.EqualTo(new[] { 1.0, 0.2, -0.3, 0.4, 1.1, -0.5, -0.6, -0.7, 1.2 })
+            // Diagonala a XZ beze zmeny, cleny s Y preklopene.
+            Assert.That(p.Take(9), Is.EqualTo(new[] { 1.0, -0.2, 0.3, -0.4, 1.1, -0.5, 0.6, -0.7, 1.2 })
                                      .Within(1e-9));
         }
 

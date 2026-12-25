@@ -790,6 +790,12 @@ Poznámky:
 
 ## Pohon — motory a kola
 
+**Strany pohonu od přestavby 25. 12. 2026:** kanál 1 motorové jednotky = **levé** kolo (vpřed záporně),
+kanál 2 = **pravé** (vpřed kladně); do té doby to bylo naopak. Počítá s tím `SDC2160Ex` (kladné `VAR 3`
+= vpřed) a hlídají to testy v `MotorDriverErrorFrameTests`. Motor a jeho enkodér se musí přehazovat vždy
+spolu a po přehození stran zpět by robot jel obráceně (registr `hw-pohon-obraceny-smer`). Nouzové
+zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX` (zpět `!MG`).
+
 - **Motory: MY36GP-555, 12 V, 296 ot/min** (autor, 9. 10. 2026) — planetová převodovka Ø 36 mm
   s motorem řady 555; 296 ot/min je katalogová hodnota **naprázdno na výstupu převodovky** při 12 V.
   Řídí je Roboteq SDC2160 (`SDC2160Ex`, skript `Src/RoboRun/RizeniDiffPodvozku.mbs`).
@@ -1044,6 +1050,51 @@ Poznámky:
 - Spotřeba změřená není; odhad 50–80 W za jízdy (elektronika ~20 W) dává z 15 Ah 2–3 h provozu.
   Ze záznamu jde odhadnout jen zčásti — `MotorStateBase` nese proudy **motorů**, ne proud
   z baterie.
+- ⚠️ **Nabíjecí konektor DC 5,5/2,5 mm se hřeje** (autor, 23. 12. 2026): při nabíjení přes něj
+  teče přes 5 A. Běžné souosé konektory jsou na 5 A a mají přechodový odpor v desítkách mΩ,
+  takže teplo roste s kvadrátem proudu. Náhrady s proudem z **katalogového listu výrobce**
+  (rešerše 23. a 25. 12. 2026, nic z toho zatím nevyzkoušené):
+
+  | Konektor | Proud z listu | Přechodový odpor | Cyklů spojení | Poznámka |
+  |---|---|---|---|---|
+  | **Anderson Powerpole PP15/45** (pouzdro 1327 červené + 1327G6 černé, kontakty stříbřené 1332 pro 20–16 AWG, nebo 1331 pro 16–12 AWG; obojí jde pájet) | kontakt „15A“ / „30A“ / „45A“ podle velikosti, UL 1977 do 55 A (1 pól, 10 AWG), 600 V | 0,875 mΩ (15A kontakt, 16 AWG), 0,600 mΩ (30A, 12 AWG) | **10 000** stříbřené, 1 500 cínované | bezpohlavní; pouzdro je **jednopólové**, dvoupól vznikne zasunutím dvou pouzder do rybiny (pojistný kolík 110G16) nebo jako továrně svařený pár ASMPP30-1X2-RK; na panel viz pod tabulkou; připojovat bez zátěže, UL „hot plug“ jen 5 A |
+  | Amass XT60E1-M (panelový, šrouby) + XT60 zásuvka na kabel | 20 A (UL 1977, 16 AWG), krátkodobě 40 A, 500 V DC | 0,60 mΩ | **jen 100** | podle listu nespojovat pod proudem; na každodenní nabíjení málo cyklů |
+  | GlobTek JACK-L-PANEL-8A(R), 5,5 × 2,5 mm do panelu | 8 A, 50 V DC | až 30 mΩ | 10 000 | jediná varianta, kde zůstane dnešní zástrčka nabíječky; zástrčka sama ale hodnocená není a odpor je až 50× vyšší |
+  | **Weipu SP17, varianta 2B** (2 kontakty Ø 2 mm): do panelu SP1712/S2B (zdířky, matice zezadu, výřez Ø 17 se zploštěním 15,6 mm, panel do 3 mm), na kabel SP1710/P2B (kolíky) | 15 A, 500 V AC | 2,5 mΩ | 500 | dvoupólový sám od sebe, se závitovou převlečnou maticí, IP68, kontakty pozlacená mosaz, vodič do 2 mm² (14 AWG), kabel Ø 6–10 mm |
+  | **Neutrik XLR**: do panelu NC3FD-L-1 (zdířky, D-pouzdro, výřez 24 mm), na kabel NC3MXX (kolíky) | 16 A, pod 50 V | do 5 mΩ panelová, do 3 mΩ kabelová | přes 1 000 | rychlé zacvaknutí se západkou, kovové pouzdro, IP40 (bez krytky do venku nevhodné), stříbřené kontakty, vodič do 2,5 mm²; XLR se běžně používá jako nabíjecí konektor elektrokol |
+  | **KLS W21, 2 póly** (NingBo KLS, mechanicky řada Weipu SP21): do panelu L-KLS15-W21A2-02 (zdířky, výřez Ø 21 se zploštěním 20,2 mm, panel do 3 mm), na kabel L-KLS15-W21A1-02 (kolíky, kabel Ø 7–12 mm) | 30 A, 500 V AC | 1 mΩ | 500 | kontakty Ø 2,8 mm, pozlacená mosaz, vodič do 4,17 mm² (11 AWG), šroubení, IP68; větší než SP17 |
+
+  **Powerpole do panelu** (týž katalogový list, řada *Powerpole Pak*): na robotu zaklapávací
+  zásuvka **1470G1** (2–4 póly, výřez 31,75 × 25,4 mm) s pojistným kolíkem 110G9, na kabel
+  nabíječky kryt **1460G1** (se západkou) nebo 1461G1 (bez ní) a příchytka kabelu 115G1 (s kolíky).
+  Do krytů se zasunou běžná pouzdra 1327/1327G6 s kontakty. Jednodušší, méně úhledné cesty:
+  křidélka 1399G9 na pouzdro (šroub skrz křidélko do panelu) nebo příchytka 1462G1, která ale
+  podle listu chce čtvercový blok pouzder.
+
+  Vyřazené: **Neutrik speakON NL2MPXX** má sice 24 A, do 2 mΩ a přes 5 000 spojení, ale výrobce
+  v katalogovém listu výslovně uvádí, že se nesmí použít jako napájecí konektor. **TE Deutsch DT**
+  (DT04-2P-L012 do panelu): katalogový list panelové řady proud neuvádí, 13 A pro kontakty
+  velikosti 16 je jen od prodejců, počet spojení nedohledán.
+
+  Na robotu mají být **zdířky** (baterie je pod napětím pořád, odkryté kolíky by šly zkratovat),
+  na kabelu nabíječky kolíky. Weipu i XLR mají klíčování, takže polaritu nejde otočit — proti
+  Powerpole výhoda. Ztráta na jednom kontaktu při 6 A: Powerpole ~0,03 W, Weipu SP17 ~0,09 W,
+  XLR do 0,18 W, GlobTek do 1,1 W (`I²·R` s odporem z listu).
+
+  **Kde koupit** (25. 12. 2026): Weipu SP17 2B v Praze ve skladu nikdo nemá; má ho jen TME
+  (zásilkou, kabelová SP1710/P2B-9N skladem, panelová SP1712/S2B-9C ne; v TME jsou 2B jen
+  ve variantě „-9“ se šroubovými svorkami). **KLS W21** prodává GM Electronic (kódy 899-741
+  panelová a 899-701 kabelová) s osobním odběrem na prodejně Praha Karlín, Křižíkova 147/77.
+
+  Doporučení: **Weipu SP17 2B**, pokud má být nabíjecí zásuvka venku vystavená počasí
+  (IP68, šroubení, 15 A, 2,5 mΩ, ale jen 500 spojení), jinak **Neutrik XLR** (rychlejší
+  zapojení, 1 000 spojení, Neutrik jako výrobce). **Powerpole se stříbřenými kontakty** má
+  nejmenší odpor a 10 000 spojení, ale do panelu potřebuje sadu dílů a polaritu nehlídá:
+  obě strany se musí sestavit stejně (červená = +, stejné pořadí barev). U všech variant se
+  na nabíječce zástrčka odstřihne a osadí protikusem. Zdroje: Anderson Power, list „Powerpole &
+  Power Pak 15/45“ (DS-PP1545); Amass, specifikace XT60E1-M; GlobTek, výkres JACK-L-PANEL-8A(R)
+  Rev A1; Weipu, katalog řady SP (str. P05-01, P05-06, P05-07); Neutrik, listy NC3FD-L-1,
+  NC3MXX a NL2MPXX (stažené 25. 12. 2026); KLS, výkres KLS15-W21A2-XX (z GME). Registr `hw-nabijeci-konektor`.
 
 ## Napájení elektroniky — měnič 5 V
 

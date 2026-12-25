@@ -221,15 +221,18 @@ namespace ARBot.Common.Configuration
         /// <summary>
         /// Posunuti leve kamery vuci referencnimu bodu robotu (prusecik osy rotace a zeme).
         /// </summary>
-        public static Vector3 LeftCameraOff = new Vector3(0.0155f, 0.1f, 0.522f);
+        public static Vector3 LeftCameraOff = new Vector3(0.0155f, 0.1f, 0.491f);
         /// <summary>
         /// Posunuti prave kamery vuci referencnimu bodu robotu (prusecik osy rotace a zeme).
         /// </summary>
-        public static Vector3 RightCameraOff = new Vector3(-0.0155f, -0.1f, 0.525f);
+        public static Vector3 RightCameraOff = new Vector3(-0.0155f, -0.1f, 0.493f);
         /// <summary>
         /// Pootoceni stereoskopicke kamery oproti primemu smeru v radianech
         /// </summary>
-        public static double CameraYaw = Conversions.Deg2Rad(29.0);
+        /// <remarks>Zmereno 25. 12. 2026 proti rovne stene (doc/traversability-grid.md, "Yaw kamer proti
+        /// stene"): uhel mezi kamerami 56 stupnu, na kameru +-28 s nejistotou ~0,5-1. Do te doby 29
+        /// (nominal, nemereny).</remarks>
+        public static double CameraYaw = Conversions.Deg2Rad(28.0);
         // <summary>
         // Skloneni stereoskopicke kamery oproti horizontu v radianech, - je smerem dolu
         // </summary>
@@ -240,19 +243,23 @@ namespace ARBot.Common.Configuration
         /// <summary>
         /// Transformace leve kamery
         /// </summary>
-        public static Matrix4x4 LeftCameraTransform = Conversions.CameraToWorldTransform(CameraYaw, Conversions.Deg2Rad(-20.2), Conversions.Deg2Rad(0.9), LeftCameraOff);
+        /// <remarks>Sklon, naklon a vyska obou kamer zmereny 25. 12. 2026 po prestavbe robotu z roviny
+        /// podlahy, ostruha vzadu (doc/traversability-grid.md, "Montaz kamer po prestavbe"); u leve pro
+        /// <c>swapproj=legacy</c>, s <c>fixed</c> vychazi sklon o +0,3 stupne jinak. Yaw viz
+        /// <see cref="CameraYaw"/>; posun X/Y zmereny neni, zustal puvodni.</remarks>
+        public static Matrix4x4 LeftCameraTransform = Conversions.CameraToWorldTransform(CameraYaw, Conversions.Deg2Rad(-23.7), Conversions.Deg2Rad(-0.7), LeftCameraOff);
         /// <summary>
         /// Transformace prave kamery
         /// </summary>
-        public static Matrix4x4 RightCameraTransform = Conversions.CameraToWorldTransform(-CameraYaw, Conversions.Deg2Rad(-18.6), Conversions.Deg2Rad(-1.1), RightCameraOff);
+        public static Matrix4x4 RightCameraTransform = Conversions.CameraToWorldTransform(-CameraYaw, Conversions.Deg2Rad(-21.9), Conversions.Deg2Rad(0.15), RightCameraOff);
         /// <summary>
         /// Rotace leve kamery
         /// </summary>
-        public static Matrix4x4 LeftCameraRotation = Conversions.CameraToWorldTransform(CameraYaw, Conversions.Deg2Rad(-20.2), Conversions.Deg2Rad(0.9), new Vector3(0, 0, 0));
+        public static Matrix4x4 LeftCameraRotation = Conversions.CameraToWorldTransform(CameraYaw, Conversions.Deg2Rad(-23.7), Conversions.Deg2Rad(-0.7), new Vector3(0, 0, 0));
         /// <summary>
         /// Rotace prave kamery
         /// </summary>
-        public static Matrix4x4 RightCameraRotation = Conversions.CameraToWorldTransform(-CameraYaw, Conversions.Deg2Rad(-18.6), Conversions.Deg2Rad(-1.1), new Vector3(0, 0, 0));
+        public static Matrix4x4 RightCameraRotation = Conversions.CameraToWorldTransform(-CameraYaw, Conversions.Deg2Rad(-21.9), Conversions.Deg2Rad(0.15), new Vector3(0, 0, 0));
 
 
         /// <summary>

@@ -23,7 +23,7 @@
 // POJISTKY (proc: doc/imu-and-frames.md, "Rozbor 14. 10. 2026"):
 // - Nastroj neposle VNWNV (ulozi CELOU RAM do flash - tak se tam uz jednou dostal registr 83
 //   a 44 = Run) jinak nez z `flash --ano` po kontrole cele RAM, a NIKDY VNRFS (tovarni nastaveni:
-//   HeadingMode Relative, registr 26 identita = kurz o 180 st, smaze 23). Z --cmd projdou jen
+//   HeadingMode Relative, registr 26 identita = kurz o 180 st, smaze 23, 25 a 40). Z --cmd projdou jen
 //   VNRRG, VNWRG a VNRST.
 // - Vsechno zapsane je jen v RAM; VNRST nebo vypnuti senzoru vrati stav z flash.
 // - `log` si na zacatku precte registr 75 a na konci ho vrati. Po VNRST z --cmd zapise
@@ -94,7 +94,7 @@ static int Flash(string[] a)
         [7] = new[] { "40" },
         [23] = new[] { "1.09236,0.004495,-0.00226,0.004495,1.10041,-0.036768,-0.00226,-0.036768,1.02086,-0.181532,0.163761,-0.109534" },
         [25] = new[] { "1,0,0,0,1,0,0,0,1,0,0,0", Acc25 },
-        [26] = new[] { "-1,0,0,0,1,0,0,0,-1" },
+        [26] = new[] { "-1,0,0,0,-1,0,0,0,1" },   // 25. 12. 2026 nova montaz (cidlo vzhuru nohama), drive -1,1,-1
         [30] = new[] { "0,0,0,0,1,0,1" },
         [32] = new[] { "3,0,0,0,3,0,0,500000,0" },
         [35] = new[] { "1,0,1,1" },

@@ -374,7 +374,7 @@ end while
         /// Sets motors speed 
         /// </summary>
         /// <param name="forvardSpeed">Forvard speed (left and right motor common speed).</param>
-        /// <param name="difSpeed">Diferencial speed. Positive value - right rotation, left motor is faster.</param>
+        /// <param name="difSpeed">Diferencial speed. Positive value - LEFT rotation (CCW), right motor is faster.</param>
         public void Drive(double forvardSpeed, double difSpeed)
         {
             if (forvardSpeed > speedLimit)
@@ -382,7 +382,12 @@ end while
             if (forvardSpeed < -speedLimit)
                 forvardSpeed = -speedLimit;
 
-            uart.WriteLine(string.Format("!VAR 3 {0}", -CalcSpeed(forvardSpeed)));
+            // Strany pohonu jsou od prestavby 25. 12. 2026 prohozene: leve kolo je na kanalu 1 (vpred
+            // = zaporne G i enkoder), prave na kanalu 2 (vpred = kladne). Kladne VAR 3 je proto VPRED;
+            // do te doby bylo vzad a tady bylo -CalcSpeed. VAR 4 se nemeni - v rotaci se prohozeni
+            // stran a obraceny smer vyrusi. Musi sedet s enkodery v GetMeasurement. Po prohozeni
+            // kabelu motoru zpet by robot jel obracene (registr hw-pohon-obraceny-smer).
+            uart.WriteLine(string.Format("!VAR 3 {0}", CalcSpeed(forvardSpeed)));
             uart.WriteLine(string.Format("!VAR 4 {0}", -CalcSpeed(difSpeed)));
             uart.WriteLine(string.Format("!VAR 7 {0}", cnt++));
 //            Debug.WriteLine(string.Format("!G {0} {1} {2} {3}", CalcSpeed(forvardSpeed), CalcSpeed(difSpeed), forvardSpeed, difSpeed));
@@ -516,16 +521,18 @@ end while
             str = GetValue(str);
             string[] enc = str.Split(new string[] { ":" }, StringSplitOptions.RemoveEmptyEntries);
 
+            // Kanal 1 = leve kolo (vpred zaporne), kanal 2 = prave (vpred kladne) - overeno rucnim
+            // otocenim leveho kola 25. 12. 2026; do prestavby to bylo naopak, viz Drive.
             double leftEnc = 0;
             double rightEnc = 0;
 
-            if (enc.Length > 0 && double.TryParse(enc[0], out rightEnc))
-                rightEnc *= enc2Dist;
+            if (enc.Length > 0 && double.TryParse(enc[0], out leftEnc))
+                leftEnc *= -enc2Dist;
             else
                 fail = true;
 
-            if (enc.Length > 1 && double.TryParse(enc[1], out leftEnc))
-                leftEnc *= -enc2Dist;
+            if (enc.Length > 1 && double.TryParse(enc[1], out rightEnc))
+                rightEnc *= enc2Dist;
             else
                 fail = true;
 

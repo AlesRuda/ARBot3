@@ -187,8 +187,8 @@ public class SyntheticSceneTraversabilityTests
     /// <b>Trava VYSSI NEZ KAMERA z hloubky zmizi</b> misto aby byla prekazkou.
     ///
     /// <para>Renderer strili paprsek proti rovine travy <c>z = GrassHeightM</c>:
-    /// <c>s = (height - eye.Z) / dir.Z</c>. Kamera je u tohoto robota ve vysce <b>0,522 m</b>
-    /// a sklopena 20,2° dolu (<c>Profile.LeftCameraTransform</c>; tenhle test pouziva
+    /// <c>s = (height - eye.Z) / dir.Z</c>. Kamera je u tohoto robota ve vysce <b>0,49 m</b>
+    /// a sklopena 23,7° dolu (<c>Profile.LeftCameraTransform</c>; tenhle test pouziva
     /// zjednodusenou <c>Camera()</c> ve vysce 0,5 m sklopenou o 20°), takze vetsina paprsku ma
     /// <c>dir.Z &lt; 0</c>. Kdyz je trava VYS nez
     /// kamera, je citatel kladny a <c>s</c> vyjde <b>negativni</b> - zasah se zahodi. Paprsek pak

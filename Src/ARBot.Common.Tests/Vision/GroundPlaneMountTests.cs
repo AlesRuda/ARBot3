@@ -64,10 +64,10 @@ namespace ARBot.Common.Tests.Vision
             var m = leva ? Profile.LeftCameraTransform : Profile.RightCameraTransform;
             var (yaw, pitch, roll, h) = GroundPlaneMount.Decompose(m);
 
-            Assert.That(Deg(yaw), Is.EqualTo(leva ? 29.0 : -29.0).Within(1e-4));
-            Assert.That(Deg(pitch), Is.EqualTo(leva ? -20.2 : -18.6).Within(1e-4));
-            Assert.That(Deg(roll), Is.EqualTo(leva ? 0.9 : -1.1).Within(1e-4));
-            Assert.That(h, Is.EqualTo(leva ? 0.522 : 0.525).Within(1e-6));
+            Assert.That(Deg(yaw), Is.EqualTo(leva ? 28.0 : -28.0).Within(1e-4));
+            Assert.That(Deg(pitch), Is.EqualTo(leva ? -23.7 : -21.9).Within(1e-4));
+            Assert.That(Deg(roll), Is.EqualTo(leva ? -0.7 : 0.15).Within(1e-4));
+            Assert.That(h, Is.EqualTo(leva ? 0.491 : 0.493).Within(1e-6));
         }
 
         [Test]
@@ -78,9 +78,9 @@ namespace ARBot.Common.Tests.Vision
 
             var fit = Proloz(depth, mount, PPx, PPy, PPx, PPy);
 
-            Assert.That(Deg(fit.Pitch), Is.EqualTo(-20.2).Within(0.03));
-            Assert.That(Deg(fit.Roll), Is.EqualTo(0.9).Within(0.03));
-            Assert.That(fit.HeightM, Is.EqualTo(0.522).Within(0.002));
+            Assert.That(Deg(fit.Pitch), Is.EqualTo(-23.7).Within(0.03));
+            Assert.That(Deg(fit.Roll), Is.EqualTo(-0.7).Within(0.03));
+            Assert.That(fit.HeightM, Is.EqualTo(0.491).Within(0.002));
             Assert.That(fit.RmsM, Is.LessThan(0.002), "jen kvantovani na mm");
         }
 
@@ -118,15 +118,15 @@ namespace ARBot.Common.Tests.Vision
             var spravne = Proloz(depth, mount, ppSpravnyX, ppSpravnyY, ppSpravnyX, ppSpravnyY);
             var runtime = Proloz(depth, mount, ppSpravnyX, ppSpravnyY, PPx, PPy);
 
-            double p = Conversions.Deg2Rad(-20.2), r = Conversions.Deg2Rad(0.9);
+            double p = Conversions.Deg2Rad(-23.7), r = Conversions.Deg2Rad(-0.7);
             double dx = (ppSpravnyX - PPx) / F, dy = (ppSpravnyY - PPy) / F;
             double ocekavany = Math.Atan(Math.Tan(p) + dy + dx * Math.Tan(r) / Math.Cos(p));
 
-            Assert.That(Deg(spravne.Pitch), Is.EqualTo(-20.2).Within(0.03));
+            Assert.That(Deg(spravne.Pitch), Is.EqualTo(-23.7).Within(0.03));
             Assert.That(Deg(runtime.Pitch), Is.EqualTo(Deg(ocekavany)).Within(0.03));
-            Assert.That(Deg(runtime.Pitch) - Deg(spravne.Pitch), Is.EqualTo(-0.389).Within(0.03),
-                        "svisla chyba PP leve kamery (+1,9 px) posune sklon o ~−0,39°");
-            Assert.That(Deg(runtime.Roll), Is.EqualTo(0.9).Within(0.03), "naklon se meni az ve druhem radu");
+            Assert.That(Deg(runtime.Pitch) - Deg(spravne.Pitch), Is.EqualTo(-0.37).Within(0.03),
+                        "svisla chyba PP leve kamery (+1,9 px) posune sklon o ~−0,37°");
+            Assert.That(Deg(runtime.Roll), Is.EqualTo(-0.7).Within(0.03), "naklon se meni az ve druhem radu");
         }
 
         /// <summary>Prekazka v pasmu predvyberu (kvadr 0,1 m nad zemi) nesmi sklon ani vysku pohnout.</summary>
@@ -145,8 +145,8 @@ namespace ARBot.Common.Tests.Vision
 
             var fit = Proloz(depth, mount, PPx, PPy, PPx, PPy);
 
-            Assert.That(Deg(fit.Pitch), Is.EqualTo(-20.2).Within(0.05));
-            Assert.That(fit.HeightM, Is.EqualTo(0.522).Within(0.003));
+            Assert.That(Deg(fit.Pitch), Is.EqualTo(-23.7).Within(0.05));
+            Assert.That(fit.HeightM, Is.EqualTo(0.491).Within(0.003));
             Assert.That(fit.Inliers, Is.LessThan(fit.Points), "krabice nejsou inliery");
         }
 

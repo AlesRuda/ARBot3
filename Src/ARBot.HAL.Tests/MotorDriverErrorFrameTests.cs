@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Threading.Tasks;
 using ARBot.Common.Devices;
 using ARBot.Common.Models;
@@ -43,7 +44,8 @@ namespace ARBot.HAL.Tests
             public string ReadAll() => null;
             public Task<string> ReadLineAsync() => Task.FromResult<string>(null);
             public void Write(byte[] buffer) { }
-            public void WriteLine(string txt) { }
+            public ConcurrentQueue<string> Written { get; } = new ConcurrentQueue<string>();
+            public void WriteLine(string txt) => Written.Enqueue(txt);
             public void CancelRead() { }
         }
 
@@ -127,6 +129,62 @@ namespace ARBot.HAL.Tests
             });
         }
 
+        // ==================== Smer pohonu (hw-pohon-obraceny-smer) ====================
+
+        /// <summary>
+        /// Strany pohonu od 25. 12. 2026: kanal 1 = leve kolo (vpred zaporne), kanal 2 = prave (vpred
+        /// kladne). Data jsou z robotu: rucne otocene leve kolo dopredu dalo C1 −904 a C2 beze zmeny.
+        /// </summary>
+        [TestCase("?C=-904:0", 0.904, 0.0)]
+        [TestCase("?C=0:904", 0.0, 0.904)]
+        [TestCase("?C=516:-523", -0.516, -0.523)]
+        public void Enkodery_StranyASmer(string radek, double leve, double prave)
+        {
+            var uart = new ScriptedUart();
+            var driver = StoppedDriver(uart);
+
+            uart.Feed("DI=1", radek, "?V=240", "?A=10:20");
+            var state = driver.ReadOneFrame();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(state.LeftEncoder, Is.EqualTo(leve).Within(1e-9));
+                Assert.That(state.RightEncoder, Is.EqualTo(prave).Within(1e-9));
+            });
+        }
+
+        /// <summary>
+        /// Povel a enkodery musi mit TYZ smer: prikaz prevedeny vzorcem skriptu na G obou kanalu
+        /// (a kanal jde za svym G i enkoderem) musi driver precist zpet se stejnym znamenkem rychlosti
+        /// i zataceni. Kladne <c>difSpeed</c> = DOLEVA (CCW), tedy prave kolo rychleji - jako
+        /// <c>SimulatedRobot.Drive</c>.
+        /// </summary>
+        [TestCase(0.5, 0.0)]
+        [TestCase(-0.5, 0.0)]
+        [TestCase(0.0, 0.2)]
+        [TestCase(0.5, -0.2)]
+        public void PovelAEnkodery_StejnySmer(double vpred, double doleva)
+        {
+            var uart = new ScriptedUart();
+            var driver = StoppedDriver(uart);
+            uart.Written.Clear();
+
+            driver.Drive(vpred, doleva);
+            int Var(int n) => int.Parse(uart.Written.Single(w => w.StartsWith($"!VAR {n} ")).Split(' ')[2]);
+            int v = Var(3), w = Var(4);
+            Assert.That(v, Is.EqualTo((int)(1000 * vpred)), "kladne VAR 3 = vpred (zmereno na robotu)");
+
+            // RizeniDiffPodvozku.mbs: G1 = -(v + w), G2 = v - w
+            uart.Feed("DI=1", $"?C={-(v + w)}:{v - w}", "?V=240", "?A=10:20");
+            var state = driver.ReadOneFrame();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That((state.LeftEncoder + state.RightEncoder) / 2, Is.EqualTo(vpred).Within(2e-3));
+                Assert.That((state.RightEncoder - state.LeftEncoder) / 2, Is.EqualTo(doleva).Within(2e-3));
+            });
+        }
+
         // ==================== Cas jednotky (radek T=) ====================
         // lok-fuze-poza-pred-koly: razitko z casu prichodu neslo cist (USB CDC v davkach, vzor
         // 12 / 12 / 9 ms) a rychlost Δenc/Δrazitko po kratkem intervalu nadsazovala. Skript
@@ -143,10 +201,10 @@ namespace ARBot.HAL.Tests
             var uart = new ScriptedUart();
             var driver = StoppedDriver(uart);
 
-            // enc2Dist = 1 m / 1000 pulzu = 1 mm na pulz; pravy kanal kladne, levy zaporne.
-            uart.Feed("T=5000", "DI=1", "?C=1000:-1000", "?V=240", "?A=10:20");
+            // enc2Dist = 1 m / 1000 pulzu = 1 mm na pulz; kanal 1 = leve kolo zaporne, kanal 2 = prave kladne.
+            uart.Feed("T=5000", "DI=1", "?C=-1000:1000", "?V=240", "?A=10:20");
             var first = driver.ReadOneFrame() as MotorStateBase;
-            uart.Feed("T=5011", "DI=1", "?C=1011:-1011", "?V=240", "?A=10:20");
+            uart.Feed("T=5011", "DI=1", "?C=-1011:1011", "?V=240", "?A=10:20");
             var second = driver.ReadOneFrame() as MotorStateBase;
 
             Assert.That(first, Is.Not.Null);
@@ -176,7 +234,7 @@ namespace ARBot.HAL.Tests
             var uart = new ScriptedUart();
             var driver = StoppedDriver(uart);
 
-            uart.Feed("DI=1", "?C=1000:-1000", "?V=240", "?A=10:20");
+            uart.Feed("DI=1", "?C=-1000:1000", "?V=240", "?A=10:20");
             var state = driver.ReadOneFrame() as MotorStateBase;
 
             Assert.That(state, Is.Not.Null);
@@ -192,7 +250,7 @@ namespace ARBot.HAL.Tests
             var uart = new ScriptedUart();
             var driver = StoppedDriver(uart);
 
-            uart.Feed("T=xyz", "DI=1", "?C=1000:-1000", "?V=240", "?A=10:20");
+            uart.Feed("T=xyz", "DI=1", "?C=-1000:1000", "?V=240", "?A=10:20");
             var state = driver.ReadOneFrame() as MotorStateBase;
 
             Assert.That(state, Is.Not.Null);

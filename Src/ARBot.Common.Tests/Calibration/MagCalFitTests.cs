@@ -185,7 +185,7 @@ namespace ARBot.Common.Tests.Calibration
             Assert.That(s.Split(',').Length, Is.EqualTo(12));
             Assert.That(s, Does.Contain("."), "desetinna TECKA - carka by rozbila prikaz");
             Assert.That(s, Does.StartWith("1.200000"));
-            Assert.That(s, Does.EndWith("0.076000"));
+            Assert.That(s, Does.EndWith("-0.076000"));
         }
 
         [Test]

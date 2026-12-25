@@ -51,7 +51,7 @@ public class SwapProjectionTests
         return inv;
     }
 
-    // Montaz otoceneho (spravne postaveneho) ramce kamery v robotu - kopie Profile.LeftCameraTransform,
+    // Montaz otoceneho (spravne postaveneho) ramce kamery v robotu - kopie Profile.LeftCameraTransform z doby pred 25. 12. 2026,
     // aby test nezavisel na pozdejsim premereni montaze.
     private static Matrix4x4 Mount()
         => Conversions.CameraToWorldTransform(Conversions.Deg2Rad(29.0), Conversions.Deg2Rad(-20.2),

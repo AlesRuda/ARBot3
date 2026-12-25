@@ -1713,6 +1713,14 @@ temata:
         stav: otevreno
       - co: "Volitelně: krátký záznam na rovné podlaze doma a `montaz --vse` jako kontrola bez sklonu terénu"
         stav: otevreno
+      - co: "Yaw proti stěně 25. 12. 2026 (po přestavbě): úhel mezi kamerami 56,0° místo 58°, po odečtení natočení robotu z gyra ±28° na kameru, nejistota ~0,5–1° (traversability-grid.md)"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Zapsat `Profile.CameraYaw` 28° (dřív 29°) a nasadit (1.0.358.26006)"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Ověřit yaw 28° na hranách cesty z první jízdy"
+        stav: otevreno
       - co: Změřit extrinsiky skutečných D435 — zbývá yaw (rovina země ho neurčí)
         stav: otevreno
     odkazy:
@@ -11026,14 +11034,17 @@ temata:
         kdy: 2026-10-13
       - co: "Předělat zdeformované díly z PLA (autor); při tom zkontrolovat i uchycení VN100 a vedení kabelů v jeho okolí — pokud jsou na dílech z PLA, mohly se pohnout taky (`hw-vn100-zmena-po-27-9`)"
         stav: otevreno
-      - co: "Po opravě: jízda a `ARBot.Analyze montaz --od=<den opravy>`, změřenou montáž zapsat do `Profile` (rozhodnutí autora 13. 10. 2026: ne dřív; `vid-kalibrace-kamer-bias`). ⚠️ Pustit i `rozkladkoridoru`: od 29. 9. jsou směry hran při stejné vzdálenosti níž (vpravo o 0,3–0,7°, vlevo o 1–2°; 24. 11. 2026), což samotné sklopení vysvětlit nemůže — po opravě se má posun změnit"
+      - co: "Po složení robotu změřena montáž ve stání s ostruhou vzadu a zapsána do `Profile`: levá −23,7° / −0,7° / 0,491 m (`legacy`), pravá −21,9° / +0,15° / 0,493 m; proti dřívějšku nosem dolů o 2,0–2,3° (traversability-grid.md)"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Po opravě: jízda a `ARBot.Analyze montaz --od=<den opravy>`, ověřit montáž zapsanou 25. 12. 2026 do `Profile` ze stání (sklon se mění s ostruhou ~1,8–2,5°; `vid-kalibrace-kamer-bias`). ⚠️ Pustit i `rozkladkoridoru`: od 29. 9. jsou směry hran při stejné vzdálenosti níž (vpravo o 0,3–0,7°, vlevo o 1–2°; 24. 11. 2026), což samotné sklopení vysvětlit nemůže — po opravě se má posun změnit"
         stav: otevreno
     odkazy:
       - text: traversability-grid.md
         cesta: doc/traversability-grid.md
       - text: MontazReport.cs
         cesta: Src/ARBot.Analyze/MontazReport.cs
-    devlog: [2026-10-13]
+    devlog: [2026-10-13, 2026-12-25]
     ceka_na: []
 
   - id: vid-leva-kamera-hlavni-bod
@@ -11600,4 +11611,106 @@ temata:
       - text: hardware.md
         cesta: doc/hardware.md
     devlog: [2026-12-23]
+    ceka_na: []
+
+  - id: hw-nabijeci-konektor
+    oblast: hw
+    nazev: Nabíjecí konektor DC 5,5/2,5 mm se při nabíjení přes 5 A hřeje — náhrada s katalogovým proudem
+    druh: vada
+    stav: otevreno
+    nalezeno: 2026-12-23
+    popis: >
+      Při nabíjení teče souosým konektorem 5,5/2,5 mm přes 5 A a konektor se hřeje (autor,
+      23. 12. 2026). Běžné souosé konektory jsou na 5 A s přechodovým odporem v desítkách mΩ.
+      Rešerše katalogových listů výrobců (hardware.md, „Napájení — trakční baterie"): Anderson
+      Powerpole PP15/45 (kontakt 15A/30A/45A podle průřezu, 0,6–0,9 mΩ, stříbřené 10 000 spojení),
+      Amass XT60E1-M (20 A, 0,60 mΩ, ale jen 100 spojení), GlobTek JACK-L-PANEL-8A(R) (5,5 × 2,5 mm,
+      8 A, až 30 mΩ, zástrčka nabíječky zůstane). 25. 12. doplněny konektory dvoupólové samy
+      od sebe s panelovou verzí: Weipu SP17 2B (15 A, 2,5 mΩ, IP68, šroubení, 500 spojení) a Neutrik
+      XLR NC3FD-L-1 + NC3MXX (16 A, do 5 mΩ, západka, IP40, přes 1 000 spojení). speakON vyřazen
+      (výrobce zakazuje jako napájecí konektor), Deutsch DT bez proudu v listu výrobce.
+      Weipu SP17 2B v Praze ve skladu nikdo nemá (jen TME zásilkou, panelová zásuvka tam nebyla
+      skladem); v GME Praha Karlín je KLS W21 2pól (30 A, 1 mΩ, 500 spojení, list výrobce KLS).
+    kroky:
+      - co: "Rešerše náhrad s proudem z katalogového listu výrobce, doporučení Powerpole PP15/45 se stříbřenými kontakty"
+        stav: hotovo
+        kdy: 2026-12-23
+      - co: "Dvoupólové panelové konektory s proudem z listu výrobce (Weipu SP17 2B, Neutrik XLR); doporučení Weipu venku, XLR jinak"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Rozhodnout a osadit konektor na robot i nabíječku; po prvním nabíjení zkontrolovat teplotu konektoru"
+        stav: otevreno
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2026-12-23, 2026-12-25]
+    ceka_na: []
+
+  - id: hw-vn100-vzhuru-nohama
+    oblast: hw
+    nazev: VN100 je po složení robotu vzhůru nohama — nový registr 26 a převod kalibrace magnetometru
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2026-12-25
+    vyreseno: 2026-12-25
+    popis: >
+      Senzor je po přestavbě vzhůru nohama, osy X dozadu, Y vlevo, Z dolů. Registr 26 ve flash platil pro
+      starou montáž (`diag(-1,1,-1)`), takže `ω_z` mělo obrácené znaménko. První oprava 25. 12. 2026
+      (jednotková matice) byla špatně, protože tíž ve stání osu otočení nerozliší; našla to zkouška
+      rukou proti kamerám. Teď je ve flash `diag(-1,-1,1)` a klopení sedí (−9,56° proti 9,7–9,9° dolů
+      z kamer). `MagCalResult.FluToSensor` je nově `diag(−1,+1,−1)`. Kalibrace magnetometru v registru 23
+      pro otočený senzor neplatí.
+    kroky:
+      - co: "Zapsat registr 26 = `diag(-1,-1,1)` do flash a přečíst po resetu"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Ověřit osy rukou: sklonění dopředu proti kamerám, otočení vlevo"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Změnit `MagCalResult.FluToSensor` a `MagCalVnBiasTests` na novou montáž a nasadit (1.0.358)"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Venku nová kalibrace magnetometru (`mission=magcal`); ověří i odvozený `FluToSensor`"
+        stav: otevreno
+    odkazy:
+      - text: imu-and-frames.md
+        cesta: doc/imu-and-frames.md
+    devlog: [2026-12-25]
+    ceka_na: []
+
+  - id: hw-pohon-obraceny-smer
+    oblast: hw
+    nazev: Po složení robotu jedou kola na povel „vzad“ dopředu
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2026-12-25
+    vyreseno: 2026-12-25
+    popis: >
+      Povel couvat 0,1 m/s (`VAR 3` kladné, tedy totéž, co posílá `SDC2160Ex.Drive` pro jízdu vzad) roztočil
+      25. 12. 2026 kola dopředu (autor u robotu); robot stál předkem u stěny a kola se protočila. Enkodéry
+      přitom hlásily 47 cm vzad, takže regulace v jednotce i znaménko enkodérů spolu souhlasí a obrácený je
+      celek proti robotu: řízení by jelo opačně a odometrie by měla opačné znaménko. Proud byl po celou dobu
+      až 10,9 A, po zastavení ~6 A, protože jednotka drží polohu i pod nouzovým zastavením (`!EX` ho srazil
+      na nulu). **Příčina: prohozené strany pohonu.** Ručně otočené levé kolo dopředu (půl otáčky) změnilo kanál 1
+      o −904 pulzů a kanál 2 vůbec; odtažení robotu dozadu změnilo kanály o +516 / −523. Levé kolo je tedy
+      na kanálu 1 (vpřed záporně) a pravé na kanálu 2 (vpřed kladně), driver to má naopak. Obrácený je
+      proto jen směr vpřed/vzad, zatáčení i natočení z kol (součet kanálů) zůstává správně. Oprava v kódu:
+      `VAR 3` s opačným znaménkem, levý enkodér `−C1`, pravý `+C2`. Dokud směr není ověřený s koly ve vzduchu, nesmí se spustit žádná
+      mise; po prohození kabelů motorů zpět by robot jel obráceně.
+    kroky:
+      - co: "Určit příčinu: s vypnutým výkonem otočit rukou levé kolo dopředu a přečíst, který kanál enkodéru se změní a jakým směrem"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Opravit v kódu (`SDC2160Ex`: `VAR 3` kladně = vpřed, levé kolo `−C1`, pravé `+C2`; testy směru) a nasadit (1.0.358.25515)"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Ověřit směr s koly ve vzduchu: přímý povel `VAR 3` +46 (0,1 m/s, 2 s) roztočil obě kola dopředu (autor), se znaménky nového driveru +198 / +198 mm, proud do 0,4 A"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Ověřit krátkou jízdou po zemi pod runtime (směr, zatáčení, odometrie)"
+        stav: otevreno
+    odkazy:
+      - text: SDC2160Ex.cs
+        cesta: Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs
+    devlog: [2026-12-25]
     ceka_na: []

@@ -78,10 +78,16 @@ namespace ARBot.Common.Calibration
 
         /// <summary>
         /// <b>Prevod z naseho FLU ramce do ramce REGISTRU 23</b> — diagonala
-        /// <c>diag(−1, −1, +1)</c>; je to involuce, takze plati i opacnym smerem.
+        /// <c>diag(−1, +1, −1)</c>; je to involuce, takze plati i opacnym smerem.
+        ///
+        /// <para>⚠️ <b>Od 25. 12. 2026 je cidlo vzhuru nohama a registr 26 je
+        /// <c>diag(−1, −1, 1)</c></b> (smer os overen naklonenim robotu proti kameram). Do te doby platil registr 26 <c>diag(−1, 1, −1)</c> a tady
+        /// <c>diag(−1, −1, +1)</c>; z te montaze jsou vsechna mereni nize i starsi zaznamy, takze
+        /// <c>ARBot.Analyze magcal</c> nad nimi tiskne cisla pro DNESNI montaz. Pro novou montaz je
+        /// diagonala odvozena, na senzoru zmerena neni. Viz doc/imu-and-frames.md.</para>
         ///
         /// <para><b>Odkud:</b> registr 23 se aplikuje v ramci, ve kterem cidlo meri, tedy
-        /// <b>pred</b> reference frame rotation (registr 26, u nas <c>diag(−1, 1, −1)</c>),
+        /// <b>pred</b> reference frame rotation (registr 26, tehdy <c>diag(−1, 1, −1)</c>),
         /// kdezto nas fit bezi nad <c>IMUState.MagnetometerRaw</c>, ktere uz proslo registrem 26
         /// <b>i</b> prevodem FRD→FLU v driveru (<c>diag(1, −1, −1)</c>, viz
         /// <c>VN100IMUBinary.FrdToFlu</c>). Slozeni obou je <c>diag(−1, −1, +1)</c>.</para>
@@ -91,7 +97,7 @@ namespace ARBot.Common.Calibration
         /// <b>+0,249 (Z)</b>, krizove cleny pod 0,002 G. Mereni a odvozeni z kodu daly tutez
         /// diagonalu.</para>
         ///
-        /// <para>⚠️ <b>Bez tehle transformace ma kalibrace obracene znamenko biasu v X a Y</b> —
+        /// <para>⚠️ <b>Bez tehle transformace mela kalibrace obracene znamenko biasu v X a Y</b> —
         /// tedy hard-iron offset <b>pricita misto odecitani</b>, u prvni skutecne kalibrace
         /// o <b>0,22 G vodorovne</b>, coz je vic nez vodorovna slozka zemskeho pole (~0,20 G).
         /// Presne v tomhle stavu byla kalibrace nekolik hodin nasazena na robotu, nez se ramec
@@ -101,7 +107,7 @@ namespace ARBot.Common.Calibration
         /// registr 26, musi se zmenit i tohle — proto to hlida <c>MagCalVnBiasTests</c> a proto
         /// to <b>neni skryte</b> uvnitr formatovani.</para>
         /// </summary>
-        private static readonly double[] FluToSensor = { -1.0, -1.0, 1.0 };
+        private static readonly double[] FluToSensor = { -1.0, 1.0, -1.0 };
 
         /// <summary>
         /// Dvanact cisel v poradi, v jakem je cte registr 23 (radky matice, pak bias) —
@@ -119,7 +125,7 @@ namespace ARBot.Common.Calibration
         /// <item><b>Jedna osa nestaci.</b> Cisty bias <c>(0,2; 0; 0)</c> posune vystup o
         ///   <b>+0,199 G</b>, ale <c>(0; 0,2; 0)</c> o <b>−0,202 G</b> — znamenko se lisi podle
         ///   osy, protoze mezi kompenzaci a vystupem lezi <b>reference frame rotation
-        ///   (registr 26)</b>, u nas <c>diag(−1, 1, −1)</c>. Merena zmena je <c>−R·C·b</c>.
+        ///   (registr 26)</b>, tehdy <c>diag(−1, 1, −1)</c>. Merena zmena je <c>−R·C·b</c>.
         ///   Z osy X samotne vyjde „VN bias pricita", coz je opak pravdy.</item>
         /// <item><b>Jednotkova matice nerozlisi <c>C·m − b</c> od <c>C·(m − b)</c></b> — pri
         ///   <c>C = I</c> jsou to tytez vzorce. Rozhodlo teprve <c>C[1,1] = 1,5</c> s
@@ -149,7 +155,7 @@ namespace ARBot.Common.Calibration
             for (int i = 0; i < 3; i++)
             {
                 // C_s = T·C·T: u diagonalni T staci soucin znamenek, tedy meni se prave ty cleny,
-                // kde se indexy lisi ve znamenku (u nas sloupec/radek Z).
+                // kde se indexy lisi ve znamenku (u nas sloupec/radek Y).
                 for (int j = 0; j < 3; j++) c[i * 3 + j] = t[i] * C[i, j] * t[j];
                 c[9 + i] = t[i] * B[i];
             }

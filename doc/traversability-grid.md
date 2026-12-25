@@ -243,6 +243,51 @@ podhodnocené.
 Kořeny ani hrubý štěrk z Kola 3b úpravou prahů řešit nejde, rozbor je v registru
 (`vid-grid-prahy-realna-data`).
 
+## Montáž kamer po přestavbě (25. 12. 2026)
+
+Stojící robot na parketách, 30 hloubkových snímků na kameru, pásmo 0,5–2,5 m, `GroundPlaneMount`
+s prahem 2 cm (inlierů 99 %, zbytek 3 mm, rozptyl mezi snímky ±0,05°). Yaw a posun X/Y se z roviny
+určit nedají. Druhé měření má **ostruhu vzadu**, jako při jízdě vpřed, a to je v `Profile`:
+
+| kamera | první měření | ostruha vzadu | `Profile` nově | `Profile` dřív |
+|---|---|---|---|---|
+| levá, `swapproj=legacy` | −23,75° / −0,60° / 0,492 m | −23,68° / −0,67° / 0,491 m | −23,7° / −0,7° / 0,491 m | −20,2° / +0,9° / 0,522 m |
+| levá, `swapproj=fixed` | −23,45° / −0,61° / 0,493 m | −23,38° / −0,68° / 0,492 m | | |
+| pravá | −22,04° / +0,12° / 0,493 m | −21,92° / +0,15° / 0,493 m | −21,9° / +0,15° / 0,493 m | −18,6° / −1,1° / 0,525 m |
+
+- Proti dřívějšímu `Profile` je to sklopení **nosem dolů o 2,0° (levá, `fixed`) a 2,3° (pravá)**. Zbytek
+  je u každé kamery opačný (kolem podélné osy −2,9° / +2,7°), tedy vlastní natočení kamer nebo držáku.
+- **Sklon se mění s ostruhou** (autor): pasivní zadní kolo podle natočení mění předklon robotu v rozmezí
+  ~1,8–2,5°, pro jízdu vpřed odhaduje spíš 1,8°. Mezi oběma měřeními se kamery pohnuly jen o ~0,1°.
+  Montáž v `Profile` je jedna, takže do ±0,4° se od skutečnosti lišit může; za jízdy ověřit
+  `ARBot.Analyze montaz`.
+- Citlivost: v pásmu 1,5–2,5 m vychází pravá −22,21° / +0,31°.
+- `swapproj=fixed` chce u levé kamery sklon −23,4°.
+
+### Yaw kamer proti stěně (25. 12. 2026)
+
+Robot stál koly u dvířek skříně, odcouval 55 cm (enkodéry) a obě kamery sejmuly dvířka i podlahu (20 snímků,
+~0,62 m od kamer). Yaw = směr normály dvířek (výška 14–62 cm, bez soklíku) promítnuté do roviny podlahy
+vůči ose kamery.
+
+| | levá `legacy` | levá `fixed` | pravá | úhel mezi kamerami |
+|---|---|---|---|---|
+| proti normále dvířek | +29,4° | +29,1° | −26,6° | **56,0° / 55,8°** |
+| po odečtení natočení robotu 1,26° doleva (gyro) | **+28,1°** | +27,9° | **−27,9°** | |
+| po odečtení natočení 0,28° doleva (kola) | +29,1° | +28,8° | −26,9° | |
+| `Profile` do 25. 12. 2026 | +29,0° | | −29,0° | 58° |
+
+- **Úhel mezi kamerami na natočení robotu nezávisí a je o 2° menší, než říká `Profile`.** Soklík (jiná plocha)
+  dal 55,95°.
+- Rozdělení na kamery závisí na natočení při couvání. Gyro ho vidí hlavně jako trhnutí v první 0,3 s
+  rozjezdu, které kola nezapočítala; po jeho odečtení vychází obě kamery **symetricky ±28°**. Gyro má
+  přednost, je to ale úsudek podpořený symetrií, ne nezávislé ověření.
+- **Nejistota ~0,5–1° na kameru:** po částech dvířek se směr liší o ±1° (zkreslení hloubky zblízka, dvě
+  křídla dvířek). Kontrola: hrany cesty z první jízdy.
+- **`Profile.CameraYaw` je od 25. 12. 2026 28°** (dřív 29°), nasazeno ve verzi 1.0.358.26006.
+- S ostruhou vpředu: levá −23,8° / +0,2° / 0,492 m, pravá −22,2° / 0,0° / 0,494 m, tedy sklon jen
+  o 0,1–0,3° větší než s ostruhou vzadu.
+
 ## Montáž kamer z roviny země (13. 10. 2026)
 
 `ARBot.Analyze montaz` měří **výšku, sklon a náklon obou D435 vůči zemi** z hloubky, kterou nese každý

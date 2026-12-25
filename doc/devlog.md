@@ -39,6 +39,44 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-25
+
+- **Robot je složený, nová montáž VN100 a kamer (`hw-vn100-vzhuru-nohama`, `hw-naklon-robotu-od-29-9`).**
+  VN100 je vzhůru nohama. První zápis registru 26 (jednotková matice) byl špatně, protože tíž ve stání
+  nerozliší, kolem které osy je senzor otočený; chytila to zkouška rukou, robot skloněný dopředu a kamery
+  jako nezávislá míra. Ve flash je teď `diag(-1,-1,1)` a klopení sedí s kamerami (−9,56° proti 9,7–9,9° dolů).
+  Kamery přeměřeny s ostruhou vzadu a zapsány do `Profile`: proti dřívějšku nosem dolů o 2,0–2,3° a o 3 cm
+  níž. Autor uvádí 1,8–2,5° podle natočení ostruhy, pro jízdu vpřed spíš 1,8°. Otočen i převod kalibrace
+  magnetometru (`MagCalResult.FluToSensor`). Testy x64 prošly (2084 / 205 / 178).
+- **Nasazeno 1.0.358** (z necommitnutého stromu; předtím 1.0.283 z 11. 10.). Po startu hlásí data všech šest
+  senzorů včetně BMS přes Bluetooth (připojení 6,2 s, 99 %, 13,3 V). Jedno ukončení staré služby
+  skončilo výpisem paměti (`prov-sigsegv-pri-stop`). Záloha staré binárky na robotu:
+  `~/arbot-headless-zaloha-1.0.283`.
+- **Pohon jede obráceně (`hw-pohon-obraceny-smer`).** Při pokusu změřit yaw kamer proti stěně dostala
+  jednotka povel couvat a kola jela dopředu do stěny; enkodéry hlásily couvání, takže pojistka skriptu
+  „jede dopředu“ nezabrala a zvýšený proud (6,6 A) byl nesprávně vyložen jako tření ostruhy. Zastavil to
+  autor stop tlačítkem. Yaw kamer nezměřen. Příčina: prohozené strany pohonu (ručně otočené levé kolo
+  změnilo jen kanál 1). Opraveno v `SDC2160Ex` (`VAR 3` kladně = vpřed, levé kolo `−C1`, pravé `+C2`),
+  zatáčení se nemění; testy směru přidané, nasazeno 1.0.358.25515. Opraven i popis `difSpeed`: kladný je
+  doleva, komentář tvrdil opak. S koly ve vzduchu ověřeno přímým
+  povelem jednotce (kladné `VAR 3`, 0,1 m/s, 2 s): obě kola dopředu, +198 / +198 mm. Pod runtime a po zemi
+  zatím ne.
+- **Yaw kamer změřen proti skříni (`vid-kalibrace-kamer-bias`).** Po opravě směru robot sám odcouval 55 cm
+  (proud do 2,2 A). Úhel mezi kamerami je 56,0°, `Profile` má 58°; po odečtení natočení z gyra (1,26°
+  doleva) vychází ±28°. Tabulka v [traversability-grid.md](traversability-grid.md). `Profile.CameraYaw` 29 → 28°,
+  nasazeno 1.0.358.26006.
+- **Rozpracováno / další krok:** krátká jízda pod runtime, pak venku `mission=magcal` a z první
+  jízdy `montaz`.
+- **Nabíjecí konektor: dvoupólové panelové náhrady (`hw-nabijeci-konektor`).** Powerpole má
+  jednopólová pouzdra a do panelu potřebuje sadu dílů (Powerpole Pak), proto se hledal konektor
+  dvoupólový sám od sebe. Podle katalogových listů výrobců: Weipu SP17 2B (15 A, 2,5 mΩ, IP68,
+  šroubení, 500 spojení) a Neutrik XLR NC3FD-L-1 + NC3MXX (16 A, do 5 mΩ, západka, IP40, přes
+  1 000 spojení). speakON by proudově stačil, ale Neutrik ho jako napájecí konektor výslovně
+  zakazuje; Deutsch DT nemá proud v listu panelové řady. Doporučeno Weipu, pokud je zásuvka venku,
+  jinak XLR; tabulka v [hardware.md](hardware.md), „Napájení — trakční baterie“. Weipu SP17 2B
+  v Praze ve skladu není (jen TME zásilkou); v GME Praha je KLS W21 2pól (30 A, 1 mΩ podle
+  listu KLS), elektricky lepší a větší.
+
 ## 2026-12-23
 
 - **Po zapnutí se rozpadla USB (`hw-usb-rozpad-23-12`).** Stránka po startu nehlásila kamery, GPS
@@ -64,8 +102,14 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   (`!r 0`) a služba ho sama nespouští — před odpojením *Script → Run/Restart*. Postup v
   [hardware.md](hardware.md), „Sériové porty na Orange Pi“; služba po zkoušce zpět, všech pět
   senzorů OK.
+- **Nabíjecí konektor 5,5/2,5 mm se hřeje (`hw-nabijeci-konektor`).** Při nabíjení přes něj teče
+  přes 5 A. Náhrady podle katalogových listů výrobců (ne prodejců, ti uvádějí u XT60 cokoli
+  od 20 do 60 A): Powerpole PP15/45 (0,6–0,9 mΩ, stříbřené kontakty 10 000 spojení), XT60E1-M
+  (20 A, ale jen 100 spojení), GlobTek JACK-L-PANEL-8A(R) (8 A, zůstane zástrčka nabíječky,
+  až 30 mΩ). Doporučen Powerpole; tabulka v [hardware.md](hardware.md), „Napájení — trakční baterie“.
 - **Rozpracováno / další krok:** `hw-bms-jbd-driver` — nasadit novou binárku (BMS přes Bluetooth,
-  přinese i opravu falešné hlášky) a ověřit ve službě; `hw-usb-rozpad-23-12` — ověřit USB za jízdy.
+  přinese i opravu falešné hlášky) a ověřit ve službě; `hw-usb-rozpad-23-12` — ověřit USB za jízdy;
+  `hw-nabijeci-konektor` — vybrat a osadit konektor.
 
 ## 2026-12-22
 

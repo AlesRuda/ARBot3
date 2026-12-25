@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **292**: otevřeno **50** · v kódu, na HW neověřeno **47** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **295**: otevřeno **51** · v kódu, na HW neověřeno **49** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -59,6 +59,7 @@ Témat celkem **292**: otevřeno **50** · v kódu, na HW neověřeno **47** · 
 | otevřeno | Lokalizace a fúze senzorů | [GPS kurz při jízdě vzad by šel do fúze otočený o 180°](#lok-gps-kurz-jizda-vzad) | 24. 11. 2026 |  |
 | otevřeno | Lokalizace a fúze senzorů | [Větší důvěra v GPS polohu za jízdy (gpsposstd 10 za jízdy, 30 ve stání)](#lok-gps-vyssi-duvera-za-jizdy) | 25. 11. 2026 |  |
 | otevřeno | Vidění | [Detekce objektů (lidé, zvířata, lavičky, roboti, značky) neuronovou sítí](#vid-detekce-objektu) | 5. 12. 2026 |  |
+| otevřeno | Hardware a senzory | [Nabíjecí konektor DC 5,5/2,5 mm se při nabíjení přes 5 A hřeje — náhrada s katalogovým proudem](#hw-nabijeci-konektor) | 23. 12. 2026 |  |
 | otevřeno | Hardware a senzory | [Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly](#hw-usb-rozpad-23-12) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením](#prov-motor-odpojeny-hlasi-ok) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby](#prov-uart-mrtvy-port-po-usb) | 23. 12. 2026 |  |
@@ -109,6 +110,8 @@ Témat celkem **292**: otevřeno **50** · v kódu, na HW neověřeno **47** · 
 | v kódu, na HW neověřeno | Lokální mapa a plánování | [Navigace pracovala nad živým slotem kamery bez kopie — 3–23 % plánů neslo čas pořízení jiného snímku; od 13. 10. vlastní kopie](#lp-navigator-zivy-slot-kamery) | 13. 10. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Póza se od GPS odnese o desítky metrů a nic to nehlásí](#lok-gps-rozchod-s-pozou) | 25. 11. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Kurz z magnetometru s vlastní svislicí místo yaw VN100 a hlídač svislice VPE](#lok-kurz-z-pole-vlastni-svislice) | 25. 11. 2026 |  |
+| v kódu, na HW neověřeno | Hardware a senzory | [Po složení robotu jedou kola na povel „vzad“ dopředu](#hw-pohon-obraceny-smer) | 25. 12. 2026 |  |
+| v kódu, na HW neověřeno | Hardware a senzory | [VN100 je po složení robotu vzhůru nohama — nový registr 26 a převod kalibrace magnetometru](#hw-vn100-vzhuru-nohama) | 25. 12. 2026 |  |
 | odloženo | Nástroje, záznam a analýza | [Režim Simulate — věrný přepočet běhu nad záznamem](#nast-rezim-simulate) | 27. 7. 2026 |  |
 | odloženo | Navigace po mapě | [Recovery manévr při záseku](#nav-recovery-manevr) | 13. 8. 2026 |  |
 | odloženo | Lokalizace a fúze senzorů | [Korelace occupancy gridu s mapou jako oprava polohy a kurzu](#lok-korelace-gridu-s-mapou) | 19. 8. 2026 | [lok-korelace-tri-podminky-naostro](#lok-korelace-tri-podminky-naostro) |
@@ -1701,6 +1704,9 @@ Chyba v montáži kamery (yaw o 1° při dohledu 3–6 m) posune celý bodový o
 - [x] Rozhodnout (autor): zapsat změřenou montáž do `Profile`? Rozhodnuto 13. 10. 2026: až po opravě dílů z PLA zdeformovaných horkem (`hw-naklon-robotu-od-29-9`) a novém přeměření — dnešní čísla jsou podklad, ne hodnota k zápisu (13. 10. 2026)
 - [ ] Po opravě dílů přeměřit (`ARBot.Analyze montaz --od=<den opravy>`) a zapsat montáž do `Profile`; u levé kamery podle projekce, se kterou jízda jela (`vid-leva-kamera-hlavni-bod`): se `swapproj=fixed` platí varianta A (`montaz` to pozná sám), s `legacy` je montáž po opravě varianta B
 - [ ] Volitelně: krátký záznam na rovné podlaze doma a `montaz --vse` jako kontrola bez sklonu terénu
+- [x] Yaw proti stěně 25. 12. 2026 (po přestavbě): úhel mezi kamerami 56,0° místo 58°, po odečtení natočení robotu z gyra ±28° na kameru, nejistota ~0,5–1° (traversability-grid.md) (25. 12. 2026)
+- [x] Zapsat `Profile.CameraYaw` 28° (dřív 29°) a nasadit (1.0.358.26006) (25. 12. 2026)
+- [ ] Ověřit yaw 28° na hranách cesty z první jízdy
 - [ ] Změřit extrinsiky skutečných D435 — zbývá yaw (rovina země ho neurčí)
 
 čeká na [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) · [map-correlation-localization.md](map-correlation-localization.md), [traversability-grid.md](traversability-grid.md) · DevLog [2026-08-20](devlog.md#2026-08-20), [2026-08-23](devlog.md#2026-08-23), [2026-10-01](devlog.md#2026-10-01), [2026-10-07](devlog.md#2026-10-07), [2026-10-13](devlog.md#2026-10-13)
@@ -2853,9 +2859,10 @@ Při pokusu přeměřit výpadky kamer bez hubu se Orange Pi s oběma D435 pří
 - [x] Změřeno ze záznamů (`ARBot.Analyze montaz`, tabulka jízd podle času; VN100 v téže tabulce) (13. 10. 2026)
 - [x] Zjistit příčinu (autor 13. 10. 2026): robot stál v horkém dni v autě a díly z PLA se zdeformovaly (13. 10. 2026)
 - [ ] Předělat zdeformované díly z PLA (autor); při tom zkontrolovat i uchycení VN100 a vedení kabelů v jeho okolí — pokud jsou na dílech z PLA, mohly se pohnout taky (`hw-vn100-zmena-po-27-9`)
-- [ ] Po opravě: jízda a `ARBot.Analyze montaz --od=<den opravy>`, změřenou montáž zapsat do `Profile` (rozhodnutí autora 13. 10. 2026: ne dřív; `vid-kalibrace-kamer-bias`). ⚠️ Pustit i `rozkladkoridoru`: od 29. 9. jsou směry hran při stejné vzdálenosti níž (vpravo o 0,3–0,7°, vlevo o 1–2°; 24. 11. 2026), což samotné sklopení vysvětlit nemůže — po opravě se má posun změnit
+- [x] Po složení robotu změřena montáž ve stání s ostruhou vzadu a zapsána do `Profile`: levá −23,7° / −0,7° / 0,491 m (`legacy`), pravá −21,9° / +0,15° / 0,493 m; proti dřívějšku nosem dolů o 2,0–2,3° (traversability-grid.md) (25. 12. 2026)
+- [ ] Po opravě: jízda a `ARBot.Analyze montaz --od=<den opravy>`, ověřit montáž zapsanou 25. 12. 2026 do `Profile` ze stání (sklon se mění s ostruhou ~1,8–2,5°; `vid-kalibrace-kamer-bias`). ⚠️ Pustit i `rozkladkoridoru`: od 29. 9. jsou směry hran při stejné vzdálenosti níž (vpravo o 0,3–0,7°, vlevo o 1–2°; 24. 11. 2026), což samotné sklopení vysvětlit nemůže — po opravě se má posun změnit
 
-[traversability-grid.md](traversability-grid.md), [MontazReport.cs](../Src/ARBot.Analyze/MontazReport.cs) · DevLog [2026-10-13](devlog.md#2026-10-13)
+[traversability-grid.md](traversability-grid.md), [MontazReport.cs](../Src/ARBot.Analyze/MontazReport.cs) · DevLog [2026-10-13](devlog.md#2026-10-13), [2026-12-25](devlog.md#2026-12-25)
 
 <a id="hw-vn100-vpe-ladeni"></a>
 ### ⬜ Ladění VPE ve VN100 — kanál náklonu a bias gyra, ne magnetometr; nejdřív měřitelnost a dotaz na VectorNav
@@ -2892,6 +2899,19 @@ Autor 14. 10. 2026: „VPE je možné poladit, jsou tam nějaké filtry a masky.
 - [ ] Když Stop vzdal čekání, teardown odložit na vlákno kamery (příznak + hák na konci Process), ne bourat z cizího vlákna; test falešného senzoru s blokujícím GetMeasurement; na zařízení nebo ve Windows UI SetNoHW během reconnectu D435
 
 [plan-drive-hold.md](plan-drive-hold.md), [hardware.md](hardware.md) · DevLog [2026-11-09](devlog.md#2026-11-09)
+
+<a id="hw-nabijeci-konektor"></a>
+### ⬜ Nabíjecí konektor DC 5,5/2,5 mm se při nabíjení přes 5 A hřeje — náhrada s katalogovým proudem
+
+`hw-nabijeci-konektor` · vada · **otevřeno** · nalezeno 23. 12. 2026
+
+Při nabíjení teče souosým konektorem 5,5/2,5 mm přes 5 A a konektor se hřeje (autor, 23. 12. 2026). Běžné souosé konektory jsou na 5 A s přechodovým odporem v desítkách mΩ. Rešerše katalogových listů výrobců (hardware.md, „Napájení — trakční baterie"): Anderson Powerpole PP15/45 (kontakt 15A/30A/45A podle průřezu, 0,6–0,9 mΩ, stříbřené 10 000 spojení), Amass XT60E1-M (20 A, 0,60 mΩ, ale jen 100 spojení), GlobTek JACK-L-PANEL-8A(R) (5,5 × 2,5 mm, 8 A, až 30 mΩ, zástrčka nabíječky zůstane). 25. 12. doplněny konektory dvoupólové samy od sebe s panelovou verzí: Weipu SP17 2B (15 A, 2,5 mΩ, IP68, šroubení, 500 spojení) a Neutrik XLR NC3FD-L-1 + NC3MXX (16 A, do 5 mΩ, západka, IP40, přes 1 000 spojení). speakON vyřazen (výrobce zakazuje jako napájecí konektor), Deutsch DT bez proudu v listu výrobce. Weipu SP17 2B v Praze ve skladu nikdo nemá (jen TME zásilkou, panelová zásuvka tam nebyla skladem); v GME Praha Karlín je KLS W21 2pól (30 A, 1 mΩ, 500 spojení, list výrobce KLS).
+
+- [x] Rešerše náhrad s proudem z katalogového listu výrobce, doporučení Powerpole PP15/45 se stříbřenými kontakty (23. 12. 2026)
+- [x] Dvoupólové panelové konektory s proudem z listu výrobce (Weipu SP17 2B, Neutrik XLR); doporučení Weipu venku, XLR jinak (25. 12. 2026)
+- [ ] Rozhodnout a osadit konektor na robot i nabíječku; po prvním nabíjení zkontrolovat teplotu konektoru
+
+[hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23), [2026-12-25](devlog.md#2026-12-25)
 
 <a id="hw-usb-rozpad-23-12"></a>
 ### ⬜ Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly
@@ -3026,6 +3046,34 @@ Nová BMS JBD-SP04S020 (60 A, objednána 8. 10. 2026) hlásí stav nabití z po�
 - [ ] Fáze 5 (volitelně) — `ARBot.Analyze battery`: spotřeba ze záznamu (průměrný a špičkový proud, Wh/km)
 
 [plan-bms-jbd.md](plan-bms-jbd.md), [plan-bms-jbd-kroky.md](plan-bms-jbd-kroky.md), [hardware.md](hardware.md), [Katalogový list JBD-DP04S007 V1.5](BMS/JBD-DP04S007_V1.5-LiFePO4-Specification_Sheet.pdf), [deploy/bmsprobe.py](../deploy/bmsprobe.py), [deploy/bmsprobe_ble.py](../deploy/bmsprobe_ble.py), [deploy/wifibttest.py](../deploy/wifibttest.py) · DevLog [2026-10-08](devlog.md#2026-10-08), [2026-12-10](devlog.md#2026-12-10), [2026-12-22](devlog.md#2026-12-22)
+
+<a id="hw-pohon-obraceny-smer"></a>
+### 🧪 Po složení robotu jedou kola na povel „vzad“ dopředu
+
+`hw-pohon-obraceny-smer` · vada · **v kódu, na HW neověřeno** · nalezeno 25. 12. 2026 · vyřešeno 25. 12. 2026
+
+Povel couvat 0,1 m/s (`VAR 3` kladné, tedy totéž, co posílá `SDC2160Ex.Drive` pro jízdu vzad) roztočil 25. 12. 2026 kola dopředu (autor u robotu); robot stál předkem u stěny a kola se protočila. Enkodéry přitom hlásily 47 cm vzad, takže regulace v jednotce i znaménko enkodérů spolu souhlasí a obrácený je celek proti robotu: řízení by jelo opačně a odometrie by měla opačné znaménko. Proud byl po celou dobu až 10,9 A, po zastavení ~6 A, protože jednotka drží polohu i pod nouzovým zastavením (`!EX` ho srazil na nulu). **Příčina: prohozené strany pohonu.** Ručně otočené levé kolo dopředu (půl otáčky) změnilo kanál 1 o −904 pulzů a kanál 2 vůbec; odtažení robotu dozadu změnilo kanály o +516 / −523. Levé kolo je tedy na kanálu 1 (vpřed záporně) a pravé na kanálu 2 (vpřed kladně), driver to má naopak. Obrácený je proto jen směr vpřed/vzad, zatáčení i natočení z kol (součet kanálů) zůstává správně. Oprava v kódu: `VAR 3` s opačným znaménkem, levý enkodér `−C1`, pravý `+C2`. Dokud směr není ověřený s koly ve vzduchu, nesmí se spustit žádná mise; po prohození kabelů motorů zpět by robot jel obráceně.
+
+- [x] Určit příčinu: s vypnutým výkonem otočit rukou levé kolo dopředu a přečíst, který kanál enkodéru se změní a jakým směrem (25. 12. 2026)
+- [x] Opravit v kódu (`SDC2160Ex`: `VAR 3` kladně = vpřed, levé kolo `−C1`, pravé `+C2`; testy směru) a nasadit (1.0.358.25515) (25. 12. 2026)
+- [x] Ověřit směr s koly ve vzduchu: přímý povel `VAR 3` +46 (0,1 m/s, 2 s) roztočil obě kola dopředu (autor), se znaménky nového driveru +198 / +198 mm, proud do 0,4 A (25. 12. 2026)
+- [ ] Ověřit krátkou jízdou po zemi pod runtime (směr, zatáčení, odometrie)
+
+[SDC2160Ex.cs](../Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs) · DevLog [2026-12-25](devlog.md#2026-12-25)
+
+<a id="hw-vn100-vzhuru-nohama"></a>
+### 🧪 VN100 je po složení robotu vzhůru nohama — nový registr 26 a převod kalibrace magnetometru
+
+`hw-vn100-vzhuru-nohama` · vada · **v kódu, na HW neověřeno** · nalezeno 25. 12. 2026 · vyřešeno 25. 12. 2026
+
+Senzor je po přestavbě vzhůru nohama, osy X dozadu, Y vlevo, Z dolů. Registr 26 ve flash platil pro starou montáž (`diag(-1,1,-1)`), takže `ω_z` mělo obrácené znaménko. První oprava 25. 12. 2026 (jednotková matice) byla špatně, protože tíž ve stání osu otočení nerozliší; našla to zkouška rukou proti kamerám. Teď je ve flash `diag(-1,-1,1)` a klopení sedí (−9,56° proti 9,7–9,9° dolů z kamer). `MagCalResult.FluToSensor` je nově `diag(−1,+1,−1)`. Kalibrace magnetometru v registru 23 pro otočený senzor neplatí.
+
+- [x] Zapsat registr 26 = `diag(-1,-1,1)` do flash a přečíst po resetu (25. 12. 2026)
+- [x] Ověřit osy rukou: sklonění dopředu proti kamerám, otočení vlevo (25. 12. 2026)
+- [x] Změnit `MagCalResult.FluToSensor` a `MagCalVnBiasTests` na novou montáž a nasadit (1.0.358) (25. 12. 2026)
+- [ ] Venku nová kalibrace magnetometru (`mission=magcal`); ověří i odvozený `FluToSensor`
+
+[imu-and-frames.md](imu-and-frames.md) · DevLog [2026-12-25](devlog.md#2026-12-25)
 
 <a id="hw-orangepi-bringup"></a>
 ### ✅ Zprovoznění cílové desky Orange Pi 5 Ultra (Armbian, RealSense, USB, SPI, GPU, WiFi)

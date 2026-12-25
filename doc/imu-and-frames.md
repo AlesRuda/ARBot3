@@ -69,7 +69,37 @@ Driver je jeden, v `ARBot.HAL/Devices/AHRS/` (ASCII driver `VN100IMU` se nepouž
   převádí na ENU math (`Azimut2Orientation`) a surové gyro/accel/mag **FRD→FLU**
   (negace Y, Z → `AngularVelocity.Z` je rovnou ENU yaw rate CCW+, `Acceleration.Z` +g nahoru).
 
-### Montáž a reference frame na konkrétním robotu (ověřeno)
+### Montáž od 25. 12. 2026: senzor je vzhůru nohama, registr 26 = `diag(-1,-1,1)`
+
+Po složení robotu je VN100 vzhůru nohama: **X dozadu, Y vlevo, Z dolů** (proti dřívějšku otočený
+o 180° kolem podélné osy robotu). Registr 26 je od 25. 12. 2026 ve flash `diag(-1,-1,1)`
+(do té doby `diag(-1,1,-1)`); po `VNRST` se ze sledovaných registrů lišil jen on.
+
+⚠️ **Tíž ve stání osu otočení nerozliší.** Otočení kolem příčné a kolem podélné osy dají v rovině totéž,
+liší se až klopením a kurzem o 180°. První zápis (jednotková matice, podle popisu „kolem osy y“) byl proto
+špatně a asi půl hodiny ve flash; našla to zkouška rukou:
+
+| robot skloněný dopředu | klopení |
+|---|---|
+| obě kamery proti rovině podlahy (sklon −8,7° / −8,6°, děleno cos 29°) | předek o 9,7–9,9° níž |
+| VN100 s jednotkovou maticí | **+9,57°** (předek nahoru, špatně) |
+| VN100 s `diag(-1,-1,1)`, tatáž poloha | **−9,56°** |
+
+Otočení vlevo zmenšilo azimut (77,4 → 56,0°), jak má; to platí pro obě matice, směr kurzu určilo klopení.
+
+- V klidu s ostruhou vzadu je senzor vůči tíži skoro rovně: klopení **+0,14°**, roll **+0,07°** (přepočteno
+  na správnou matici), i když jsou kamery sklopené (viz [traversability-grid.md](traversability-grid.md)).
+  Sklon podlahy se tím neoddělí. `|a|` 9,82 proti g 9,81 — kalibrace akcelerometru (registr 25, v rámci
+  čidla) platí dál.
+- ⚠️ **Kurz nemá platnou kalibraci:** registr 23 je v rámci čidla a železo robotu je vůči otočenému čidlu
+  jinde. V místnosti (`|B|` 0,85 G proti 0,49) se to posoudit nedá, chce to `mission=magcal` venku.
+- S registrem 26 se změnil i `MagCalResult.FluToSensor`, z `diag(−1, −1, +1)` na `diag(−1, +1, −1)`
+  (odvozeno z rámců, na senzoru nezměřeno; hlídá `MagCalVnBiasTests`). `ARBot.Analyze magcal` nad
+  staršími záznamy proto tiskne čísla pro dnešní montáž, ne pro tehdejší.
+
+Registr `hw-vn100-vzhuru-nohama`.
+
+### Montáž a reference frame na konkrétním robotu (do 23. 12. 2026)
 
 - Fyzická montáž VN100: **X dozadu**, Y vpravo, Z nahoru.
 - Na senzoru je uložená (ve flash, přežívá vypnutí) **reference frame rotation
