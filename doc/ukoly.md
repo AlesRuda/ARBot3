@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **295**: otevřeno **51** · v kódu, na HW neověřeno **49** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **296**: otevřeno **52** · v kódu, na HW neověřeno **49** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -63,6 +63,7 @@ Témat celkem **295**: otevřeno **51** · v kódu, na HW neověřeno **49** · 
 | otevřeno | Hardware a senzory | [Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly](#hw-usb-rozpad-23-12) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením](#prov-motor-odpojeny-hlasi-ok) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby](#prov-uart-mrtvy-port-po-usb) | 23. 12. 2026 |  |
+| otevřeno | Lokální mapa a plánování | [Vyhýbání, kterému lidé rozumí — včas, přednostně doprava, s větším odstupem a s blinkrem předem](#lp-vyhybani-citelne-pro-lidi) | 26. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Náklon robota jde mimo fúzi (řídicí smyčka bere poslední došlé IMU)](#lok-ekf-pitch-roll-stav) | 11. 8. 2026 |  |
 | v kódu, na HW neověřeno | Vidění | [Okluzní pravidlo zahazuje většinu barevných vzorků](#vid-inshadow-zahazuje-vzorky) | 14. 8. 2026 | [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) |
@@ -1319,6 +1320,22 @@ Nalezeno druhým kolem revize opravy (d) (`lp-kolize-pri-stani`), reprodukováno
 - [ ] Změřit na záznamech: kolikrát po zastarání dráhy rotace pokračovala při nulovém dopředném příkazu a jak dlouho (`ARBot.Analyze hold`)
 
 [ControlLoop.cs](../Src/ARBot.Common/Runtime/ControlLoop.cs), [occupancy-and-local-planning.md](occupancy-and-local-planning.md) · DevLog [2026-10-11](devlog.md#2026-10-11)
+
+<a id="lp-vyhybani-citelne-pro-lidi"></a>
+### ⬜ Vyhýbání, kterému lidé rozumí — včas, přednostně doprava, s větším odstupem a s blinkrem předem
+
+`lp-vyhybani-citelne-pro-lidi` · záměr · **otevřeno** · nalezeno 26. 12. 2026
+
+Záměr autora: člověk jdoucí proti robotu má s předstihem poznat, co robot udělá, a robot má uhýbat dřív než na poslední chvíli. Rozhodnuto: uhýbá **přednostně doprava**, doleva jen když vpravo není místo. Plánovač do 26. 12. 2026 stranu nepreferoval, hledal nejrychlejší cestu a plnou rychlostí jel už 0,55 m od překážky (střed robotu); hloubka končí na 5,5 m a pohyb překážky nezná. **Měření 26. 12. 2026** (jednorázový skript; překážka = samostatná skvrna hloubkového kanálu do 1,5 m v přímém směru na mrkev, lidé od ostatních překážek neodlišení, rychle jdoucí člověk se sledováním může ztratit): Robotour 2026, 53 překážek projetých do 1,5 m — nejmenší vzdálenost středu robotu p50 0,61 m (p10 0,51), objíždění začalo p50 1,2 m před překážkou a 2,0 s před nejbližším bodem, vpravo 34 / vlevo 19, **stranu změnil u 11 %**. Přebíhání ze strany na stranu tedy není hlavní vada, tou je pozdní a těsné objetí. **Blinkry** (4 jízdy 29. 9. a 1. 10., 61 zatáček ≥ 30° za 4 s): dnešní pravidlo z povelu rozsvítí 15×/min a 75 % je zbytečných, předstih p50 0,5 s; směr naplánované cesty (výhled 2 s, aspoň 2 m, 20°, trvá 0,3 s) 2,6×/min, 32 % zbytečných, předstih 0,8 s, zachytí 72 %. Delší výhled předstih nepřidá, plán se mění skokem. Odbočky se proto mají brát z trasy po mapě (`GraphNavigationMsg`), vyhýbání ze zvolené strany, ne z úhlu (odklon z 5,5 m je jen ~6°).
+
+- [x] Změřit dnešní objíždění překážek a předstih blinkrů na záznamech (26. 12. 2026)
+- [x] Plánovač: volba strany přednostně vpravo, její držení, větší odstup, kde je místo; přepínatelné parametrem (`avoidside=`, `avoiddist=`); ověřeno testy v uzavřené smyčce a přehráním záznamů (26. 12. 2026)
+- [ ] Na robotu: změřit čas výpočtu na Pi (plán s objížděním hledá 2–3×) a projet objetí stojící i jdoucí osoby, A/B proti `avoidside=off`
+- [x] Blinkry předem (`TurnSignal`, `blinkers=ahead|command`): vyhýbání ze zvolené strany, odbočky z trasy po mapě (předstih p50 5,7–7,7 s, 1 ze 14 zbytečná), jinak směr dráhy (30 % zbytečných místo 75 %), svítit do konce manévru (26. 12. 2026)
+- [ ] Blinkry ověřit na robotu: strany, odbočka na trase, objetí osoby
+- [ ] Zpomalit u lidí a začít dřív než v 5,5 m — potřebuje detekci lidí za jízdy (`vid-detekce-objektu`)
+
+[rozhodnutí 26. 12. 2026](decisions.md), [occupancy-and-local-planning.md](occupancy-and-local-planning.md) · DevLog [2026-12-26](devlog.md#2026-12-26)
 
 <a id="lp-freerun-stisnene-podminky"></a>
 ### 🧪 První FreeRun na železe ve stísněném prostoru skončil nárazem
@@ -2939,6 +2956,10 @@ Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozb
 - [x] Přepnout na SPI4: overlay `spi4-m2-cs0-spidev` na Pi (záloha `/boot/armbianEnv.txt.bak-20261011`), kód `/dev/spidev4.0`, setup skript a dokumentace (11. 10. 2026)
 - [x] Problikávání (mezera uprostřed snímku): časování 3,2 MHz / 4 sub-bity (`PulseConfig.OrangePi`) — na zařízení ověřeno skriptem, ne runtime (11. 10. 2026)
 - [x] Nasazeno (1.0.283.26181): KnightRider ve fázi čekání bez chyb. První verze (data od prvního bajtu přenosu) nechávala občas PRVNÍ LED rozsvícenou červeně (sedí na ztracený první bit snímku) — přidán nulový úvod 120 B (307 µs, `LeadingZeroBytes`), pak v pořádku (11. 10. 2026)
+- [x] První LED ukazuje barvu o jeden snímek pozdě (video autora 25. 12. 2026: tmavá, když má svítit naplno, naplno o krok později; ostatní LED správně). Výklad: linka po přenosu nestojí v nule, takže první LED nedostane reset a snímek převezme až s úvodem dalšího. Přidán nulový závěr 120 B za daty (`TrailingZeroBytes`), test; vysvětluje i říjnové „zůstala červená“ (25. 12. 2026)
+- [ ] Nasadit a ověřit na robotu, že první LED svítí ve stejném kroku jako ostatní (robot 25. 12. po zjištění nebyl na síti)
+- [x] Přední blinkry (autor 25. 12. 2026): krajních 5 LED předního pásku na straně zatáčení, ve stejném kroku jako zadní; pásek začíná vpravo, tedy pravý = LED 0–4, levý = 11–15; při nouzovém zastavení neblikají. Testy, na robotu neběželo (25. 12. 2026)
+- [ ] Ověřit na robotu strany předních i zadních blinkrů
 - [ ] Ověřit na zařízení stavy za jízdy: Alert při čekání na stop, brzda, blinkry, couvání, nouzové zastavení
 
 [OrangePi5Ultra/POSTUP.md](../OrangePi5Ultra/POSTUP.md), [deploy/README.md](../deploy/README.md) · DevLog [2026-06-23](devlog.md#2026-06-23), [2026-07-07](devlog.md#2026-07-07), [2026-09-28](devlog.md#2026-09-28), [2026-10-11](devlog.md#2026-10-11)

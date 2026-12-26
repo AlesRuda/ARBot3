@@ -127,7 +127,7 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
 ## Doménová dokumentace
 
 - [doc/configuration.md](doc/configuration.md) — **konfigurace aplikace**: registr parametrů
-  (`ARBot.Common/Configuration`, 115 klíčů s popisem a typem (11. 10. 2026)), profily `klíč=hodnota` (`config=cesta`)
+  (`ARBot.Common/Configuration`, 134 klíčů s popisem a typem (26. 12. 2026)), profily `klíč=hodnota` (`config=cesta`)
   a panel *Tools → Konfigurace* s výpisem všech parametrů, jejich **původu** a uložením profilu.
   Precedence **default → soubor → příkazová řádka** (příkazová řádka přebíjí schválně, jinak by
   přestalo platit skriptované A/B měření). **Neznámý klíč nebo neplatná hodnota v profilu je chyba
@@ -887,6 +887,10 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   **nedržel tvrdý odstup**, ale časová kontrola, která rohy neviděla. Rohy se musí počítat nad
   výsledkem prvního průchodu, **ne nad buňkami A\*** (rastr šikmé čáry má rohy všude). ⚠️ Na HW
   neběželo (`lp-schody-v-uzine-regulator-brzdi`).
+  ✅ **Od 26. 12. 2026 objíždí samostatné překážky přednostně VPRAVO** (`avoidside=`, výchozí `right`;
+  `avoiddist=` 1 m od středu, měkký): vlevo jen když vpravo není místo, zvolená strana se drží, uhýbá se
+  pár metrů předem — aby lidé věděli, co robot udělá. Přehrání nad Robotourem: odstup plánu p50 0,50 → 0,71 m,
+  výpočet u těch ~12 % plánů dražší. **Blinkry od téhož dne blikají dopředu** (`blinkers=`, `TurnSignal`): strana objíždění, odbočka na trase, jinak směr dráhy. ⚠️ Na HW neběželo, čas na Pi neměřen (`lp-vyhybani-citelne-pro-lidi`).
   ✅ **Od 10. 10. 2026 je okluze barvy podle výšky** (`colorshadow=`, výchozí `height`, `first` = původní):
   barvu za překážkou nezahodí celou, jen zem do `e·Cz/(Cz − zT)` (absolutní výšky v rámci robotu, vrchol
   `MeanZ + √3·StdZ`, bez sebestínění). Zahozeno 45,7 → 35,3 % barevných vzorků (46 jízd, z toho čtyři po sklopení kamer

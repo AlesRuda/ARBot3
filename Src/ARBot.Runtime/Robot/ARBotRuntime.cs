@@ -463,7 +463,8 @@ namespace ARBot.Robot
             // most vrati klidovy stav (jinak by po zastaveni svitil posledni blinkr). Viz NeoPixelBridge.
             if (hw.NeoPixel != null)
             {
-                var neoBridge = new NeoPixelBridge(hw.NeoPixel);
+                var neoBridge = new NeoPixelBridge(hw.NeoPixel,
+                    ParamRegistry.Blinkers.Value == "ahead" ? new TurnSignal() : null);
                 var neoConn = stream.Connect(neoBridge);
                 connections.Add(new DisposeBoth(neoConn, neoBridge));
             }
@@ -630,6 +631,13 @@ namespace ARBot.Robot
             plannerCfg.CornerEpsilonMargin = Profile.PathEpsilonMargin;
             if (!plannerCfg.SmoothCorners)
                 Trace.WriteLine("smoothcorners=false: vyhlazovani bez druheho pruchodu pres rohy (A/B).");
+
+            // avoidside=/avoiddist= objizdeni samostatnych prekazek prednostne vpravo (ObstacleAvoidance).
+            plannerCfg.AvoidPreferRight = ParamRegistry.AvoidSide.Value == "right";
+            plannerCfg.AvoidPassDistM = ParamRegistry.AvoidDist.Value;
+            Trace.WriteLine(plannerCfg.AvoidPreferRight
+                ? $"avoidside=right: samostatne prekazky se objizdeji prednostne vpravo, odstup {plannerCfg.AvoidPassDistM:F2} m."
+                : "avoidside=off: strana objezdu se nevybira, jen nejrychlejsi draha (A/B).");
 
             // wedgefill= sirka klinu mezi zornymi poli barvy, ve kterem se dopisuje semantika
             // interpolaci z okoli (0 = vypnuto, puvodni chovani). Viz WedgeFiller.

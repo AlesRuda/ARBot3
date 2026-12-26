@@ -55,6 +55,8 @@ namespace ARBot.Common.Occupancy
         private readonly WedgeFiller wedge;
         private readonly ClearanceField field;
         private readonly LocalPathPlanner planner;
+        /// <summary>Volba a drzeni strany objezdu (<c>avoidside=right</c>); vznikne az s prvnim cilem.</summary>
+        private ObstacleAvoidance avoidance;
         private readonly TimeSpan gridMsgPeriod;
         private readonly PoseJumpDetector poseJump = new PoseJumpDetector();
 
@@ -381,6 +383,7 @@ namespace ARBot.Common.Occupancy
             if (poseJump.Check(pose.X, pose.Y, pose.Theta, pose.V, pose.Omega, pose.TimeStamp))
             {
                 grid.Clear();
+                avoidance?.Reset();
                 GridResets++;
                 // Stopa do Trace (lp-mazani-gridu-bez-stopy): do 9. 10. 2026 se jen zvysilo
                 // pocitadlo a smazani se dohledavalo z propadu znamych bunek ve snapshotech.
@@ -421,6 +424,7 @@ namespace ARBot.Common.Occupancy
                 activePathIsEscape = false;
                 activeRegulator = null;
                 if (Frame == LocalFrame.Odom) grid.Clear();
+                avoidance?.Reset();
 
                 var loopToStop = ControlLoop;
                 if (loopToStop != null) loopToStop.Regulator = null;   // null = stat (bezpecny stav)
@@ -488,7 +492,16 @@ namespace ARBot.Common.Occupancy
 
             if (goal)
             {
-                plan = planner.Plan(grid, field, pose.X, pose.Y, pose.Theta, gx, gy, gr);
+                // Objizdeni samostatne prekazky na drzene strane (avoidside=). Drzi se jen strana,
+                // draha se i tak pocita cela znovu.
+                AvoidanceTarget target = null;
+                if (planner.Config.AvoidPreferRight)
+                {
+                    avoidance ??= new ObstacleAvoidance(planner.Config);
+                    target = avoidance.Update(grid, pose.X, pose.Y, gx, gy, frame.TimeStamp);
+                }
+                plan = planner.Plan(grid, field, pose.X, pose.Y, pose.Theta, gx, gy, gr, target);
+                if (target != null) avoidance.Commit(plan.AvoidSide);
                 plan.TimeStamp = frame.TimeStamp;
 
                 // (5) Predani nizsi smycce.

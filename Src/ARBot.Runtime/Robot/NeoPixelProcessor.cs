@@ -31,15 +31,20 @@ namespace ARBot.Robot
             public Color Col2;
         }
 
-        /// <summary>Index prvni LED prednich svetel (16 LED: FrontStart..FrontStart+15).</summary>
-        private int FrontStart = 0;
+        /// <summary>Index prvni LED prednich svetel (16 LED: FrontStart..FrontStart+15). Pasek zacina
+        /// na PRAVE strane robota (autor 25. 12. 2026), LED 15 je vlevo.</summary>
+        private const int FrontStart = 0;
+        /// <summary>Pocet LED prednich svetel.</summary>
+        internal const int FrontCount = 16;
+        /// <summary>Pocet LED jednoho blikace (vzadu cely pasek, vpredu krajni LED na strane zataceni).</summary>
+        internal const int BlinkerCount = 5;
         /// <summary>Index prvni LED praveho blikace (5 LED).</summary>
         private int RightBlinkerStart = 16;
         /// <summary>Index prvni LED leveho blikace (5 LED).</summary>
         private int LeftBlinkerStart = 21;
 
         /// <summary>Barva blikacu - oranzova.</summary>
-        private Color BlinkerColor = new Color(0xff, 0x80, 0);
+        private static readonly Color BlinkerColor = new Color(0xff, 0x80, 0);
         /// <summary>Barva brzdovych svetel - cervena.</summary>
         private Color BreakColor = new Color(0xff, 0, 0);
         /// <summary>Barva svetel pri couvani - bila.</summary>
@@ -49,7 +54,7 @@ namespace ARBot.Robot
         /// <summary>Modra slozka prednich svetel (napr. Alert).</summary>
         private Color FrontBlueColor = new Color(0, 0, 0xff);
         /// <summary>Zhasnuta LED - cerna.</summary>
-        private Color DarkColor = new Color(0, 0, 0);
+        private static readonly Color DarkColor = new Color(0, 0, 0);
 
         /// <summary>Rezimy zobrazeni prednich svetel.</summary>
         public enum FrontLightsEnum
@@ -140,7 +145,36 @@ namespace ARBot.Robot
             // Zakladni barva LED: pri couvani bila (vnitrni LED), pri brzdeni cervena (vnejsi LED), jinak zhasnuto.
             Color c = lightIdx < 3 && Backward ? BackwardColor : (lightIdx > 2 && Break ? BreakColor : DarkColor);
             // Blikac: dokud faze "val" neprejela pres tuto LED, sviti oranzove; jinak zakladni barva (bezici stopa).
-            return lightIdx >= val || lightIdx < val-5 ? BlinkerColor : c;
+            return BlinkerLit(val, lightIdx) ? BlinkerColor : c;
+        }
+
+        /// <summary>
+        /// Sviti LED blikace v dane fazi? Stopa bezi zevnitr ven, spolecna pro zadni i predni blikace.
+        /// </summary>
+        /// <param name="val">Faze bezici stopy (0..9); 5 = zhasnuto.</param>
+        /// <param name="lightIdx">Poradi LED od vnitrni (0) ke krajni (4).</param>
+        private static bool BlinkerLit(int val, int lightIdx) => lightIdx >= val || lightIdx < val - 5;
+
+        /// <summary>
+        /// Prekryje kraj predniho pasku blikacem na strane zataceni, aby zamer robota byl videt i zepredu.
+        /// Nesvitici LED blikace je TMAVA, ne z efektu pod nim - cerveny bod KnightRider by v ni rusil.
+        /// Zbytek predniho pasku zustava, jak je.
+        /// </summary>
+        /// <param name="pixels">Snimek k odeslani; NESMI to byt pole, ze ktereho KnightRider pocita dosvit
+        /// (oranzova by se do nej propsala).</param>
+        /// <param name="right">Blikat vpravo (zacatek pasku).</param>
+        /// <param name="rightVal">Faze praveho blikace, stejna jako vzadu.</param>
+        /// <param name="left">Blikat vlevo (konec pasku).</param>
+        /// <param name="leftVal">Faze leveho blikace, stejna jako vzadu.</param>
+        internal static void OverlayFrontBlinkers(Color[] pixels, bool right, int rightVal, bool left, int leftVal)
+        {
+            for (int i = 0; i < BlinkerCount; i++)
+            {
+                if (right)
+                    pixels[FrontStart + BlinkerCount - 1 - i] = BlinkerLit(rightVal, i) ? BlinkerColor : DarkColor;
+                if (left)
+                    pixels[FrontStart + FrontCount - BlinkerCount + i] = BlinkerLit(leftVal, i) ? BlinkerColor : DarkColor;
+            }
         }
 
         /// <summary>
@@ -205,12 +239,18 @@ namespace ARBot.Robot
 
                     while (!CancelTask)
                     {
+                        // Priznaky se ctou jednou za krok, aby predek i zadek vysly ze stejneho stavu.
+                        bool left = LeftBlinker, right = RightBlinker;
+
                         // Pokud blikac nesviti, "zaparkujeme" fazi na 5 -> RearColor da zakladni barvu (bez bezici stopy).
-                        if (!LeftBlinker)
+                        if (!left)
                             leftBlinkerVal = 5;
 
-                        if (!RightBlinker)
+                        if (!right)
                             rightBlinkerVal = 5;
+
+                        // Faze pro tento krok (nize se posouvaji) - predni blikace bezi soubezne se zadnimi.
+                        int leftVal = leftBlinkerVal, rightVal = rightBlinkerVal;
 
                         // Pravy blikac - 5 LED v obracenem poradi (lightIdx 4..0).
                         pixels[RightBlinkerStart] = RearColor(idx, rightBlinkerVal, 4);
@@ -316,7 +356,15 @@ namespace ARBot.Robot
                         // ⚠️ Vyjimka z driveru (SPI zmizelo, prava) by drive tiše ukoncila Task
                         // a pasek by zamrzl na poslednim snimku bez jedine stopy. Hlasi se do
                         // Trace skrcene (20x/s by zaplavilo zaznam) a smycka jede dal.
-                        try { driver.Send(pixels); }
+                        // Predni blikace do KOPIE: z pixels pocita KnightRider dosvit. Pri nouzovem
+                        // zastaveni robot nikam nejede (vzadu ma majak prednost taky).
+                        var frame = pixels;
+                        if ((left || right) && !EmergencyStop)
+                        {
+                            frame = (Color[])pixels.Clone();
+                            OverlayFrontBlinkers(frame, right, rightVal, left, leftVal);
+                        }
+                        try { driver.Send(frame); }
                         catch (Exception ex) { hlasic.Hlas("NeoPixel: zapis na pasek selhal", ex); }
                         Thread.Sleep(50);
                     }

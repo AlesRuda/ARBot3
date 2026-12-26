@@ -17,7 +17,9 @@ namespace ARBot.Robot
     /// <see cref="BrakeDropMps"/>; navic (ARBot3) <b>drzene zastaveni</b>
     /// (<see cref="DriveCommandMsg.Held"/>). Pokles se podrzi <see cref="BrakeHold"/>, jinak by
     /// pri 10 Hz taktu a 20 Hz animaci jen probliknul,</item>
-    /// <item><b>blinkry</b> = prikazana rotace nad ±<see cref="BlinkerRadPerSec"/> (+ = vlevo),</item>
+    /// <item><b>blinkry</b> = od 26. 12. 2026 dopredu podle planu (<see cref="TurnSignal"/>); pravidlo
+    /// z ARBot2 (prikazana rotace nad ±<see cref="BlinkerRadPerSec"/>, + = vlevo) zustava za
+    /// <c>blinkers=command</c>. Vzadu i na kraji predniho pasku (od 25. 12. 2026),</item>
     /// <item><b>nouzove zastaveni</b> = <see cref="DriveCommandMsg.EmergencyStop"/>,</item>
     /// <item><b>predni svetla</b> = <c>Alert</c>, kdyz mise ceka, az obsluha STISKNE nouzove
     /// zastaveni (ARBot2 <c>WaitStop</c>); jinak <c>KnightRider</c>.</item>
@@ -40,12 +42,16 @@ namespace ARBot.Robot
         public const double BlinkerRadPerSec = 0.2;
 
         private readonly NeoPixelProcessor leds;
+        private readonly TurnSignal signal;
         private double? lastSpeed;
         private DateTime brakeUntil = DateTime.MinValue;
 
-        public NeoPixelBridge(NeoPixelProcessor leds)
+        /// <param name="leds">Procesor pasku.</param>
+        /// <param name="signal">Blinkry dopredu podle planu; <c>null</c> = podle prikazane rotace.</param>
+        public NeoPixelBridge(NeoPixelProcessor leds, TurnSignal signal = null)
         {
             this.leds = leds ?? throw new ArgumentNullException(nameof(leds));
+            this.signal = signal;
         }
 
         /// <inheritdoc/>
@@ -55,6 +61,15 @@ namespace ARBot.Robot
             {
                 case DriveCommandMsg d:
                     OnDrive(d);
+                    break;
+                case RobotStateMsg s:
+                    signal?.Post(s);
+                    break;
+                case LocalPlanMsg p:
+                    signal?.Post(p);
+                    break;
+                case GraphNavigationMsg g:
+                    signal?.Post(g);
                     break;
                 case MissionMsg m:
                     SetFront(MissionStatusText.WaitFor((RobotourPhase)m.Phase, (RobotourStop)m.Stop));
@@ -73,8 +88,10 @@ namespace ARBot.Robot
 
             leds.Backward = d.Speed < 0;
             leds.Break = d.Held || d.TimeStamp < brakeUntil;
-            leds.LeftBlinker = d.RotationSpeed > BlinkerRadPerSec;
-            leds.RightBlinker = d.RotationSpeed < -BlinkerRadPerSec;
+            int side = signal != null ? signal.Update(d.TimeStamp, d.Held || d.EmergencyStop)
+                     : d.RotationSpeed > BlinkerRadPerSec ? 1 : d.RotationSpeed < -BlinkerRadPerSec ? -1 : 0;
+            leds.LeftBlinker = side > 0;
+            leds.RightBlinker = side < 0;
             leds.EmergencyStop = d.EmergencyStop;
         }
 

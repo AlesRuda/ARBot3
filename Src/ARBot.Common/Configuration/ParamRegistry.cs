@@ -214,6 +214,21 @@ namespace ARBot.Common.Configuration
               + "Kdyz je >= Profile.PrefDist, PrefDist se posune nad nej se zachovanym rozestupem "
               + "(s hlaskou), jinak by LocalPlannerConfig.Validate() shodil start. "
               + "Default je hodnota z Profile.", ParamParsers.Kladne);
+        public static readonly StringParam AvoidSide = Vycet("avoidside", "right", new[] { "right", "off" }, K_RIZENI,
+              "Objizdeni samostatne prekazky (clovek, lavicka; do 1,5 m): 'right' (vychozi od 26. 12. 2026) = "
+              + "prednostne VPRAVO, vlevo jen kdyz vpravo neni misto nebo by to zdrzelo o vic nez 5 s; zvolena "
+              + "strana se drzi, robot uhne uz par metru predem a s odstupem avoiddist=. 'off' = puvodni "
+              + "chovani (nejrychlejsi draha bez ohledu na stranu) pro A/B. Tvrdy odstup safedist= se nemeni. "
+              + "Viz ObstacleAvoidance, lp-vyhybani-citelne-pro-lidi. NEOVERENO NA HW.");
+        public static readonly DoubleParam AvoidDist = Num("avoiddist",
+              Fmt(new LocalPlannerConfig().AvoidPassDistM), K_RIZENI,
+              "Zadany odstup STREDU robotu od objizdene prekazky [m] pri avoidside=right. Je mekky: v uzkem "
+              + "miste jede robot bliz, az na safedist=. Musi byt > 0.", ParamParsers.Kladne);
+        public static readonly StringParam Blinkers = Vycet("blinkers", "ahead", new[] { "ahead", "command" }, K_RIZENI,
+              "Podle ceho blikaji LED blinkry: 'ahead' (vychozi od 26. 12. 2026) = dopredu podle planu - strana "
+              + "objizdeni prekazky, odboceni na trase (4 s predem), jinak smer naplanovane drahy; "
+              + "'command' = puvodni pravidlo z ARBot2 (prikazana rotace nad 0,2 rad/s). Viz TurnSignal, "
+              + "lp-vyhybani-citelne-pro-lidi. NEOVERENO NA HW.");
         public static readonly DoubleParam CarrotRadius = Num("carrotradius", "0", K_RIZENI,
               "Polomer cilove zony BEZNE (prujezdni) mrkve [m]; 0 = mrkev je bod. Lokalni planovac "
               + "pak nemiri na presny stred, ale do zony - a A* vrati tu jeji bunku, ktera je "

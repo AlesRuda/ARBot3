@@ -131,6 +131,18 @@ namespace ARBot.Common.Occupancy
         /// <summary>Odstup bunky pod robotem od nejblizsi neprujezdne [m]; NaN = nevi se.</summary>
         public double StartClearanceM = double.NaN;
 
+        // --- Objizdeni samostatne prekazky (ObstacleAvoidance, od 26. 12. 2026) ---
+
+        /// <summary>Strana, po ktere plan objizdi prekazku: -1 vpravo, +1 vlevo
+        /// (<see cref="AvoidanceTarget"/>), 0 = nic neobjizdi.</summary>
+        public int AvoidSide;
+
+        /// <summary>Podelna vzdalenost robotu od blizsiho okraje objizdene prekazky [m]; NaN = zadna.</summary>
+        public double AvoidDistanceM = double.NaN;
+
+        /// <summary>Stred objizdene prekazky [m] v soustave planu; NaN = zadna.</summary>
+        public double AvoidX = double.NaN, AvoidY = double.NaN;
+
         // --- Diagnostika rychlostni obalky: PROC plan predepisuje zrovna takovou rychlost ---
         // Rychlost uzlu = max(MinCostSpeed, min(VClear(odstup, priblizovani), VBrake(freeAhead))).
         // Kdyz robot leze, je potreba vedet, ktery z clenu ji srazi - odstup od prekazek, mireni
@@ -241,6 +253,10 @@ namespace ARBot.Common.Occupancy
             GoalDistanceM = GoalDistanceM,
             StartBlock = (byte)StartBlock,
             StartClearanceM = StartClearanceM,
+            AvoidSide = (sbyte)AvoidSide,
+            AvoidDistanceM = AvoidDistanceM,
+            AvoidX = AvoidX,
+            AvoidY = AvoidY,
             ExpandedCells = ExpandedCells,
             ComputeMs = ComputeMs,
             CpuStart = (short)CpuStart,

@@ -62,6 +62,16 @@ namespace ARBot.Common.Logs
         /// <summary>Typovany pohled na <see cref="StartBlock"/>.</summary>
         public CellBlockReason StartBlockReason => (CellBlockReason)StartBlock;
 
+        // --- Objizdeni samostatne prekazky (verze 6, 26. 12. 2026) ---
+
+        /// <summary>Strana, po ktere plan objizdi prekazku: -1 vpravo, +1 vlevo, 0 = nic neobjizdi
+        /// (ve verzich do 5 vzdy 0 = nevi se).</summary>
+        public sbyte AvoidSide;
+        /// <summary>Podelna vzdalenost robotu od blizsiho okraje objizdene prekazky [m]; NaN = zadna.</summary>
+        public double AvoidDistanceM = double.NaN;
+        /// <summary>Stred objizdene prekazky [m] v soustave <see cref="Frame"/>; NaN = zadna.</summary>
+        public double AvoidX = double.NaN, AvoidY = double.NaN;
+
         // --- Rozpad rychlostni obalky PO UZLECH (verze 2) ---
         // Kazdy waypoint uz nese vyslednou Speed; tohle je jeji ROZPAD, tedy PROC je zrovna takova.
         // Po uzlech, ne jako minimum pres plan: rozdil mezi "leze uz u sebe" a "za dva metry se
@@ -171,6 +181,7 @@ namespace ARBot.Common.Logs
             w.Transform = FrameTransform.Identity;
             (w.RequestedGoalX, w.RequestedGoalY) = t.ToWorld(RequestedGoalX, RequestedGoalY);
             (w.ReachedGoalX, w.ReachedGoalY) = t.ToWorld(ReachedGoalX, ReachedGoalY);
+            if (!double.IsNaN(AvoidX)) (w.AvoidX, w.AvoidY) = t.ToWorld(AvoidX, AvoidY);
             if (WayPoints != null)
             {
                 w.WayPoints = new RegulatorWayPoint[WayPoints.Length];
@@ -206,8 +217,10 @@ namespace ARBot.Common.Logs
         /// <see cref="StartBlock"/>, <see cref="StartClearanceM"/> (hlidac uvaznuti,
         /// nav-uvaznuti-neohlasene).</para>
         /// <para><b>Verze 5</b> (2026-10-13) pridala jadro CPU na zacatku a konci vypoctu
-        /// (<see cref="CpuStart"/>, <see cref="CpuEnd"/>; lp-vykon-retezu-na-arm).</para></summary>
-        public const int FormatVersion = 5;
+        /// (<see cref="CpuStart"/>, <see cref="CpuEnd"/>; lp-vykon-retezu-na-arm).</para>
+        /// <para><b>Verze 6</b> (2026-12-26) pridala objizdenou prekazku a stranu (<see cref="AvoidSide"/>;
+        /// lp-vyhybani-citelne-pro-lidi).</para></summary>
+        public const int FormatVersion = 6;
 
         public LocalPlanMsg() : base("LocalPlanMsg", FormatVersion)
         {
@@ -269,6 +282,14 @@ namespace ARBot.Common.Logs
             {
                 bw.Write(CpuStart);
                 bw.Write(CpuEnd);
+            }
+
+            if (Verze >= 6)
+            {
+                bw.Write(AvoidSide);
+                bw.Write(AvoidDistanceM);
+                bw.Write(AvoidX);
+                bw.Write(AvoidY);
             }
         }
 
@@ -346,6 +367,15 @@ namespace ARBot.Common.Logs
             {
                 CpuStart = br.ReadInt16();
                 CpuEnd = br.ReadInt16();
+            }
+
+            // Do verze 5 vcetne se objizdena prekazka nevi (0 / NaN).
+            if (Verze >= 6)
+            {
+                AvoidSide = br.ReadSByte();
+                AvoidDistanceM = br.ReadDouble();
+                AvoidX = br.ReadDouble();
+                AvoidY = br.ReadDouble();
             }
         }
 

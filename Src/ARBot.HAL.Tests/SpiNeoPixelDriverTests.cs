@@ -29,13 +29,14 @@ public class SpiNeoPixelDriverTests
     private const byte JednickaJednicka = 0b1100_1100;
 
     private static readonly int Uvod = SpiNeoPixelDriver.PulseConfig.OrangePi.LeadingZeroBytes;
+    private static readonly int Zaver = SpiNeoPixelDriver.PulseConfig.OrangePi.TrailingZeroBytes;
 
     [Test]
     public void JednaLed_PoradiGRB_MsbFirst()
     {
         var d = new Zachyt();
         d.Send(new[] { new Color(0x01, 0x80, 0x00) });   // R=0x01, G=0x80, B=0
-        var led = d.Data.Skip(Uvod).ToList();
+        var led = d.Data.Skip(Uvod).SkipLast(Zaver).ToList();
 
         Assert.That(led, Has.Count.EqualTo(12), "4 sub-bity na bit = 2 bity WS2812 v bajtu");
         // G prvni a MSB prvni: 0x80 -> 1 a sedm nul, tedy horni pulbajt prvniho bajtu.
@@ -65,14 +66,30 @@ public class SpiNeoPixelDriverTests
         Assert.That(uvodUs, Is.GreaterThan(280), "reset WS2812B je > 280 us");
     }
 
+    /// <summary>
+    /// Za daty musi linka zustat v nule dele nez reset WS2812 (&gt; 280 us), jinak prvni LED prevezme
+    /// snimek az s tim dalsim a sviti o krok pozde (na robotu 25. 12. 2026, hw-neopixel-armbian).
+    /// </summary>
+    [Test]
+    public void ZaDaty_NulovyZaver_DelsiNezResetWs2812()
+    {
+        var d = new Zachyt();
+        d.Send(new[] { new Color(0xff, 0xff, 0xff) });
+
+        Assert.That(d.Data, Has.Count.EqualTo(Uvod + 12 + Zaver));
+        Assert.That(d.Data[Uvod + 11], Is.EqualTo(JednickaJednicka), "zaver je az za daty");
+        Assert.That(d.Data.TakeLast(Zaver), Is.All.EqualTo((byte)0));
+        Assert.That(Zaver * 8 * 1e6 / SpiNeoPixelDriver.OrangePiClockHz, Is.GreaterThan(280));
+    }
+
     [Test]
     public void CelyPasek_36Led_VejdeSeDoJednohoZapisuSpidev()
     {
         var d = new Zachyt();
         d.Send(Enumerable.Range(0, 36).Select(_ => new Color(0xff, 0xff, 0xff)).ToArray());
 
-        Assert.That(d.Data, Has.Count.EqualTo(Uvod + 36 * 24 / 2));
-        Assert.That(d.Data.Skip(Uvod), Is.All.EqualTo(JednickaJednicka));
+        Assert.That(d.Data, Has.Count.EqualTo(Uvod + 36 * 24 / 2 + Zaver));
+        Assert.That(d.Data.Skip(Uvod).SkipLast(Zaver), Is.All.EqualTo(JednickaJednicka));
         // spidev ma vychozi bufsiz 4096 B - vetsi zapis by se rozdelil a pasek by v pulce
         // dostal pauzu, kterou WS2812 bere jako konec snimku.
         Assert.That(d.Data.Count, Is.LessThanOrEqualTo(4096));

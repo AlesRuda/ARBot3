@@ -39,6 +39,26 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-26
+
+- **Vyhýbání srozumitelné pro lidi (`lp-vyhybani-citelne-pro-lidi`).** S autorem probrané, kdy má robot
+  blikat a uhýbat. Rozhodnuto: přednostně doprava ([decisions.md](decisions.md)). Změřeno na záznamech:
+  na Robotouru míjel překážky středem p50 0,61 m a objíždění začalo p50 1,2 m před nimi, stranu přitom
+  změnil jen u 11 %. Dnešní blinkr podle povelu je ze tří čtvrtin zbytečný a předstih má 0,5 s; směr
+  naplánované cesty dá 0,8 s. Měřeno jednorázovými skripty.
+- **Plánovač objíždí přednostně vpravo (`avoidside=`, `avoiddist=`).** Popis v
+  [occupancy-and-local-planning.md](occupancy-and-local-planning.md). Přehrání Robotouru (114 překážek) našlo dvě
+  vady první verze: přesměrovávala i kolem věcí, kterým se cesta v zatáčce vyhne sama, a kvůli odstupu uměla
+  přejít zprava vlevo. Po opravě je odstup plánu p50 0,50 → 0,71 m, strana se ale změnila jen u několika
+  překážek, protože vpravo většinou nebylo místo. Všechny testy x64 prošly, runtime v simulaci jede.
+  Na robotu neběželo a výpočet je u těchto plánů dražší.
+- **Blinkry blikají dopředu (`blinkers=`, `TurnSignal`).** Strana objíždění z plánu, odbočka na trase, jinak
+  směr dráhy; popis a čísla v [occupancy-and-local-planning.md](occupancy-and-local-planning.md). Odbočky mají
+  předstih p50 5,7–7,7 s a zbytečná byla 1 ze 14. Přehrání našlo tři vady první verze: trasa u křižovatky
+  začínala vedlejší cestou a zlom vyšel falešně, blinkr přeskakoval ze strany na stranu a před rohem začínal
+  pozdě, protože robot roh řeže. Na robotu neběželo.
+- **Další krok:** nasadit, ověřit strany blinkrů a objetí osoby; na Pi změřit čas plánu.
+
 ## 2026-12-25
 
 - **Robot je složený, nová montáž VN100 a kamer (`hw-vn100-vzhuru-nohama`, `hw-naklon-robotu-od-29-9`).**
@@ -65,6 +85,11 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   (proud do 2,2 A). Úhel mezi kamerami je 56,0°, `Profile` má 58°; po odečtení natočení z gyra (1,26°
   doleva) vychází ±28°. Tabulka v [traversability-grid.md](traversability-grid.md). `Profile.CameraYaw` 29 → 28°,
   nasazeno 1.0.358.26006.
+- **LED pásek: první LED o snímek pozdě (`hw-neopixel-armbian`).** Autor si všiml, že běžící světlo u první
+  LED zhasne; z videa je vidět, že ukazuje předchozí snímek. Za data přidán nulový závěr 120 B
+  (`TrailingZeroBytes`), aby reset dostala i ona. V kódu a otestováno, na robotu zatím neběželo.
+- **Přední blinkry (`hw-neopixel-armbian`).** Krajních 5 LED předního pásku bliká na straně zatáčení ve
+  stejném kroku jako zadní, uprostřed běží dál KnightRider. Pásek začíná vpravo. V kódu a otestováno.
 - **Rozpracováno / další krok:** krátká jízda pod runtime, pak venku `mission=magcal` a z první
   jízdy `montaz`.
 - **Nabíjecí konektor: dvoupólové panelové náhrady (`hw-nabijeci-konektor`).** Powerpole má

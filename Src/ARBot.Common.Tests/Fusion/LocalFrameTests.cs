@@ -224,9 +224,10 @@ namespace ARBot.Common.Tests.Fusion
             var p = Plan();
             p.CpuStart = 2;
             p.CpuEnd = 6;
-            Assert.That(LocalPlanMsg.FormatVersion, Is.EqualTo(5));
-            Assert.That(p.Verze, Is.EqualTo(5));
+            Assert.That(LocalPlanMsg.FormatVersion, Is.EqualTo(6));
+            Assert.That(p.Verze, Is.EqualTo(6));
 
+            p.Verze = 5;
             var zpet = RoundTrip(p, new LocalPlanMsg(), 5);
             Assert.That((zpet.CpuStart, zpet.CpuEnd), Is.EqualTo(((short)2, (short)6)));
             Assert.That(zpet.Frame, Is.EqualTo(LocalFrame.Odom), "starsi pole beze zmeny");

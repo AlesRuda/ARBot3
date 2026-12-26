@@ -93,7 +93,8 @@ pro WS2812 netřeba, overlay je ale zabere.) Zařízení `/dev/spidev4.0`, max 5
 > ⚠️ **A data nesmí začínat prvním bajtem přenosu:** bez úvodu první LED občas „zůstala
 > červená" (při KnightRider svítila jasně, když měla dohasínat) — sedí na ztracený první bit
 > snímku (první LED pak čte data posunutá o bit, tedy dvojnásobný jas). Driver proto před data
-> dává 120 nulových bajtů (307 µs, `PulseConfig.LeadingZeroBytes`) — zároveň je to reset WS2812.
+> dává 120 nulových bajtů (307 µs, `PulseConfig.LeadingZeroBytes`) — zároveň je to reset WS2812. Od 25. 12. 2026 dává stejných 120 bajtů
+> i ZA data (`TrailingZeroBytes`): bez nich první LED ukazovala snímek o krok pozdě.
 
 > Pozn.: existuje ještě 3. USB3 řadič SoC (`usb@fcd00000`/`usbhost3_0`), který je
 > v DT záměrně **disabled** — jeho combo-PHY (combphy2) je vyhrazena onboard 2.5G

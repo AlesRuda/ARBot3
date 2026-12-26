@@ -310,6 +310,21 @@ namespace ARBot.Common.Occupancy
         /// <summary>Rychlost pouzita v CENE planovani (s podlahou <see cref="MinCostSpeed"/>) podle zvoleneho modelu.</summary>
         public double VCost(double clearance, double closing) => Math.Max(MinCostSpeed, VEnvelope(clearance, closing));
 
+        /// <summary>
+        /// Objizdet samostatne prekazky PREDNOSTNE VPRAVO, vcas a s vetsim odstupem
+        /// (<c>avoidside=right</c>; <see cref="ObstacleAvoidance"/>)? <c>false</c> = nejrychlejsi draha
+        /// bez ohledu na stranu (puvodni chovani). Vychozi tady <c>false</c>, zapina to az runtime z parametru.
+        /// </summary>
+        public bool AvoidPreferRight;
+
+        /// <summary>Zadany odstup STREDU robotu od objizdene prekazky [m] (<c>avoiddist=</c>). Mekky: kde se
+        /// nevejde, jede se bliz, az na tvrdy <see cref="SafeDist"/>.</summary>
+        public double AvoidPassDistM = 1.0;
+
+        /// <summary>Vaha mekkeho odstupu: kolik sekund navic stoji sekunda jizdy (pri <see cref="MaxSpeed"/>)
+        /// tesne u objizdene prekazky; k <see cref="AvoidPassDistM"/> klesa linearne na nulu.</summary>
+        public double AvoidPenalty = 3.0;
+
         /// <summary>Zkontroluje konzistenci; vyhodi <see cref="ArgumentException"/> pri chybe.</summary>
         public void Validate()
         {
@@ -327,6 +342,8 @@ namespace ARBot.Common.Occupancy
                 throw new ArgumentException("LocalPlannerConfig.FootprintRadiusM musi byt >= 0.");
             if (EdgeMarginM <= 0)
                 throw new ArgumentException("LocalPlannerConfig.EdgeMarginM musi byt > 0 (sirka podelne rampy).");
+            if (!(AvoidPassDistM > 0)) throw new ArgumentException("LocalPlannerConfig.AvoidPassDistM musi byt > 0.");
+            if (!(AvoidPenalty >= 0)) throw new ArgumentException("LocalPlannerConfig.AvoidPenalty musi byt >= 0.");
         }
     }
 }

@@ -399,6 +399,16 @@ temata:
       - co: "Nasazeno (1.0.283.26181): KnightRider ve fázi čekání bez chyb. První verze (data od prvního bajtu přenosu) nechávala občas PRVNÍ LED rozsvícenou červeně (sedí na ztracený první bit snímku) — přidán nulový úvod 120 B (307 µs, `LeadingZeroBytes`), pak v pořádku"
         stav: hotovo
         kdy: 2026-10-11
+      - co: "První LED ukazuje barvu o jeden snímek pozdě (video autora 25. 12. 2026: tmavá, když má svítit naplno, naplno o krok později; ostatní LED správně). Výklad: linka po přenosu nestojí v nule, takže první LED nedostane reset a snímek převezme až s úvodem dalšího. Přidán nulový závěr 120 B za daty (`TrailingZeroBytes`), test; vysvětluje i říjnové „zůstala červená“"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Nasadit a ověřit na robotu, že první LED svítí ve stejném kroku jako ostatní (robot 25. 12. po zjištění nebyl na síti)"
+        stav: otevreno
+      - co: "Přední blinkry (autor 25. 12. 2026): krajních 5 LED předního pásku na straně zatáčení, ve stejném kroku jako zadní; pásek začíná vpravo, tedy pravý = LED 0–4, levý = 11–15; při nouzovém zastavení neblikají. Testy, na robotu neběželo"
+        stav: hotovo
+        kdy: 2026-12-25
+      - co: "Ověřit na robotu strany předních i zadních blinkrů"
+        stav: otevreno
       - co: "Ověřit na zařízení stavy za jízdy: Alert při čekání na stop, brzda, blinkry, couvání, nouzové zastavení"
         stav: otevreno
     odkazy:
@@ -11713,4 +11723,50 @@ temata:
       - text: SDC2160Ex.cs
         cesta: Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs
     devlog: [2026-12-25]
+    ceka_na: []
+
+  - id: lp-vyhybani-citelne-pro-lidi
+    oblast: lokalni-planovani
+    nazev: Vyhýbání, kterému lidé rozumí — včas, přednostně doprava, s větším odstupem a s blinkrem předem
+    druh: zamer
+    stav: otevreno
+    nalezeno: 2026-12-26
+    popis: >
+      Záměr autora: člověk jdoucí proti robotu má s předstihem poznat, co robot udělá, a robot má
+      uhýbat dřív než na poslední chvíli. Rozhodnuto: uhýbá **přednostně doprava**, doleva jen když
+      vpravo není místo. Plánovač do 26. 12. 2026 stranu nepreferoval, hledal nejrychlejší cestu a plnou rychlostí
+      jel už 0,55 m od překážky (střed robotu); hloubka končí na 5,5 m a pohyb překážky nezná.
+      **Měření 26. 12. 2026** (jednorázový skript; překážka = samostatná skvrna hloubkového kanálu do
+      1,5 m v přímém směru na mrkev, lidé od ostatních překážek neodlišení, rychle jdoucí člověk se
+      sledováním může ztratit): Robotour 2026, 53 překážek projetých do 1,5 m — nejmenší vzdálenost
+      středu robotu p50 0,61 m (p10 0,51), objíždění začalo p50 1,2 m před překážkou a 2,0 s před
+      nejbližším bodem, vpravo 34 / vlevo 19, **stranu změnil u 11 %**. Přebíhání ze strany na stranu
+      tedy není hlavní vada, tou je pozdní a těsné objetí.
+      **Blinkry** (4 jízdy 29. 9. a 1. 10., 61 zatáček ≥ 30° za 4 s): dnešní pravidlo z povelu
+      rozsvítí 15×/min a 75 % je zbytečných, předstih p50 0,5 s; směr naplánované cesty (výhled 2 s,
+      aspoň 2 m, 20°, trvá 0,3 s) 2,6×/min, 32 % zbytečných, předstih 0,8 s, zachytí 72 %. Delší
+      výhled předstih nepřidá, plán se mění skokem. Odbočky se proto mají brát z trasy po mapě
+      (`GraphNavigationMsg`), vyhýbání ze zvolené strany, ne z úhlu (odklon z 5,5 m je jen ~6°).
+    kroky:
+      - co: "Změřit dnešní objíždění překážek a předstih blinkrů na záznamech"
+        stav: hotovo
+        kdy: 2026-12-26
+      - co: "Plánovač: volba strany přednostně vpravo, její držení, větší odstup, kde je místo; přepínatelné parametrem (`avoidside=`, `avoiddist=`); ověřeno testy v uzavřené smyčce a přehráním záznamů"
+        stav: hotovo
+        kdy: 2026-12-26
+      - co: "Na robotu: změřit čas výpočtu na Pi (plán s objížděním hledá 2–3×) a projet objetí stojící i jdoucí osoby, A/B proti `avoidside=off`"
+        stav: otevreno
+      - co: "Blinkry předem (`TurnSignal`, `blinkers=ahead|command`): vyhýbání ze zvolené strany, odbočky z trasy po mapě (předstih p50 5,7–7,7 s, 1 ze 14 zbytečná), jinak směr dráhy (30 % zbytečných místo 75 %), svítit do konce manévru"
+        stav: hotovo
+        kdy: 2026-12-26
+      - co: "Blinkry ověřit na robotu: strany, odbočka na trase, objetí osoby"
+        stav: otevreno
+      - co: "Zpomalit u lidí a začít dřív než v 5,5 m — potřebuje detekci lidí za jízdy (`vid-detekce-objektu`)"
+        stav: otevreno
+    odkazy:
+      - text: rozhodnutí 26. 12. 2026
+        cesta: doc/decisions.md
+      - text: occupancy-and-local-planning.md
+        cesta: doc/occupancy-and-local-planning.md
+    devlog: [2026-12-26]
     ceka_na: []

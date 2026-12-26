@@ -1194,6 +1194,71 @@ o decimetry. Stojí za to se na grid v těch okamžicích podívat (`ARBot.Analy
 ⚠️ Pozor, **oba dnešní běhy selhaly každý jinak**: běh z 17:06 skončil `NoRoute`, tedy globální
 vrstva nenašla trasu po síti — na to zóna nesahá vůbec.
 
+### Objíždění přednostně vpravo (`avoidside=`, `avoiddist=`, 26. 12. 2026)
+
+Aby lidé s předstihem poznali, co robot udělá (`lp-vyhybani-citelne-pro-lidi`, rozhodnutí v
+[decisions.md](decisions.md)), objíždí robot **samostatnou překážku přednostně vpravo**, včas a ve větším
+odstupu. `avoidside=off` vrátí čistě nejrychlejší dráhu; bez překážky v cestě je plán v obou režimech týž.
+
+- **Co je překážka** (`ObstacleAvoidance`): souvislá skvrna **hloubkového** kanálu do 1,5 m, která leží blíž
+  než 0,55 m od přímky robot–mrkev, a to třikrát po sobě. Zeď, plot ani tráva se nepočítají. Skvrny, mezi
+  kterými robot neprojede (skupina lidí do 3 m), jsou jedna překážka.
+- **Kdy se zasáhne** (`LocalPathPlanner.ChooseSide`): nejdřív se najde nejrychlejší dráha jako dřív. Vede-li
+  od překážky aspoň `avoiddist=` (1 m od **středu** robotu), nechá se být. Přímka k mrkvi v zatáčce často míjí
+  věci, kterým se cesta vyhne sama.
+- **Volba strany:** hledá se znovu s **uzavřenou levou stranou**. Projde-li se vpravo a nezdrží to o víc než 5 s,
+  jede se vpravo. Jinak vlevo. Nevede-li cesta nikudy, platí původní plán, tedy zastavení. Vede-li vpravo
+  i nejrychlejší dráha, strana se kvůli odstupu nikdy nemění.
+- **Držení:** další plány zkouší nejdřív stranu, kterou robot jede (tolerance 10 s). Drží se jen strana, dráha se
+  počítá pokaždé celá znovu, takže zavřená strana se opustí. Paměť maže skok pózy, smazání gridu a projetí.
+- **Odstup a včasnost** jsou **cena**, ne zákaz: přirážka klesá od překážky k nule v `avoiddist=` a překážka se
+  pro ni protáhne až o 2,5 m k robotu, takže se robot přesune stranou na začátku. V úzkém místě projede blíž,
+  nejmíň na `safedist=`. Přirážku i uzavřenou stranu hlídá i vyhlazování, jinak by je zahodilo (táž past jako 8. 9.).
+- **Zpráva:** `LocalPlanMsg` verze 6 nese stranu, vzdálenost a polohu překážky (podklad pro blinkry, viz níže).
+
+**Přehrání nad Robotourem** (Kolo 2, 3a, 3b, 4; 114 překážek; stejná mapa a póza, starý a nový plán vedle sebe,
+takže robot novou dráhu nejel): odstup plánu p50 0,50 → 0,71 m, boční posun 1,5 m před překážkou 0,65 → 1,20 m,
+delší dráha p50 0,03 m a p90 0,54 m, žádný plán nezmizel. **Strana se změnila málo** (vpravo 67 → 69 ze 114):
+kde nový plán zůstává vlevo, vpravo většinou cesta nevede; práh 2 / 5 / 10 s ji změnil jen u 3–5 překážek.
+
+⚠️ **Výpočet je dražší:** v plánech s objížděním p50 zhruba 1,2–1,8×, protože se hledá dvakrát až třikrát (týká se
+~12 % plánů). Na Pi neměřeno. ⚠️ **Na robotu neběželo**, prahy jsou odhad. Virtuální kamera překážku
+postavit neumí, takže uzavřenou smyčku (i jdoucího člověka) kryjí jen `ObstacleAvoidanceTests`.
+Pohyb překážky plánovač nezná.
+
+### Blinkry dopředu (`blinkers=`, od 26. 12. 2026)
+
+`TurnSignal` (`ARBot.Runtime/Robot`) rozhoduje, na kterou stranu LED pásek bliká, podle toho, co robot
+**chce udělat**, ne podle právě přikázané rotace. Vstupy bere ze streamu (`RobotStateMsg`, `LocalPlanMsg`,
+`GraphNavigationMsg`), takže jde přehrát nad záznamem. Pořadí důvodů:
+
+1. **Překážka:** strana z plánu (`AvoidSide`), když dráha uhne aspoň o 0,3 m; svítí, dokud robot není vedle
+   překážky. Návrat za ní se nehlásí. Když robot už míří vedle, nebliká.
+2. **Odbočka na trase:** zlom ≥ 35° měřený 3 m před ním a 3 m za ním. Začne 4 s jízdy + 3 m předem (robot
+   míří na mrkev, takže roh řeže), svítí, dokud se robot nesrovná do nového směru. Táhlý oblouk cesty,
+   přeskok na souběžnou cestu a trasa začínající vedlejší cestou, po které robot nejede, odbočka nejsou.
+3. **Směr dráhy:** lokální dráha do 2 s míří o víc než 20° stranou aspoň 0,5 s (FreeRun, oblouky).
+
+Rozsvícení trvá aspoň 1,5 s (celý průběh animace), prohodit stranu smí až požadavek trvající 0,5 s, při
+nouzovém a drženém zastavení se nebliká. `blinkers=command` vrací pravidlo z ARBot2.
+
+**Změřeno přehráním 26. 12. 2026** (jednorázový skript; „zbytečné“ = robot se do 2 s po zhasnutí neotočil o 15°):
+
+| | rozsvícení | zbytečných | předstih p50 |
+|---|---|---|---|
+| povel 0,2 rad/s (dosud), Modřany | 15 /min | 75 % | 0,5 s |
+| směr dráhy, Modřany (4 jízdy, 55 min) | 1,8 /min | 30 % | 0,8 s |
+| odbočka na trase, Robotour (Kolo 3b, 4) | 14 celkem | 1 ze 14 | 7,7 s / 5,7 s |
+| překážka, Robotour (nový plán) | 1,7 /min | nejde určit | 2,5–4,1 s před dojetím |
+
+- V Modřanech se z trasy nehlásí nic: 90° zatáčky jsou tam oblouky o délce ~45 m.
+- Z 48 překážek dojetých do 1 m se u 27 neblikalo; většinu z nich plán začal objíždět až pod 1 m, nebo dráha
+  už mířila vedle. Robot v záznamech jel podle starého plánu, takže nový může být čitelnější i horší.
+- Zatáček ≥ 30° za 4 s zachytí 66 % (Modřany) a ~74 % (Robotour); ostatní jsou otáčení na místě a hledání
+  cesty, kde směr nedrží déle než 0,5 s.
+
+⚠️ Na robotu neběželo a virtuální HW LED pásek nemá, takže napojení ověřují jen testy.
+
 ### Postprocessing → `RegulatorWayPoint[]`
 
 1. Řetěz buněk → **string-pulling**: slučuj do úsečky, dokud podél ní platí `d ≥ SafeDist`,

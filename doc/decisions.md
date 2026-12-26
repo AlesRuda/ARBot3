@@ -13,6 +13,18 @@ Absolutní datum (ne „minulý týden"). Detailní doménovou dokumentaci nech 
 
 ## Rozhodnutí
 
+### 2026-12-26 — Robot uhýbá překážkám přednostně doprava
+
+**Co:** když je překážku možné objet z obou stran, robot jede vpravo; vlevo jen když vpravo není
+místo. Zvolenou stranu drží. (Rozhodnutí autora, zatím neprogramováno.)
+
+**Proč:** lidé mají s předstihem vědět, co robot udělá, a stálá strana se dá naučit čekat. Sedí to
+s jízdou v pravé polovině cesty (FreeRun). Zamítnutá varianta: pokaždé volnější strana.
+
+**Důsledky:** robot občas pojede vpravo, i když by to vlevo bylo kratší nebo volnější.
+
+**Odkazy:** registr `lp-vyhybani-citelne-pro-lidi` (i s měřením dnešního stavu).
+
 ### 2026-12-22 — BMS přes Bluetooth LE jako `IUart`, UART zůstává jako záloha
 
 **Co:** chytrá BMS JBD-DP04S007 se na Orange Pi čte přes vestavěný Bluetooth (`bms=ble`, na Pi

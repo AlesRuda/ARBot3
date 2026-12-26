@@ -46,6 +46,79 @@ namespace ARBot.Runtime.Tests
             Assert.That(leds.LeftBlinker || leds.RightBlinker, Is.False);
         }
 
+        // ==================== Predni blikace (hw-neopixel-armbian) ====================
+
+        /// <summary>
+        /// Predni pasek zacina VPRAVO: pravy blikac jsou LED 0-4, levy 11-15, stopa bezi od stredu
+        /// ke kraji. Zbytek pasku se nesmi zmenit.
+        /// </summary>
+        [TestCase(false, 7, "...........OO...", Description = "vlevo, faze 7: dve vnitrni LED")]
+        [TestCase(true, 7, "...OO...........", Description = "vpravo zrcadlove")]
+        [TestCase(false, 0, "...........OOOOO")]
+        [TestCase(true, 0, "OOOOO...........")]
+        [TestCase(false, 3, "..............OO", Description = "vnitrni uz zhasly, krajni sviti")]
+        [TestCase(true, 5, "................")]
+        public void PredniBlikace_StranaAPrubeh(bool vpravo, int faze, string ocekavano)
+        {
+            var modra = new Color(0, 0, 0xff);
+            var px = new Color[36];
+            for (int i = 0; i < px.Length; i++) px[i] = modra;
+
+            NeoPixelProcessor.OverlayFrontBlinkers(px, vpravo, faze, !vpravo, faze);
+
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < 16; i++) sb.Append(px[i].R == 0xff && px[i].G == 0x80 ? 'O' : '.');
+            Assert.That(sb.ToString(), Is.EqualTo(ocekavano));
+            for (int i = 0; i < 36; i++)
+            {
+                bool blikac = vpravo ? i < 5 : i >= 11 && i < 16;
+                Assert.That(px[i].B, Is.EqualTo(blikac ? 0 : 0xff), $"LED {i}: blikac bez modre, zbytek nedotceny");
+            }
+        }
+
+        private sealed class Zapis : INeoPixelDriver
+        {
+            public readonly System.Collections.Concurrent.ConcurrentQueue<Color[]> Snimky = new();
+            public void Send(Color[] values) => Snimky.Enqueue((Color[])values.Clone());
+        }
+
+        /// <summary>
+        /// Cela smycka: predni blikac bezi ve stejnem kroku jako zadni, oranzova se nepropise do dosvitu
+        /// KnightRider a pri nouzovem zastaveni predek neblika.
+        /// </summary>
+        [Test]
+        public void PredniBlikac_SoubezneSeZadnim_BezStopVDosvitu()
+        {
+            var zapis = new Zapis();
+            var leds = new NeoPixelProcessor(zapis);
+            leds.StartTask();
+            leds.LeftBlinker = true;
+            System.Threading.Thread.Sleep(1200);
+            leds.LeftBlinker = false;
+            System.Threading.Thread.Sleep(300);
+            leds.EmergencyStop = true;
+            leds.LeftBlinker = true;
+            System.Threading.Thread.Sleep(300);
+            leds.Stop();
+
+            static bool Oranzova(Color c) => c.R == 0xff && c.G == 0x80;
+            int spolecne = 0;
+            foreach (var s in zapis.Snimky)
+            {
+                // Zadni levy blikac 21..25 (vnitrni..krajni), predni 11..15; vpravo se neblika.
+                bool majak = false;
+                for (int i = 21; i < 26; i++) majak |= s[i].B == 0xff;
+                for (int i = 0; i < 5; i++)
+                {
+                    Assert.That(Oranzova(s[11 + i]), Is.EqualTo(!majak && Oranzova(s[21 + i])), "predek = zadek");
+                    if (Oranzova(s[11 + i])) spolecne++;
+                }
+                for (int i = 0; i < 16; i++)
+                    Assert.That(s[i].G == 0 || Oranzova(s[i]), Is.True, "ztlumena oranzova = propsala se do dosvitu");
+            }
+            Assert.That(spolecne, Is.GreaterThan(5), "blikac se vubec rozsvitil");
+        }
+
         [Test]
         public void Couvani_ZapornaRychlost()
         {

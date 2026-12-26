@@ -23,6 +23,19 @@ namespace ARBot.HAL.Devices.NeoPixel
             public int LeadingZeroBytes;
 
             /// <summary>
+            /// Nulove bajty ZA daty snimku: drzi MOSI v nule dost dlouho na reset WS2812 (&gt; 280 us),
+            /// aby prave poslany snimek prevzala i PRVNI LED. 0 = prenos konci daty (puvodni chovani).
+            /// </summary>
+            /// <remarks>
+            /// Bez nich ukazovala prvni LED (video autora 25. 12. 2026, KnightRider) barvu o JEDEN SNIMEK
+            /// pozde, ostatni spravne: tmava, kdyz mela svitit naplno, a naplno o krok pozdeji. Vyklad
+            /// (osciloskopem neovereno): mezi prenosy linka nestoji v nule, prvni LED tedy reset
+            /// nedostane a snimek prevezme az v <see cref="LeadingZeroBytes"/> toho dalsiho; dalsi LED
+            /// posloucha vystup predchozi, a ten v nule je. Registr <c>hw-neopixel-armbian</c>.
+            /// </remarks>
+            public int TrailingZeroBytes;
+
+            /// <summary>
             /// Casovani pro Orange Pi (SPI4, <see cref="OrangePiClockHz"/>): 4 sub-bity na bit WS2812,
             /// tedy DVA bity v jednom bajtu. Rockchip dela z 3,2 MHz 3,125 MHz (200 MHz / 64), sub-bit
             /// 320 ns: nula 1+3 (320 ns vysoko / 960 nizko), jednicka 2+2 (640 / 640), bit 1,28 us.
@@ -41,7 +54,7 @@ namespace ARBot.HAL.Devices.NeoPixel
             /// dvojnasobny jas cervene (0x7F -&gt; 0xFE), kdezto u ostatnich (vetsinou zhasnutych) je
             /// tentyz posun neviditelny. 120 bajtu = 307 us pri 3,125 MHz.</para>
             /// </summary>
-            public static PulseConfig OrangePi => new PulseConfig { T0H = 1, T0L = 3, T1H = 2, T1L = 2, LeadingZeroBytes = 120 };
+            public static PulseConfig OrangePi => new PulseConfig { T0H = 1, T0L = 3, T1H = 2, T1L = 2, LeadingZeroBytes = 120, TrailingZeroBytes = 120 };
         }
 
         /// <summary>Hodinovy kmitocet SPI k <see cref="PulseConfig.OrangePi"/> (realne 3,125 MHz).</summary>
@@ -58,7 +71,7 @@ namespace ARBot.HAL.Devices.NeoPixel
         /// </summary>
         /// <param name="config">Casovani bitu WS2812 v sub-bitech SPI (<c>T0H</c>/<c>T0L</c> = pocet
         /// sub-bitu ve vysoke/nizke urovni pro bit 0, <c>T1H</c>/<c>T1L</c> pro bit 1) a pocet
-        /// uvodnich nulovych bajtu; musi platit <c>T0H + T0L == T1H + T1L</c>, jinak vyjimka.
+        /// nulovych bajtu pred daty a za nimi; musi platit <c>T0H + T0L == T1H + T1L</c>, jinak vyjimka.
         /// Instance se uklada odkazem, nekopiruje se. Hodinovy kmitocet SPI k nemu musi sedet,
         /// ale tahle trida ho nenastavuje (u <c>ArmbianSpiNeoPixelDriver</c> ho nastavuje volajici
         /// pri vytvoreni SPI zarizeni).</param>
@@ -134,6 +147,9 @@ namespace ARBot.HAL.Devices.NeoPixel
                     WriteBit(h, l);
                 }
             }
+
+            for (int i = 0; i < config.TrailingZeroBytes; i++)
+                bytes.Add(0);
 
             WriteData(bytes);
         }

@@ -25,7 +25,9 @@ namespace ARBot.Common.Occupancy
     /// Neni to trik na stabilitu, ale poctivejsi model: cesta vyzadujici otocku o 90° na miste opravdu
     /// trva delsi dobu. Diky tomu se strana objezdu prekazky preklopi jen tehdy, kdyz je druha varianta
     /// lepsi VIC, nez stoji to otoceni - a neni potreba zadna hystereze (drzet plan spocteny nad starsi
-    /// mapou = jet proti dukazum, ktere robot uz ma).</para>
+    /// mapou = jet proti dukazum, ktere robot uz ma). <b>Vyjimka od 26. 12. 2026:</b> u samostatne prekazky
+    /// se drzi STRANA objezdu (<see cref="ObstacleAvoidance"/>, <c>avoidside=</c>), aby lide poznali, co
+    /// robot udela; draha se i tak pocita cela znovu a zavrena strana se opusti.</para>
     ///
     /// <para><b>Plan se pocita cely znovu pri kazdem volani</b> z aktualniho stavu gridu; nic starsiho
     /// se nepretahuje. Poradi expanze je deterministicke (pevne poradi sousedu + tie-break na indexu),
@@ -126,6 +128,19 @@ namespace ARBot.Common.Occupancy
         private float[] envVBrake = new float[0];
         private int envNodes;
 
+        // --- Objizdeni samostatne prekazky (ObstacleAvoidance, od 26. 12. 2026). Bez zadane prekazky
+        // jsou avoid == null a wallSide == 0 a planovac se chova presne jako drive. ---
+        /// <summary>Prekazka, jejiz mekky odstup se prave pocita do ceny; null = zadna.</summary>
+        private AvoidanceTarget avoid;
+        /// <summary>Uzavrena strana prekazky (<see cref="AvoidanceTarget.Right"/>/Left); 0 = zadna.</summary>
+        private int wallSide;
+        /// <summary>Prirazka za blizkost prekazky [s/m] po bunkach (plati jen po PrepareAvoidance).</summary>
+        private readonly float[] avoidPen;
+        /// <summary>Pas vedle prekazky: +1 vlevo, -1 vpravo, 0 mimo (plati jen po PrepareAvoidance).</summary>
+        private readonly sbyte[] avoidBand;
+        /// <summary>Kumulativni prirazka podel <see cref="pathCells"/> [s] (znovupouzity buffer).</summary>
+        private double[] pathPen = new double[0];
+
         /// <summary>Konfigurace planovace.</summary>
         public LocalPlannerConfig Config => cfg;
 
@@ -167,6 +182,8 @@ namespace ARBot.Common.Occupancy
             parent = new int[n];
             stamp = new int[n];
             closedStamp = new int[n];
+            avoidPen = new float[n];
+            avoidBand = new sbyte[n];
         }
 
         /// <summary>
@@ -190,11 +207,16 @@ namespace ARBot.Common.Occupancy
         /// (nebo nastavena velikost), kdezto pri dojezdu do cile mise se pouzije <b>dojezdovy
         /// polomer</b> — dojet kamkoli do nej znamena, ze mise misto dosahla.</para>
         /// </param>
+        /// <param name="avoidance">Prekazka, kterou objet na zvolene strane; null = nic (jen nejrychlejsi
+        /// draha). Pri uniku se ignoruje.</param>
         public LocalPlanResult Plan(OccupancyGrid grid, ClearanceField field,
                                     double robotX, double robotY, double heading,
                                     double goalX, double goalY,
-                                    double goalRadiusM = double.NaN)
+                                    double goalRadiusM = double.NaN,
+                                    AvoidanceTarget avoidance = null)
         {
+            avoid = null;
+            wallSide = 0;
             if (grid == null) throw new ArgumentNullException(nameof(grid));
             if (field == null) throw new ArgumentNullException(nameof(field));
             if (grid.Size != size)
@@ -291,14 +313,20 @@ namespace ARBot.Common.Occupancy
             ClassifyGoalZone(iG, jG, out bool goalBlocked, out bool goalUnsafe);
 
             int goalIdx = Search(i0, j0, iG, jG, heading, cell, out int bestIdx, out int expanded);
-            res.ExpandedCells = expanded;
-
             int target = goalIdx >= 0 ? goalIdx : bestIdx;
             if (target < 0)
             {
+                res.ExpandedCells = expanded;
                 res.Status = LocalPlanStatus.NoRoute;
                 return res;
             }
+
+            res.CostSeconds = gScore[target];
+            res.LengthM = lenFromStart[target];
+            BuildPathCells(target);
+            if (avoidance != null)
+                ChooseSide(avoidance, grid, res, i0, j0, iG, jG, heading, cell, ref goalIdx, ref target, ref expanded);
+            res.ExpandedCells = expanded;
 
             if (goalIdx >= 0)
                 res.Status = goalClipped ? LocalPlanStatus.Partial : LocalPlanStatus.Ok;
@@ -306,14 +334,11 @@ namespace ARBot.Common.Occupancy
                 res.Status = goalBlocked ? LocalPlanStatus.GoalBlocked
                            : goalUnsafe ? LocalPlanStatus.GoalUnsafe
                            : LocalPlanStatus.Partial;
-            res.CostSeconds = gScore[target];
-            res.LengthM = lenFromStart[target];
 
             // Skutecne dosazeny bod = stred cilove bunky.
             res.ReachedGoalX = grid.CenterX(grid.OriginX + target % size);
             res.ReachedGoalY = grid.CenterY(grid.OriginY + target / size);
 
-            BuildPathCells(target);
             StringPull();
 
             // Zastavit na konci: v cili (Ok), nebo na nejblizsi bezpecne bunce, kdyz je cil
@@ -352,6 +377,147 @@ namespace ARBot.Common.Occupancy
             }
 
             return res;
+        }
+
+        // ---------------- objizdeni prekazky na zvolene strane ----------------
+
+        /// <summary>Spocita pole prirazky a pasu vedle prekazky pro tenhle plan.</summary>
+        private void PrepareAvoidance(OccupancyGrid grid, AvoidanceTarget t)
+        {
+            // Pas aspon 3 bunky, aby ho sikma draha nepreskocila.
+            double mid = (t.AlongMin + t.AlongMax) / 2;
+            double half = Math.Max((t.AlongMax - t.AlongMin) / 2, 1.5 * cellSize);
+            double k = cfg.AvoidPenalty / cfg.MaxSpeed;
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    double x = grid.CenterX(grid.OriginX + i), y = grid.CenterY(grid.OriginY + j);
+                    double a = t.Along(x, y), l = t.Lateral(x, y), d = t.Distance(a, l);
+                    int idx = i + j * size;
+                    avoidPen[idx] = d < t.PassDistM ? (float)(k * (1 - d / t.PassDistM)) : 0f;
+                    avoidBand[idx] = Math.Abs(a - mid) > half ? (sbyte)0
+                                   : l > t.LateralMax ? (sbyte)AvoidanceTarget.Left
+                                   : l < t.LateralMin ? (sbyte)AvoidanceTarget.Right : (sbyte)0;
+                }
+        }
+
+        /// <summary>
+        /// Zvoli stranu objezdu. V <see cref="pathCells"/> je nejrychlejsi draha (jako bez objizdeni);
+        /// vede-li od prekazky dal nez <see cref="AvoidanceTarget.PassDistM"/>, neni co resit a zustava
+        /// beze zmeny - prekazka lezi na primce k mrkvi, ale cesta se ji vyhne sama (zatacka).
+        /// Jinak se hleda znovu s mekkym odstupem a s UZAVRENOU druhou stranou: nejdriv zadana strana,
+        /// a kdyz tudy nevede draha stejne daleko do <see cref="AvoidanceTarget.MaxExtraSeconds"/>, tak
+        /// druha. Cas se porovnava BEZ prirazky za blizkost prekazky - uzsi, ale prujezdna strana je
+        /// porad pouzitelna. Druha strana zustava uzavrena i pro vyhlazovani.
+        /// </summary>
+        private void ChooseSide(AvoidanceTarget t, OccupancyGrid grid, LocalPlanResult res, int i0, int j0,
+                                int iG, int jG, double heading, double cell,
+                                ref int goalIdx, ref int target, ref int expanded)
+        {
+            if (PathGap(t, grid) >= t.PassDistM) return;
+            PrepareAvoidance(grid, t);
+            int fastest = SideOfPath();
+            if (fastest == 0) return;   // draha prekazku nemiji (konci pred ni)
+
+            double maxTime = DrivingTime() + t.MaxExtraSeconds;
+            double maxGoalDist = Math.Sqrt(Dist2Cells(target % size, target / size, iG, jG))
+                                 + goalRadiusCells * 2 + 0.3 / cell;
+            bool goalReached = goalIdx >= 0;
+            var fastestCells = pathCells.ToArray();
+            avoid = t;
+            int first = t.HoldSide ? t.PreferredSide : fastest;
+            int side = 0;
+            for (int attempt = 0; attempt < 2 && side == 0; attempt++)
+            {
+                int want = attempt == 0 ? first : -first;
+                // Zadanou stranou vede i nejrychlejsi draha: nejde-li to s odstupem, jede se tudy bez nej -
+                // prejit kvuli odstupu na druhou stranu by bylo proti pravidlu.
+                if (attempt == 1 && (first == fastest || !t.HoldSide)) break;
+                wallSide = t.HoldSide ? -want : 0;
+                int goal2 = Search(i0, j0, iG, jG, heading, cell, out int best2, out int expanded2);
+                expanded += expanded2;
+                int target2 = goal2 >= 0 ? goal2 : best2;
+                if (target2 < 0 || (goalReached && goal2 < 0)
+                    || Math.Sqrt(Dist2Cells(target2 % size, target2 / size, iG, jG)) > maxGoalDist) continue;
+                BuildPathCells(target2);
+                int got = SideOfPath();
+                if (got == 0 || (t.HoldSide && got != want) || DrivingTime() > maxTime) continue;
+                side = got;
+                goalIdx = goal2;
+                target = target2;
+                res.CostSeconds = gScore[target2];
+                res.LengthM = lenFromStart[target2];
+            }
+            if (side == 0)
+            {
+                // Ani jedna strana s odstupem nevyhovela - zustava nejrychlejsi draha beze zmeny.
+                avoid = null;
+                wallSide = 0;
+                pathCells.Clear();
+                pathCells.AddRange(fastestCells);
+                side = fastest;
+            }
+            res.AvoidSide = side;
+            res.AvoidDistanceM = t.AlongMin;
+            double a = (t.AlongMin + t.AlongMax) / 2, l = (t.LateralMin + t.LateralMax) / 2;
+            res.AvoidX = t.OriginX + a * t.DirX - l * t.DirY;
+            res.AvoidY = t.OriginY + a * t.DirY + l * t.DirX;
+        }
+
+        /// <summary>Nejmensi vzdalenost <see cref="pathCells"/> od prekazky [m] (bez protazeni k robotu).</summary>
+        private double PathGap(AvoidanceTarget t, OccupancyGrid grid)
+        {
+            double min = double.MaxValue;
+            foreach (int c in pathCells)
+            {
+                double x = grid.CenterX(grid.OriginX + c % size), y = grid.CenterY(grid.OriginY + c / size);
+                double a = t.Along(x, y);
+                // Protazeni k robotu tady neplati: bod pred prekazkou se meri ke skutecnemu okraji.
+                double da = Math.Max(0, Math.Max(t.AlongMin - a, a - t.AlongMax));
+                double l = t.Lateral(x, y), dl = Math.Max(0, Math.Max(t.LateralMin - l, l - t.LateralMax));
+                min = Math.Min(min, Math.Sqrt(da * da + dl * dl));
+            }
+            return min;
+        }
+
+        /// <summary>Po ktere strane prekazky vede <see cref="pathCells"/> (0 = pas vedle ni neprotina).</summary>
+        private int SideOfPath()
+        {
+            foreach (int c in pathCells)
+                if (avoidBand[c] != 0) return avoidBand[c];
+            return 0;
+        }
+
+        /// <summary>Cas jizdy podel <see cref="pathCells"/> [s]: cena A* bez prirazky za blizkost prekazky.</summary>
+        private double DrivingTime()
+        {
+            double sum = 0;
+            for (int k = 1; k < pathCells.Count; k++)
+            {
+                int p = pathCells[k - 1], c = pathCells[k];
+                double dx = c % size - p % size, dy = c / size - p / size, n = Math.Sqrt(dx * dx + dy * dy);
+                double t = n * cellSize / cfg.VCost(clearance[c], Closing(c, dx / n, dy / n));
+                if (state[c] == (byte)CellState.Unknown) t *= cfg.UnknownCostFactor;
+                if (k == 1) t += RotationTime(dx, dy);
+                sum += t;
+            }
+            return sum;
+        }
+
+        /// <summary>Prirazka za blizkost prekazky podel usecky mezi stredy bunek [s]; bez prekazky 0.</summary>
+        private double SegmentPenalty(int fromIdx, int toIdx)
+        {
+            if (avoid == null) return 0;
+            double x0 = fromIdx % size, y0 = fromIdx / size;
+            double dx = toIdx % size - x0, dy = toIdx / size - y0, len = Math.Sqrt(dx * dx + dy * dy);
+            int steps = (int)Math.Ceiling(len * 2.0) + 1;
+            double sum = 0;
+            for (int s = 0; s < steps; s++)
+            {
+                double t = (s + 0.5) / steps;
+                sum += avoidPen[(int)Math.Round(x0 + dx * t) + (int)Math.Round(y0 + dy * t) * size];
+            }
+            return sum / steps * len * cellSize;
         }
 
         /// <summary>
@@ -575,6 +741,8 @@ namespace ARBot.Common.Occupancy
                     // mimo cestu strávit co nejmene.
                     if (escape && state[nidx] == (byte)CellState.Blocked)
                         stepCost *= cfg.EscapeBlockedCostFactor;
+                    // Mekky odstup od objizdene prekazky (jen prida, heuristika zustava pripustna).
+                    if (avoid != null) stepCost += stepLen * avoidPen[nidx];
 
                     // Cena pocatecniho otoceni je soucasti prvni hrany.
                     if (cur == startIdx)
@@ -679,6 +847,7 @@ namespace ARBot.Common.Occupancy
             clr = clearance[idx];
             if (idx == startIdx) return true;
             if (escape) return (blockReason[idx] & (byte)CellBlockReason.Geometry) == 0;
+            if (wallSide != 0 && avoidBand[idx] == wallSide) return false;   // uzavrena strana prekazky
             return state[idx] != (byte)CellState.Blocked && clr >= cfg.SafeDist;
         }
 
@@ -833,6 +1002,12 @@ namespace ARBot.Common.Occupancy
 
                     double tChain = ChainTime(i, j, vEnter, vExit);
                     double tMerged = SegmentTime(len, vEnter, vCruise, vExit);
+                    if (avoid != null)
+                    {
+                        // Odstup, ktery koupila cena A*, nesmi zahodit ani druhy pruchod.
+                        for (int k = i; k < j; k++) tChain += SegmentPenalty(pulled[k], pulled[k + 1]);
+                        tMerged += SegmentPenalty(a, b);
+                    }
                     if (i == 0)
                     {
                         // Cena pocatecniho otoceni na OBOU stranach, jako v prvnim pruchodu.
@@ -1012,13 +1187,20 @@ namespace ARBot.Common.Occupancy
                 if (cap < pathVLim[k]) pathVLim[k] = cap;
             }
 
-            // 3) Kumulativni cas po bunkach.
+            // 3) Kumulativni cas po bunkach (a zvlast prirazka za blizkost objizdene prekazky).
             pathTime[0] = 0;
+            if (avoid != null)
+            {
+                if (pathPen.Length < n) pathPen = new double[n * 2];
+                pathPen[0] = 0;
+            }
             for (int k = 1; k < n; k++)
             {
                 int prev = pathCells[k - 1], cur = pathCells[k];
                 bool diagStep = cur % size != prev % size && cur / size != prev / size;
                 pathTime[k] = pathTime[k - 1] + (diagStep ? diag : cellSize) / pathVLim[k];
+                if (avoid != null)
+                    pathPen[k] = pathPen[k - 1] + (diagStep ? diag : cellSize) * avoidPen[cur];
             }
         }
 
@@ -1054,6 +1236,9 @@ namespace ARBot.Common.Occupancy
             double len = lenCells * cellSize;
 
             double budget = pathTime[probe] - pathTime[anchor];
+            // Zkratka nesmi zahodit odstup od objizdene prekazky: co na nem ztrati, musi dohnat casem.
+            if (avoid != null)
+                budget += pathPen[probe] - pathPen[anchor] - SegmentPenalty(fromIdx, toIdx);
             if (anchor == 0 && pathCells.Count > 1)
             {
                 int first = pathCells[1], start = pathCells[0];
