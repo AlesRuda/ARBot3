@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **296**: otevřeno **52** · v kódu, na HW neověřeno **49** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **297**: otevřeno **53** · v kódu, na HW neověřeno **49** · hotovo **172** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -63,6 +63,7 @@ Témat celkem **296**: otevřeno **52** · v kódu, na HW neověřeno **49** · 
 | otevřeno | Hardware a senzory | [Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly](#hw-usb-rozpad-23-12) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením](#prov-motor-odpojeny-hlasi-ok) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby](#prov-uart-mrtvy-port-po-usb) | 23. 12. 2026 |  |
+| otevřeno | Hardware a senzory | [BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně](#hw-bms-kapacita) | 26. 12. 2026 |  |
 | otevřeno | Lokální mapa a plánování | [Vyhýbání, kterému lidé rozumí — včas, přednostně doprava, s větším odstupem a s blinkrem předem](#lp-vyhybani-citelne-pro-lidi) | 26. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Náklon robota jde mimo fúzi (řídicí smyčka bere poslední došlé IMU)](#lok-ekf-pitch-roll-stav) | 11. 8. 2026 |  |
@@ -2828,7 +2829,7 @@ Při výběru nových článků (6. 10. 2026) se ukázalo, že napětí baterie 
 - [x] Zjistit, jestli balík má BMS s vyvažováním. Autor 7. 10.: má jednoduchou BMS — vyvažuje, chrání články a umí baterii odpojit, stav nabití ani nic jiného nehlásí (7. 10. 2026)
 - [ ] Měření stavu nabití a proudu z baterie: buď chytrá BMS s UART místo dnešní (JBD/Daly/JK), nebo dnešní BMS ponechat a přidat bočník s převodníkem (INA226/INA228 na I2C Orange Pi, náboj počítá náš software)
 - [x] Stav článků (autor 7. 10.): po ~10 letech znatelný pokles kapacity a články jsou značně nafouklé — vyměnit za 4× WINA 15 Ah (7. 10. 2026)
-- [ ] Koupit 4× WINA 3,2 V / 15 Ah a chytrou BMS (doporučení JBD-SP04S020, varianta 60 A — deska 138 × 102 mm se do prostoru baterie nevejde, montovat vedle), sestavit s vyrovnáním článků nahoře. BMS JBD-SP04S020 60 A objednána 8. 10. 2026 (autor). V robotu je ale JBD-DP04S007, 60 A, deska verze 2.1 (autor 10. 12. 2026; RS485 nemá, viz hardware.md)
+- [ ] Koupit 4× WINA 3,2 V / 15 Ah a chytrou BMS (doporučení JBD-SP04S020, varianta 60 A — deska 138 × 102 mm se do prostoru baterie nevejde, montovat vedle), sestavit s vyrovnáním článků nahoře. BMS JBD-SP04S020 60 A objednána 8. 10. 2026 (autor). V robotu je ale JBD-DP04S007, 60 A, deska verze 2.1 (autor 10. 12. 2026; RS485 nemá, viz hardware.md). Místo WINA jsou v robotu čtyři EVE C40 3,2 V / 20 Ah (autor 26. 12. 2026; osazené zároveň s BMS DP04S007, tedy nejpozději 10. 12. 2026). V BMS je ale nastavená kapacita 60 Ah (`hw-bms-kapacita`)
 - [ ] Podle výsledku: přeladit `batwarn=`, případně driver BMS do HAL a stav baterie do záznamu
 
 [hardware.md](hardware.md) · DevLog [2026-10-06](devlog.md#2026-10-06)
@@ -2941,6 +2942,20 @@ Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozb
 - [ ] Ověřit za jízdy, že USB drží (`dmesg` bez odpojení a EMI, senzory bez výpadku v záznamu); port 2 rozbočovače Genesys nepoužívat, dokud se neprověří
 
 [hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
+
+<a id="hw-bms-kapacita"></a>
+### ⬜ BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně
+
+`hw-bms-kapacita` · vada · **otevřeno** · nalezeno 26. 12. 2026
+
+BMS JBD-DP04S007 hlásí jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 12. 2026), v robotu jsou ale čtyři články EVE C40 3,2 V / **20 Ah** (autor 26. 12. 2026). Kapacitu BMS sama nezjistí, je to nastavený parametr; odkud se 60 Ah vzalo, nevíme. Stav nabití počítá BMS z prošlého náboje proti téhle kapacitě a na 100 % ho srovná až nabití na plné napětí, takže plně nabitá baterie by byla prázdná při ~67 % (20 z 60 Ah). Robot přitom varuje podle procent z BMS (`batwarnsoc=20`), dokud má čerstvá data, takže **varování o vybité baterii by nepřišlo** a robot by se vypnul bez ohlášení. Nesmysl je vidět už ve čtení z 22. 12.: zbývá 23,07 Ah, víc, než mají články celkem.
+
+- [ ] Nastavit v BMS jmenovitou kapacitu i kapacitu cyklu na 20 Ah. Dnes jen aplikací v mobilu a robot musí BMS pustit (jediné BLE spojení: zastavit službu nebo `bms=off`)
+- [ ] Zkontrolovat i ostatní nastavení (ochrany pro LiFePO4, případnou tabulku napětí pro odhad stavu nabití) a uložit zálohu parametrů
+- [ ] Jednou plně nabít a ověřit, že stav nabití skočí na 100 % a zbývající kapacita na 20 Ah
+- [ ] Na jízdě ověřit, že pokles stavu nabití odpovídá prošlému náboji (integrál proudu ze záznamu `BmsState`)
+
+[hardware.md](hardware.md), [plan-bms-jbd.md](plan-bms-jbd.md) · DevLog [2026-12-26](devlog.md#2026-12-26)
 
 <a id="hw-neopixel-armbian"></a>
 ### 🧪 Driver NeoPixel (WS2812) přes SPI na Armbianu

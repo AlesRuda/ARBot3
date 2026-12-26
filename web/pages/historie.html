@@ -32,7 +32,7 @@
   <p class="lead">Co se kdy ukázalo jako problém, co se s tím udělalo a co ještě čeká. Každá položka vede
   do dokumentace v repozitáři, kde jsou čísla a měření.</p>
   <form class="filtr" id="filtr" onsubmit="return false" autocomplete="off">
-    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">52</span></label>
+    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">53</span></label>
     <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">49</span></label>
     <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">172</span></label>
     <label><input type="checkbox" name="stav" value="odlozeno" checked> <span class="stav stav-odlozeno">odloženo</span> <span class="mono">14</span></label>
@@ -514,6 +514,7 @@
       <li data-tema="prov-uart-mrtvy-port-po-usb"><span class="mono">23. 12.</span> <span class="typ">nalezeno</span> <a href="#prov-uart-mrtvy-port-po-usb">S&#233;riov&#253; port se po odpojen&#237; a nov&#233;m přihl&#225;šen&#237; USB znovu neotevře — senzor mlč&#237; do restartu služby</a></li>
       <li data-tema="hw-pohon-obraceny-smer"><span class="mono">25. 12.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#hw-pohon-obraceny-smer">Po složen&#237; robotu jedou kola na povel „vzad“ dopředu</a></li>
       <li data-tema="hw-vn100-vzhuru-nohama"><span class="mono">25. 12.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#hw-vn100-vzhuru-nohama">VN100 je po složen&#237; robotu vzhůru nohama — nov&#253; registr 26 a převod kalibrace magnetometru</a></li>
+      <li data-tema="hw-bms-kapacita"><span class="mono">26. 12.</span> <span class="typ">nalezeno</span> <a href="#hw-bms-kapacita">BMS m&#225; nastavenou kapacitu 60 Ah, čl&#225;nky maj&#237; 20 Ah — stav nabit&#237; z BMS je špatně</a></li>
       <li data-tema="lp-vyhybani-citelne-pro-lidi"><span class="mono">26. 12.</span> <span class="typ">začato</span> <a href="#lp-vyhybani-citelne-pro-lidi">Vyh&#253;b&#225;n&#237;, kter&#233;mu lid&#233; rozum&#237; — včas, přednostně doprava, s větš&#237;m odstupem a s blinkrem předem</a></li>
     </ul>
   </div>
@@ -2839,7 +2840,7 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="hotovo">Zjistit, jestli bal&#237;k m&#225; BMS s vyvažov&#225;n&#237;m. Autor 7. 10.: m&#225; jednoduchou BMS — vyvažuje, chr&#225;n&#237; čl&#225;nky a um&#237; baterii odpojit, stav nabit&#237; ani nic jin&#233;ho nehl&#225;s&#237; <span class="mono">7. 10. 2026</span></li>
       <li class="otevreno">Měřen&#237; stavu nabit&#237; a proudu z baterie: buď chytr&#225; BMS s UART m&#237;sto dnešn&#237; (JBD/Daly/JK), nebo dnešn&#237; BMS ponechat a přidat bočn&#237;k s převodn&#237;kem (INA226/INA228 na I2C Orange Pi, n&#225;boj poč&#237;t&#225; n&#225;š software)</li>
       <li class="hotovo">Stav čl&#225;nků (autor 7. 10.): po ~10 letech znateln&#253; pokles kapacity a čl&#225;nky jsou značně nafoukl&#233; — vyměnit za 4&#215; WINA 15 Ah <span class="mono">7. 10. 2026</span></li>
-      <li class="otevreno">Koupit 4&#215; WINA 3,2 V / 15 Ah a chytrou BMS (doporučen&#237; JBD-SP04S020, varianta 60 A — deska 138 &#215; 102 mm se do prostoru baterie nevejde, montovat vedle), sestavit s vyrovn&#225;n&#237;m čl&#225;nků nahoře. BMS JBD-SP04S020 60 A objedn&#225;na 8. 10. 2026 (autor). V robotu je ale JBD-DP04S007, 60 A, deska verze 2.1 (autor 10. 12. 2026; RS485 nem&#225;, viz hardware.md)</li>
+      <li class="otevreno">Koupit 4&#215; WINA 3,2 V / 15 Ah a chytrou BMS (doporučen&#237; JBD-SP04S020, varianta 60 A — deska 138 &#215; 102 mm se do prostoru baterie nevejde, montovat vedle), sestavit s vyrovn&#225;n&#237;m čl&#225;nků nahoře. BMS JBD-SP04S020 60 A objedn&#225;na 8. 10. 2026 (autor). V robotu je ale JBD-DP04S007, 60 A, deska verze 2.1 (autor 10. 12. 2026; RS485 nem&#225;, viz hardware.md). M&#237;sto WINA jsou v robotu čtyři EVE C40 3,2 V / 20 Ah (autor 26. 12. 2026; osazen&#233; z&#225;roveň s BMS DP04S007, tedy nejpozději 10. 12. 2026). V BMS je ale nastaven&#225; kapacita 60 Ah (<code>hw-bms-kapacita</code>)</li>
       <li class="otevreno">Podle v&#253;sledku: přeladit <code>batwarn=</code>, př&#237;padně driver BMS do HAL a stav baterie do z&#225;znamu</li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-10-06">2026-10-06</a></p>
@@ -2938,6 +2939,18 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="otevreno">Ověřit za j&#237;zdy, že USB drž&#237; (<code>dmesg</code> bez odpojen&#237; a EMI, senzory bez v&#253;padku v z&#225;znamu); port 2 rozbočovače Genesys nepouž&#237;vat, dokud se neprověř&#237;</li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-23">2026-12-23</a></p>
+  </article>
+  <article class="tema" id="hw-bms-kapacita" data-stav="otevreno">
+    <h3>BMS m&#225; nastavenou kapacitu 60 Ah, čl&#225;nky maj&#237; 20 Ah — stav nabit&#237; z BMS je špatně</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>vada</span> <span>nalezeno 26. 12. 2026</span></p>
+    <p>BMS JBD-DP04S007 hl&#225;s&#237; jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 12. 2026), v robotu jsou ale čtyři čl&#225;nky EVE C40 3,2 V / **20 Ah** (autor 26. 12. 2026). Kapacitu BMS sama nezjist&#237;, je to nastaven&#253; parametr; odkud se 60 Ah vzalo, nev&#237;me. Stav nabit&#237; poč&#237;t&#225; BMS z prošl&#233;ho n&#225;boje proti t&#233;hle kapacitě a na 100 % ho srovn&#225; až nabit&#237; na pln&#233; napět&#237;, takže plně nabit&#225; baterie by byla pr&#225;zdn&#225; při ~67 % (20 z 60 Ah). Robot přitom varuje podle procent z BMS (<code>batwarnsoc=20</code>), dokud m&#225; čerstv&#225; data, takže **varov&#225;n&#237; o vybit&#233; baterii by nepřišlo** a robot by se vypnul bez ohl&#225;šen&#237;. Nesmysl je vidět už ve čten&#237; z 22. 12.: zb&#253;v&#225; 23,07 Ah, v&#237;c, než maj&#237; čl&#225;nky celkem.</p>
+    <ul class="kroky">
+      <li class="otevreno">Nastavit v BMS jmenovitou kapacitu i kapacitu cyklu na 20 Ah. Dnes jen aplikac&#237; v mobilu a robot mus&#237; BMS pustit (jedin&#233; BLE spojen&#237;: zastavit službu nebo <code>bms=off</code>)</li>
+      <li class="otevreno">Zkontrolovat i ostatn&#237; nastaven&#237; (ochrany pro LiFePO4, př&#237;padnou tabulku napět&#237; pro odhad stavu nabit&#237;) a uložit z&#225;lohu parametrů</li>
+      <li class="otevreno">Jednou plně nab&#237;t a ověřit, že stav nabit&#237; skoč&#237; na 100 % a zb&#253;vaj&#237;c&#237; kapacita na 20 Ah</li>
+      <li class="otevreno">Na j&#237;zdě ověřit, že pokles stavu nabit&#237; odpov&#237;d&#225; prošl&#233;mu n&#225;boji (integr&#225;l proudu ze z&#225;znamu <code>BmsState</code>)</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/plan-bms-jbd.md">plan-bms-jbd.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-26">2026-12-26</a></p>
   </article>
   <article class="tema" id="hw-neopixel-armbian" data-stav="v-kodu">
     <h3>Driver NeoPixel (WS2812) přes SPI na Armbianu</h3>

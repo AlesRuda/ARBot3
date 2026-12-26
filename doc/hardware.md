@@ -817,11 +817,21 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
 
 ## Napájení — trakční baterie
 
-- **Baterie je 4S LiFePO4 ze čtyř článků WINA LiFePO4 Power 3,2 V / 15 Ah v hliníkovém pouzdře**
-  (12,8 V / 15 Ah, ~190 Wh), **nabíječka je pro LiFePO4** (autor, 6. 10. 2026). Do té doby to
-  v repu nestálo nikde; jediná stopa byla poznámka u `batwarn=`. Robot má jednu baterii, výměna
+- **Baterie je 4S LiFePO4 ze čtyř nových válcových článků EVE C40 (40135) 3,2 V / 20 Ah, Grade A**
+  (autor, 26. 12. 2026; osazené **zároveň s BMS DP04S007**, tedy nejpozději 10. 12. 2026, kdy je
+  BMS v robotu zapsaná; přesné datum zapsané není), tedy **12,8 V / 20 Ah / 256 Wh** (64 Wh na
+  článek). Je to 4S1P: BMS hlásí čtyři články a víc válců Ø 40 se do prostoru 92 × 65 × 285 mm
+  nevejde. **Nabíječka je pro LiFePO4** (autor, 6. 10. 2026). Robot má jednu baterii, výměna
   v terénu se dělat nebude (autor).
-  - Článek podle prodejce: **22 × 90 × 120 mm, 447 g**, 3C trvale (45 A), špička 5C (75 A),
+  - Článek podle prodejců (NKON, Mivvy Energy, Evlithium; datasheet EVE v repu není):
+    Ø 40 × 135 mm, ~360–375 g, 2,5–3,65 V, standardní proud 10 A, **trvale 60 A (3C)**, u části
+    prodejců 50 A. Varování „10 A trvale“ u válcových 20Ah níž se týká CBAK, ne EVE C40.
+  - ⚠️ **BMS má nastavenou jmenovitou kapacitu 60 Ah**, tedy trojnásobek (čteno 22. 12. 2026).
+    Stav nabití z BMS je proto špatně a varování podle procent nepřijde včas (`hw-bms-kapacita`).
+- **Do výměny to byly čtyři články WINA LiFePO4 Power 3,2 V / 15 Ah v hliníkovém pouzdře**
+  (12,8 V / 15 Ah, ~190 Wh; autor, 6. 10. 2026), ~10 let staré a nafouklé. Do té doby to v repu
+  nestálo nikde; jediná stopa byla poznámka u `batwarn=`.
+  - Článek WINA podle prodejce: **22 × 90 × 120 mm, 447 g**, 3C trvale (45 A), špička 5C (75 A),
     2,5–3,65 V, ~2 000 cyklů. Prodává GWL / EV-Power (Praha), 10/2026 ~1 000 Kč za článek.
     Čtyři články = ~1,8 kg, což sedí s udávanými ~2 kg celé baterie.
   - **Prostor na baterii je 92 × 65 × 285 mm vnitřního volného místa (1,7 l)** (autor,
@@ -961,7 +971,8 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
     Rámce jsou **tytéž jako po UART** a náš `JbdProtocol` je bere beze změny (testy
     `SkutecnyRamec_DP04S007_*`). Spojení trvá ~2,5 s; BMS přijme jen jedno, takže s připojeným
     mobilem nepůjde. Naměřeno: 0x05 vrací **„DP04S007L4S60A"**; 0x03 13,08 V, **−0,47 A** při
-    běžícím Pi bez nabíjení (vybíjení je tedy záporné, kladné u nabíječky ověřit), 23,07 / 60,00 Ah,
+    běžícím Pi bez nabíjení (vybíjení je tedy záporné, kladné u nabíječky ověřit), 23,07 / 60,00 Ah
+    (60 Ah je nastavená hodnota, ne změřená, články mají 20 Ah: `hw-bms-kapacita`),
     **38 %**, 0 cyklů, oba spínače sepnuté, 1 čidlo 23,8 °C, verze SW 0x35, datum výroby
     2026-09-22; články 3,270 / 3,270 / 3,269 / 3,269 V. ⚠️ Data 0x03 mají 34 B, tedy **9 B navíc**
     za teplotou (`00 00 00 17 70 09 03 01 DD`; podle vzoru novějších firmwarů JBD nejspíš vlhkost,
@@ -1047,7 +1058,8 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
 - ⚠️ **Napětí je u LiFePO4 špatné měřidlo stavu nabití:** mezi ~20 a 90 % je křivka skoro plochá
   (13,0–13,3 V v klidu), takže `BatteryMonitor` varuje až těsně před koncem. Spolehlivý údaj
   (stav nabití, proud) by dala BMS s rozhraním (Bluetooth/UART).
-- Spotřeba změřená není; odhad 50–80 W za jízdy (elektronika ~20 W) dává z 15 Ah 2–3 h provozu.
+- Spotřeba změřená není; odhad 50–80 W za jízdy (elektronika ~20 W) dával z 15 Ah 2–3 h provozu,
+  z dnešních 20 Ah (256 Wh) je to úměrně ~2,5–4 h.
   Ze záznamu jde odhadnout jen zčásti — `MotorStateBase` nese proudy **motorů**, ne proud
   z baterie.
 - ⚠️ **Nabíjecí konektor DC 5,5/2,5 mm se hřeje** (autor, 23. 12. 2026): při nabíjení přes něj

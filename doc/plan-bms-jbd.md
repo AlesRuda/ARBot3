@@ -108,7 +108,30 @@ spínače a `HasMeasurement` — po chybě komunikace driver vydá zprávu **bez
 `SDC2160Ex`. Registrovat v `MessageCatalog.RecordDefaults()` (jinak spadne `RecordCatalogTests`).
 Zpráva je pasivní DTO; převod z bajtů dělá `JbdProtocol`.
 
-### Protokol JBD (z veřejné dokumentace — ověřit na kusu ve fázi 4)
+### Protokol JBD (z veřejné dokumentace, 0x03/0x04/0x05 ověřené na DP04S007 22. 12. 2026)
+
+Výrobce JBD (Jiabaida) nemá oficiální stránku s protokolem. Jeho PDF „general protocol V4" se šíří jen
+jako kopie v komunitních repozitářích. Zdroje dohledané 26. 12. 2026 (vyhledávačem, dokumenty
+jsme neotvírali, odkazy mohou zastarat):
+
+- [FurTrader/Overkill-Solar-BMS-Arduino-Library](https://github.com/FurTrader/Overkill-Solar-BMS-Arduino-Library):
+  knihovna napsaná podle anglického PDF protokolu JBD (PDF leží v repozitáři FurTrader/OverkillSolarBMS);
+  na to PDF se komunita odkazuje nejčastěji. Overkill Solar prodává desky JBD pod svou značkou.
+- [syssi/esphome-jbd-bms](https://github.com/syssi/esphome-jbd-bms): UART i BLE, odkazuje na
+  `Jiabaida.communication.protocol.pdf`. Možná rozebírá i delší odpověď 0x03 novějších firmwarů
+  (neověřeno). **Tam hledat význam 9 B navíc** za teplotou ([hardware.md](hardware.md)), které
+  `JbdProtocol` zahazuje.
+- [jblance/powermon, protocol docs](https://jblance.github.io/powermon/protocol_docs/jkv4/):
+  přepis protokolu V4 s rozebraným příkladem odpovědi 0x03.
+- [Hackaday, projekt 162806](https://hackaday.io/project/162806): komunitní rozbor protokolu, mj. registr
+  0xAA s čítači chyb (dotaz `DD A5 AA 00 FF 56 77`).
+- [Overkill Solar, Pathfinder BMS Serial API](https://overkillsolarllc.github.io/documentation/Pathfinder_BMS_Serial_API.pdf)
+  (2025): oficiální dokument Overkill Solar, ale podle výsledků vyhledávání neúplný. Že je Pathfinder deska
+  JBD, ověřené není.
+
+Zdroje se liší v rozložení odpovědi 0x03 podle modelu a firmwaru. **Platí naše zachycené rámce**
+(testy `SkutecnyRamec_DP04S007_*`, naměřené hodnoty v [hardware.md](hardware.md)), dokument jen
+pomáhá s výkladem. Zdroje popisují i zápis (`5A`), `JbdBms` ale jen čte.
 
 - 9600 Bd, 8N1. Dotaz `DD A5 <reg> 00 <součet 2 B> 77`, tedy `DD A5 03 00 FF FD 77`
   a `DD A5 04 00 FF FC 77`.

@@ -10861,7 +10861,7 @@ temata:
       - co: "Stav článků (autor 7. 10.): po ~10 letech znatelný pokles kapacity a články jsou značně nafouklé — vyměnit za 4× WINA 15 Ah"
         stav: hotovo
         kdy: 2026-10-07
-      - co: "Koupit 4× WINA 3,2 V / 15 Ah a chytrou BMS (doporučení JBD-SP04S020, varianta 60 A — deska 138 × 102 mm se do prostoru baterie nevejde, montovat vedle), sestavit s vyrovnáním článků nahoře. BMS JBD-SP04S020 60 A objednána 8. 10. 2026 (autor). V robotu je ale JBD-DP04S007, 60 A, deska verze 2.1 (autor 10. 12. 2026; RS485 nemá, viz hardware.md)"
+      - co: "Koupit 4× WINA 3,2 V / 15 Ah a chytrou BMS (doporučení JBD-SP04S020, varianta 60 A — deska 138 × 102 mm se do prostoru baterie nevejde, montovat vedle), sestavit s vyrovnáním článků nahoře. BMS JBD-SP04S020 60 A objednána 8. 10. 2026 (autor). V robotu je ale JBD-DP04S007, 60 A, deska verze 2.1 (autor 10. 12. 2026; RS485 nemá, viz hardware.md). Místo WINA jsou v robotu čtyři EVE C40 3,2 V / 20 Ah (autor 26. 12. 2026; osazené zároveň s BMS DP04S007, tedy nejpozději 10. 12. 2026). V BMS je ale nastavená kapacita 60 Ah (`hw-bms-kapacita`)"
         stav: otevreno
       - co: "Podle výsledku: přeladit `batwarn=`, případně driver BMS do HAL a stav baterie do záznamu"
         stav: otevreno
@@ -11768,5 +11768,37 @@ temata:
         cesta: doc/decisions.md
       - text: occupancy-and-local-planning.md
         cesta: doc/occupancy-and-local-planning.md
+    devlog: [2026-12-26]
+    ceka_na: []
+
+  - id: hw-bms-kapacita
+    oblast: hw
+    nazev: BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně
+    druh: vada
+    stav: otevreno
+    nalezeno: 2026-12-26
+    popis: >
+      BMS JBD-DP04S007 hlásí jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 12. 2026), v robotu
+      jsou ale čtyři články EVE C40 3,2 V / **20 Ah** (autor 26. 12. 2026). Kapacitu BMS sama nezjistí,
+      je to nastavený parametr; odkud se 60 Ah vzalo, nevíme. Stav nabití počítá BMS z prošlého náboje
+      proti téhle kapacitě a na 100 % ho srovná až nabití na plné napětí, takže plně nabitá baterie
+      by byla prázdná při ~67 % (20 z 60 Ah). Robot přitom varuje podle procent z BMS
+      (`batwarnsoc=20`), dokud má čerstvá data, takže **varování o vybité baterii by nepřišlo**
+      a robot by se vypnul bez ohlášení. Nesmysl je vidět už ve čtení z 22. 12.: zbývá 23,07 Ah,
+      víc, než mají články celkem.
+    kroky:
+      - co: "Nastavit v BMS jmenovitou kapacitu i kapacitu cyklu na 20 Ah. Dnes jen aplikací v mobilu a robot musí BMS pustit (jediné BLE spojení: zastavit službu nebo `bms=off`)"
+        stav: otevreno
+      - co: "Zkontrolovat i ostatní nastavení (ochrany pro LiFePO4, případnou tabulku napětí pro odhad stavu nabití) a uložit zálohu parametrů"
+        stav: otevreno
+      - co: "Jednou plně nabít a ověřit, že stav nabití skočí na 100 % a zbývající kapacita na 20 Ah"
+        stav: otevreno
+      - co: "Na jízdě ověřit, že pokles stavu nabití odpovídá prošlému náboji (integrál proudu ze záznamu `BmsState`)"
+        stav: otevreno
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+      - text: plan-bms-jbd.md
+        cesta: doc/plan-bms-jbd.md
     devlog: [2026-12-26]
     ceka_na: []

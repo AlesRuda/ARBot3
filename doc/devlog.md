@@ -58,6 +58,16 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   začínala vedlejší cestou a zlom vyšel falešně, blinkr přeskakoval ze strany na stranu a před rohem začínal
   pozdě, protože robot roh řeže. Na robotu neběželo.
 - **Další krok:** nasadit, ověřit strany blinkrů a objetí osoby; na Pi změřit čas plánu.
+- **Zdroje k protokolu JBD (`hw-bms-jbd-driver`).** Do [plan-bms-jbd.md](plan-bms-jbd.md), sekce „Protokol
+  JBD", přibyly odkazy na veřejné popisy protokolu. Do té doby tam stálo jen „z veřejné dokumentace" bez
+  odkazu. Oficiální stránku JBD nemá, PDF se šíří jako kopie. Nadpis už neříká „ověřit ve fázi 4", protože
+  0x03/0x04/0x05 jsou ověřené na DP04S007 přes BLE od 22. 12. Další krok: v esphome-jbd-bms najít, co
+  znamená 9 B navíc v odpovědi 0x03.
+- **Nové články a špatná kapacita v BMS (`hw-bms-kapacita`).** V robotu jsou podle autora čtyři EVE
+  C40 3,2 V / 20 Ah (256 Wh), ne WINA 15 Ah, jak stálo v [hardware.md](hardware.md); opraveno. BMS
+  přitom má nastavených 60 Ah, takže by robot nevaroval před vybitím (varuje podle procent z BMS).
+  Kapacitu BMS sama nezjistí, technologii taky ne, obojí je nastavení od výrobce. Další krok:
+  nastavit 20 Ah a jednou plně nabít.
 
 ## 2026-12-25
 
