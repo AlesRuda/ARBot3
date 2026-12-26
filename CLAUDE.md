@@ -26,6 +26,11 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
     *Project lead*, ne Admin). Poučení k datům: klíč, který nikdy nepropadne, je horší než ten,
     jehož obnovu si musíš občas vynutit.
 - **Jazyk: čeština** — komunikace, komentáře v kódu i dokumentace jsou česky.
+  - **Výjimka (autor 26. 12. 2026): protokol JBD** — `JbdProtocol.cs`, `JbdTestData.cs`,
+    `JbdProtocolTests.cs` — je **anglicky** (názvy, komentáře), protože jeho kopii používá jiný
+    projekt autora; viz hlavička těch souborů a [doc/plan-bms-jbd.md](doc/plan-bms-jbd.md). Chyby
+    vrací jako **kód** (`JbdError`), ne jako text: české hlášky pro `Trace` skládá driver `JbdBms`
+    (`PopisChyby`), takže log zůstává česky (autor 27. 12. 2026). Driver je česky dál.
 - **Komentáře v kódu** (pravidla od 8. 11. 2026, plán [doc/plan-komentare-kodu.md](doc/plan-komentare-kodu.md),
   stav [doc/komentare.md](doc/komentare.md)):
   - **Co do komentáře patří:** to, co z kódu vidět není. Tedy proč je to takhle, jednotky,

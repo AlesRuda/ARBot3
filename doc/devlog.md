@@ -39,6 +39,17 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-27
+
+- **Protokol JBD anglicky a bez `BmsState` (`hw-bms-jbd-driver`).** Na pokyn autora: `JbdProtocol.cs`,
+  testy protokolu a z nich vytažené `JbdTestData.cs` (pomocné funkce a zachycené rámce DP04S007) jsou
+  anglicky, protože jejich kopii používá jiný projekt autora (výjimka v [CLAUDE.md](../CLAUDE.md),
+  popis kopie v [plan-bms-jbd.md](plan-bms-jbd.md)). Rozbor 0x03 vrací `JbdBasicInfo` s ochranami jako
+  surovými bity a na `BmsState` ho převádí `JbdBms`. Chyby jsou kód `JbdError` místo textu; české
+  znění pro `Trace` skládá driver (`PopisChyby`) a je stejné jako dřív (rozhodnutí autora). Bajty
+  i vektory beze změny; dva nové testy driveru hlídají převod všech polí a text ke každému kódu
+  chyby. Ověřeno buildem a testy x64; chování se nemění, na zařízení netřeba.
+
 ## 2026-12-26
 
 - **Vyhýbání srozumitelné pro lidi (`lp-vyhybani-citelne-pro-lidi`).** S autorem probrané, kdy má robot

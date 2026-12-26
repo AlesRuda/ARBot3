@@ -57,8 +57,8 @@ namespace ARBot.HAL.Tests
         /// <summary>Zdravá BMS: na 0x03 základní údaje, na 0x04 čtyři články.</summary>
         private static byte[] ZdravaBms(byte[] dotaz) => dotaz[2] switch
         {
-            0x03 => JbdProtocolTests.Ramec(0x03, JbdProtocolTests.ZakladniData(soc: 64)),
-            0x04 => JbdProtocolTests.Ramec(0x04, Clanky4),
+            0x03 => JbdTestData.Frame(0x03, JbdTestData.BasicData(soc: 64)),
+            0x04 => JbdTestData.Frame(0x04, Clanky4),
             _ => null,
         };
 
@@ -71,6 +71,54 @@ namespace ARBot.HAL.Tests
             Assert.That(s.HasMeasurement, Is.True);
             Assert.That(s.SocPercent, Is.EqualTo(64));
             Assert.That(s.CellVoltages, Is.EqualTo(new[] { 3.290, 3.290, 3.280, 3.290 }).Within(1e-9));
+        }
+
+        [Test]
+        public void PrevodNaZpravu_VsechnaPole()
+        {
+            // Prevod rozboru 0x03 na BmsState je od 27. 12. 2026 v driveru (protokol o zprave nevi),
+            // tak se tady hlida kazde pole, vcetne ochran jako BmsProtection.
+            var uart = new BmsUart
+            {
+                Odpovez = d => d[2] == 0x03
+                    ? JbdTestData.Frame(0x03, JbdTestData.BasicData(packVoltageV: 13.16, currentA: -4.3,
+                        remainingAh: 9.6, nominalAh: 15, cycles: 12, balanceMask: 0x0001_0005, protection: 0x0002,
+                        soc: 64, fets: 0x01, cells: 4, temperaturesC: new[] { 24.5, -3.0 }))
+                    : JbdTestData.Frame(0x04, Clanky4),
+            };
+
+            var s = new TestBms(uart).Zmer();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(s.HasMeasurement, Is.True);
+                Assert.That(s.PackVoltage, Is.EqualTo(13.16).Within(1e-9));
+                Assert.That(s.Current, Is.EqualTo(-4.3).Within(1e-9));
+                Assert.That(s.RemainingAh, Is.EqualTo(9.6).Within(1e-9));
+                Assert.That(s.NominalAh, Is.EqualTo(15).Within(1e-9));
+                Assert.That(s.Cycles, Is.EqualTo(12));
+                Assert.That(s.BalanceMask, Is.EqualTo(0x0001_0005u));
+                Assert.That(s.Protection, Is.EqualTo(BmsProtection.CellUndervoltage));
+                Assert.That(s.SocPercent, Is.EqualTo(64));
+                Assert.That(s.ChargeFetOn, Is.True);
+                Assert.That(s.DischargeFetOn, Is.False);
+                Assert.That(s.Temperatures, Is.EqualTo(new[] { 24.5, -3.0 }).Within(1e-9));
+                Assert.That(s.CellVoltages, Is.EqualTo(new[] { 3.290, 3.290, 3.280, 3.290 }).Within(1e-9));
+            });
+        }
+
+        [Test]
+        public void PopisChyby_KazdyKodMaVlastniText()
+        {
+            // Novy kod v protokolu (pribyde i ve sdilene kopii) bez ceskeho textu by v Trace
+            // skoncil jen jako obecna "chyba protokolu".
+            foreach (var kod in Enum.GetValues<JbdErrorCode>().Where(k => k != JbdErrorCode.None))
+                Assert.That(JbdBms.PopisChyby(new JbdError(kod, 0x03, 1, 2)), Does.Not.StartWith("chyba protokolu"), kod.ToString());
+
+            Assert.That(JbdBms.PopisChyby(new JbdError(JbdErrorCode.BadChecksum, 0x04)),
+                        Is.EqualTo("spatny kontrolni soucet odpovedi (registr 0x04)"));
+            Assert.That(JbdBms.PopisChyby(new JbdError(JbdErrorCode.ErrorStatus, 0x03, Value: 0x80)),
+                        Is.EqualTo("BMS vratila chybovy stav 0x80 (registr 0x03)"));
         }
 
         [Test]
@@ -94,9 +142,9 @@ namespace ARBot.HAL.Tests
             var uart = new BmsUart
             {
                 Odpovez = d => d[2] == 0x03
-                    ? JbdProtocolTests.Ramec(0x03, JbdProtocolTests.ZakladniData())
-                    : JbdProtocolTests.Ramec(0x03, JbdProtocolTests.ZakladniData())
-                        .Concat(JbdProtocolTests.Ramec(0x04, Clanky4)).ToArray(),
+                    ? JbdTestData.Frame(0x03, JbdTestData.BasicData())
+                    : JbdTestData.Frame(0x03, JbdTestData.BasicData())
+                        .Concat(JbdTestData.Frame(0x04, Clanky4)).ToArray(),
             };
 
             var s = new TestBms(uart).Zmer();
@@ -112,8 +160,8 @@ namespace ARBot.HAL.Tests
             var uart = new BmsUart
             {
                 Odpovez = d => d[2] == 0x03
-                    ? JbdProtocolTests.Ramec(0x03, JbdProtocolTests.ZakladniData(soc: 64, clanku: 4))
-                    : JbdProtocolTests.Ramec(0x04, new byte[] { 0x0C, 0xDA }),
+                    ? JbdTestData.Frame(0x03, JbdTestData.BasicData(soc: 64, cells: 4))
+                    : JbdTestData.Frame(0x04, new byte[] { 0x0C, 0xDA }),
             };
             var bms = new TestBms(uart);
 

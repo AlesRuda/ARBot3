@@ -6,8 +6,9 @@ using ARBot.Common.Logs;
 namespace ARBot.Common.Devices
 {
     /// <summary>
-    /// Stav baterie z chytré BMS (doc/plan-bms-jbd.md). Pasivní DTO — z bajtů ho plní
-    /// <c>JbdProtocol</c> v HAL. Proud je <b>kladný při nabíjení</b> (konvence JBD).
+    /// Stav baterie z chytré BMS (doc/plan-bms-jbd.md). Pasivní DTO — plní ho driver <c>JbdBms</c>
+    /// v HAL z rozboru <c>JbdProtocol</c> (<c>JbdBasicInfo</c>). Proud je <b>kladný při nabíjení</b>
+    /// (konvence JBD).
     ///
     /// <para><see cref="HasMeasurement"/> = false je zástupná zpráva po chybě komunikace (vzor
     /// <see cref="MotorStateBase.HasMeasurement"/>): ostatní pole v ní nic neznamenají.</para>

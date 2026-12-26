@@ -969,7 +969,7 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
     **„ARBot"**, adresa `A5:C2:3A:5A:C0:B4`, služba `0xFF00`: dotaz se zapisuje do `0xFF02`
     (write-without-response), odpověď chodí notifikacemi z `0xFF01` po 20 B a skládá se do `0x77`.
     Rámce jsou **tytéž jako po UART** a náš `JbdProtocol` je bere beze změny (testy
-    `SkutecnyRamec_DP04S007_*`). Spojení trvá ~2,5 s; BMS přijme jen jedno, takže s připojeným
+    `RealFrame_DP04S007_*`, do 27. 12. 2026 `SkutecnyRamec_DP04S007_*`). Spojení trvá ~2,5 s; BMS přijme jen jedno, takže s připojeným
     mobilem nepůjde. Naměřeno: 0x05 vrací **„DP04S007L4S60A"**; 0x03 13,08 V, **−0,47 A** při
     běžícím Pi bez nabíjení (vybíjení je tedy záporné, kladné u nabíječky ověřit), 23,07 / 60,00 Ah
     (60 Ah je nastavená hodnota, ne změřená, články mají 20 Ah: `hw-bms-kapacita`),

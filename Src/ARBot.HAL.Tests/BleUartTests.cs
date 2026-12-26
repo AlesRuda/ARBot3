@@ -79,8 +79,8 @@ namespace ARBot.HAL.Tests
 
         private static IEnumerable<byte[]>? SkutecnaBms(byte[] dotaz) => dotaz[2] switch
         {
-            0x03 => Po20(JbdProtocolTests.SkutecnyZakladni),
-            0x04 => Po20(JbdProtocolTests.SkutecneClanky),
+            0x03 => Po20(JbdTestData.RealBasicFrame),
+            0x04 => Po20(JbdTestData.RealCellsFrame),
             _ => null,
         };
 

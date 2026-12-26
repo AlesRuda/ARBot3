@@ -1,54 +1,29 @@
+// Shared copy: CellLedger (the author's BMS app, a private repository for now) uses this file
+// unchanged except for the namespace line and the using of the protocol's namespace. Carry
+// changes to frames, checksum or parsing over to the copy; the copy's header names the ARBot3
+// commit it was taken from.
+//
+// Language: English, unlike the rest of ARBot3, so that the copy needs no translation
+// (author 2026-12-26).
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ARBot.Common.Devices;
+using NUnit.Framework;
 using ARBot.HAL.Devices.Bms;
 
 namespace ARBot.HAL.Tests
 {
     /// <summary>
-    /// Protokol JBD BMS nad bajty (doc/plan-bms-jbd.md). Součet v pomocné funkci <see cref="Ramec"/>
-    /// se počítá ZVLÁŠŤ od produkčního kódu; pevné vektory (dotazy, odpověď 0x04) jsou spočítané ručně.
+    /// JBD BMS protocol over bytes (ARBot3 doc/plan-bms-jbd.md). Fixed vectors (requests, the 0x04
+    /// response) are computed by hand; other frames come from <see cref="JbdTestData.Frame"/>, whose
+    /// checksum is computed separately from the production code.
     /// </summary>
     public class JbdProtocolTests
     {
-        /// <summary>Odpověď BMS: DD reg 00 len data chkH chkL 77, součet = 0x10000 − Σ(stav, délka, data).</summary>
-        internal static byte[] Ramec(byte reg, byte[] data, byte status = 0)
-        {
-            int sum = status + data.Length + data.Sum(b => b);
-            int chk = (0x10000 - sum) & 0xFFFF;
-            return new byte[] { 0xDD, reg, status, (byte)data.Length }
-                .Concat(data).Concat(new[] { (byte)(chk >> 8), (byte)chk, (byte)0x77 }).ToArray();
-        }
-
-        /// <summary>Data registru 0x03 (big-endian) se zadanými hodnotami.</summary>
-        internal static byte[] ZakladniData(double napetiV = 13.16, double proudA = -4.3, double zbyvaAh = 9.6,
-            double jmenovitaAh = 15.0, int cykly = 12, int vyvazovani = 0, int ochrany = 0, int soc = 64,
-            int spinace = 0x03, int clanku = 4, double[] teplotyC = null)
-        {
-            teplotyC ??= new[] { 24.5 };
-            var d = new List<byte>();
-            void U16(int v) { d.Add((byte)(v >> 8)); d.Add((byte)v); }
-            U16((int)Math.Round(napetiV * 100));
-            U16((ushort)(short)Math.Round(proudA * 100));
-            U16((int)Math.Round(zbyvaAh * 100));
-            U16((int)Math.Round(jmenovitaAh * 100));
-            U16(cykly);
-            U16(0x5A21);                 // datum vyroby - nepouziva se
-            U16(vyvazovani & 0xFFFF);
-            U16(vyvazovani >> 16);
-            U16(ochrany);
-            d.Add(0x10);                 // verze SW
-            d.Add((byte)soc);
-            d.Add((byte)spinace);
-            d.Add((byte)clanku);
-            d.Add((byte)teplotyC.Length);
-            foreach (var t in teplotyC) U16((int)Math.Round(t * 10) + 2731);
-            return d.ToArray();
-        }
-
         [Test]
-        public void Dotazy_PresneNaBajt()
+        public void Requests_ExactBytes()
         {
             Assert.That(JbdProtocol.ReadRequest(JbdProtocol.RegBasic),
                         Is.EqualTo(new byte[] { 0xDD, 0xA5, 0x03, 0x00, 0xFF, 0xFD, 0x77 }));
@@ -57,129 +32,137 @@ namespace ARBot.HAL.Tests
         }
 
         [Test]
-        public void Ramec_PevnyVektorClanku_SeVytahne()
+        public void Frame_FixedCellVector_IsExtracted()
         {
-            // 4 clanky po 3290 mV (0x0CDA); soucet 0x10000 − (0+8+4·(0x0C+0xDA)) = 0xFC60, rucne.
+            // 4 cells of 3290 mV (0x0CDA); checksum 0x10000 - (0+8+4*(0x0C+0xDA)) = 0xFC60, by hand.
             var buf = new List<byte> { 0xDD, 0x04, 0x00, 0x08, 0x0C, 0xDA, 0x0C, 0xDA, 0x0C, 0xDA, 0x0C, 0xDA, 0xFC, 0x60, 0x77 };
 
             var v = JbdProtocol.TryExtract(buf, out var r, out _);
 
-            Assert.That(v, Is.EqualTo(JbdVysledek.Ramec));
+            Assert.That(v, Is.EqualTo(JbdExtractResult.Frame));
             Assert.That(r.Reg, Is.EqualTo(0x04));
             Assert.That(r.Data.Length, Is.EqualTo(8));
-            Assert.That(buf, Is.Empty, "ramec se z bufferu spotrebuje");
+            Assert.That(buf, Is.Empty, "the frame is consumed from the buffer");
         }
 
         [Test]
-        public void Ramec_NeuplnyACastecny_ChceVicDat()
+        public void Frame_Incomplete_NeedsMoreData()
         {
-            var cely = Ramec(0x04, new byte[] { 0x0C, 0xDA });
-            var buf = cely.Take(5).ToList();
-            Assert.That(JbdProtocol.TryExtract(buf, out _, out _), Is.EqualTo(JbdVysledek.MaloDat));
-            buf.AddRange(cely.Skip(5));
-            Assert.That(JbdProtocol.TryExtract(buf, out _, out _), Is.EqualTo(JbdVysledek.Ramec));
+            var whole = JbdTestData.Frame(0x04, new byte[] { 0x0C, 0xDA });
+            var buf = whole.Take(5).ToList();
+            Assert.That(JbdProtocol.TryExtract(buf, out _, out _), Is.EqualTo(JbdExtractResult.NeedMoreData));
+            buf.AddRange(whole.Skip(5));
+            Assert.That(JbdProtocol.TryExtract(buf, out _, out _), Is.EqualTo(JbdExtractResult.Frame));
         }
 
         [Test]
-        public void Ramec_SmetiPredZacatkem_SeZahodi()
+        public void Frame_GarbageBeforeStart_IsDropped()
         {
             var buf = new List<byte> { 0x00, 0x13, 0x77 };
-            buf.AddRange(Ramec(0x04, new byte[] { 0x0C, 0xDA }));
-            Assert.That(JbdProtocol.TryExtract(buf, out var r, out _), Is.EqualTo(JbdVysledek.Ramec));
+            buf.AddRange(JbdTestData.Frame(0x04, new byte[] { 0x0C, 0xDA }));
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out _), Is.EqualTo(JbdExtractResult.Frame));
             Assert.That(r.Reg, Is.EqualTo(0x04));
         }
 
         [Test]
-        public void Ramec_OzvenaDotazu_SePreskoci()
+        public void Frame_RequestEcho_IsSkipped()
         {
             var buf = JbdProtocol.ReadRequest(JbdProtocol.RegCells).ToList();
-            buf.AddRange(Ramec(0x04, new byte[] { 0x0C, 0xDA }));
-            Assert.That(JbdProtocol.TryExtract(buf, out var r, out _), Is.EqualTo(JbdVysledek.Ramec));
+            buf.AddRange(JbdTestData.Frame(0x04, new byte[] { 0x0C, 0xDA }));
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out _), Is.EqualTo(JbdExtractResult.Frame));
             Assert.That(r.Reg, Is.EqualTo(0x04));
         }
 
         [Test]
-        public void Ramec_DDUprostredDat_NesmyslnaDelka_NeceKaNaDalsiBajty()
+        public void Frame_DDInsideData_BadLength_DoesNotWait()
         {
-            // Ztraceny zacatek ramce: zbyde "... 0C DD FF ..." - 0xFF jako delka je nad MaxDataLength.
+            // Lost frame start: "... 0C DD FF ..." remains - 0xFF as a length is above MaxDataLength.
             var buf = new List<byte> { 0xDD, 0x0C, 0x00, 0xFF, 0x01 };
-            buf.AddRange(Ramec(0x03, ZakladniData()));
-            Assert.That(JbdProtocol.TryExtract(buf, out var r, out _), Is.EqualTo(JbdVysledek.Ramec));
+            buf.AddRange(JbdTestData.Frame(0x03, JbdTestData.BasicData()));
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out _), Is.EqualTo(JbdExtractResult.Frame));
             Assert.That(r.Reg, Is.EqualTo(0x03));
         }
 
         [Test]
-        public void Ramec_SpatnySoucet_JeChyba()
+        public void Frame_BadChecksum_IsError()
         {
-            var b = Ramec(0x04, new byte[] { 0x0C, 0xDA });
+            var b = JbdTestData.Frame(0x04, new byte[] { 0x0C, 0xDA });
             b[4] ^= 0x01;
             var buf = b.ToList();
-            Assert.That(JbdProtocol.TryExtract(buf, out _, out var chyba), Is.EqualTo(JbdVysledek.Chyba));
-            Assert.That(chyba, Does.Contain("soucet"));
-            Assert.That(buf, Is.Empty, "vadny ramec se spotrebuje, nezustane viset");
+            Assert.That(JbdProtocol.TryExtract(buf, out _, out var error), Is.EqualTo(JbdExtractResult.Error));
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.BadChecksum, 0x04)));
+            Assert.That(buf, Is.Empty, "a bad frame is consumed, it does not stay stuck");
         }
 
         [Test]
-        public void Ramec_ChybovyStav_JeChyba()
+        public void Frame_ErrorStatus_IsError()
         {
-            var buf = Ramec(0x03, Array.Empty<byte>(), status: 0x80).ToList();
-            Assert.That(JbdProtocol.TryExtract(buf, out _, out var chyba), Is.EqualTo(JbdVysledek.Chyba));
-            Assert.That(chyba, Does.Contain("0x80"));
+            var buf = JbdTestData.Frame(0x03, Array.Empty<byte>(), status: 0x80).ToList();
+            Assert.That(JbdProtocol.TryExtract(buf, out _, out var error), Is.EqualTo(JbdExtractResult.Error));
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.ErrorStatus, 0x03, Value: 0x80)));
         }
 
         [Test]
-        public void Zakladni_RozeberHodnoty()
+        public void Basic_ParsesValues()
         {
-            var s = new BmsState();
             bool ok = JbdProtocol.TryParseBasic(
-                ZakladniData(napetiV: 13.16, proudA: -4.3, zbyvaAh: 9.6, jmenovitaAh: 15, cykly: 12,
-                             vyvazovani: 0x0001_0005, ochrany: 0x0002, soc: 64, spinace: 0x01, clanku: 4,
-                             teplotyC: new[] { 24.5, -3.0 }),
-                s, out int clanku, out var chyba);
+                JbdTestData.BasicData(packVoltageV: 13.16, currentA: -4.3, remainingAh: 9.6, nominalAh: 15, cycles: 12,
+                                      balanceMask: 0x0001_0005, protection: 0x0002, soc: 64, fets: 0x01, cells: 4,
+                                      temperaturesC: new[] { 24.5, -3.0 }),
+                out var info, out var error);
 
-            Assert.That(ok, Is.True, chyba);
+            Assert.That(ok, Is.True, error.ToString());
+            Assert.That(info, Is.Not.Null);
+            Assert.That(error, Is.EqualTo(default(JbdError)));
             Assert.Multiple(() =>
             {
-                Assert.That(clanku, Is.EqualTo(4));
-                Assert.That(s.PackVoltage, Is.EqualTo(13.16).Within(1e-9));
-                Assert.That(s.Current, Is.EqualTo(-4.3).Within(1e-9), "proud je se znamenkem");
-                Assert.That(s.RemainingAh, Is.EqualTo(9.6).Within(1e-9));
-                Assert.That(s.NominalAh, Is.EqualTo(15).Within(1e-9));
-                Assert.That(s.Cycles, Is.EqualTo(12));
-                Assert.That(s.BalanceMask, Is.EqualTo(0x0001_0005u), "spodni slovo = clanky 1-16, horni = 17-32");
-                Assert.That(s.Protection, Is.EqualTo(BmsProtection.CellUndervoltage));
-                Assert.That(s.SocPercent, Is.EqualTo(64));
-                Assert.That(s.ChargeFetOn, Is.True);
-                Assert.That(s.DischargeFetOn, Is.False);
-                Assert.That(s.Temperatures, Is.EqualTo(new[] { 24.5, -3.0 }).Within(1e-9), "0,1 K - 273,1");
+                Assert.That(info!.CellCount, Is.EqualTo(4));
+                Assert.That(info.PackVoltage, Is.EqualTo(13.16).Within(1e-9));
+                Assert.That(info.Current, Is.EqualTo(-4.3).Within(1e-9), "the current is signed");
+                Assert.That(info.RemainingAh, Is.EqualTo(9.6).Within(1e-9));
+                Assert.That(info.NominalAh, Is.EqualTo(15).Within(1e-9));
+                Assert.That(info.Cycles, Is.EqualTo(12));
+                Assert.That(info.BalanceMask, Is.EqualTo(0x0001_0005u), "low word = cells 1-16, high = 17-32");
+                Assert.That(info.ProtectionFlags, Is.EqualTo((ushort)0x0002), "bit 1 = cell undervoltage");
+                Assert.That(info.SocPercent, Is.EqualTo(64));
+                Assert.That(info.ChargeFetOn, Is.True);
+                Assert.That(info.DischargeFetOn, Is.False);
+                Assert.That(info.Temperatures, Is.EqualTo(new[] { 24.5, -3.0 }).Within(1e-9), "0.1 K - 273.1");
             });
         }
 
-        [TestCase(0, TestName = "Zakladni_NulaClanku_Odmitne")]
-        [TestCase(33, TestName = "Zakladni_PrilisClanku_Odmitne")]
-        public void Zakladni_NesmyslnyPocetClanku(int clanku)
+        [TestCase(0, TestName = "Basic_ZeroCells_Rejected")]
+        [TestCase(33, TestName = "Basic_TooManyCells_Rejected")]
+        public void Basic_InvalidCellCount(int cells)
         {
-            Assert.That(JbdProtocol.TryParseBasic(ZakladniData(clanku: clanku), new BmsState(), out _, out var chyba), Is.False);
-            Assert.That(chyba, Does.Contain("clanku"));
+            Assert.That(JbdProtocol.TryParseBasic(JbdTestData.BasicData(cells: cells), out _, out var error), Is.False);
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.InvalidCellCount, 0x03, Value: cells)));
         }
 
         [Test]
-        public void Zakladni_StavNabitiNad100_Odmitne()
-            => Assert.That(JbdProtocol.TryParseBasic(ZakladniData(soc: 101), new BmsState(), out _, out _), Is.False);
-
-        [Test]
-        public void Zakladni_KratkaData_Odmitne()
-            => Assert.That(JbdProtocol.TryParseBasic(new byte[10], new BmsState(), out _, out _), Is.False);
-
-        [Test]
-        public void Zakladni_ChybiTeploty_Odmitne()
+        public void Basic_SocAbove100_Rejected()
         {
-            var d = ZakladniData(teplotyC: new[] { 20.0, 21.0 });
-            Assert.That(JbdProtocol.TryParseBasic(d.Take(d.Length - 2).ToArray(), new BmsState(), out _, out _), Is.False);
+            Assert.That(JbdProtocol.TryParseBasic(JbdTestData.BasicData(soc: 101), out _, out var error), Is.False);
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.InvalidSoc, 0x03, Value: 101)));
         }
 
         [Test]
-        public void Clanky_RozeberNapeti()
+        public void Basic_ShortData_Rejected()
+        {
+            Assert.That(JbdProtocol.TryParseBasic(new byte[10], out _, out var error), Is.False);
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.BasicTooShort, 0x03, Length: 10)));
+        }
+
+        [Test]
+        public void Basic_MissingTemperatures_Rejected()
+        {
+            var d = JbdTestData.BasicData(temperaturesC: new[] { 20.0, 21.0 });
+            Assert.That(JbdProtocol.TryParseBasic(d.Take(d.Length - 2).ToArray(), out _, out var error), Is.False);
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.InvalidSensorCount, 0x03, Value: 2, Length: 25)));
+        }
+
+        [Test]
+        public void Cells_ParsesVoltages()
         {
             bool ok = JbdProtocol.TryParseCells(new byte[] { 0x0C, 0xDA, 0x0C, 0xD0 }, 2, out var v, out _);
             Assert.That(ok, Is.True);
@@ -187,57 +170,44 @@ namespace ARBot.HAL.Tests
         }
 
         [Test]
-        public void Clanky_JinyPocetNezZakladni_Odmitne()
-            => Assert.That(JbdProtocol.TryParseCells(new byte[] { 0x0C, 0xDA }, 4, out _, out _), Is.False);
-
-        // Skutecne odpovedi BMS v robotu (JBD-DP04S007, deska 2.1, 0x05 vraci "DP04S007L4S60A"),
-        // zachycene 22. 12. 2026 pres Bluetooth LE (deploy/bmsprobe_ble.py); protokol je tyz jako
-        // po UART, ten se kvuli znicenemu prevodniku zachytit nepodarilo (doc/hardware.md).
-        // Data 0x03 maji 34 B: za teplotou je 9 B navic (novejsi firmware JBD), vyznam overeny neni
-        // a parser je ignoruje. Pi bezel, nic se nenabijelo -> proud zaporny = vybijeni.
-        internal static readonly byte[] SkutecnyZakladni =
+        public void Cells_CountDiffersFromBasic_Rejected()
         {
-            0xDD, 0x03, 0x00, 0x22, 0x05, 0x1C, 0xFF, 0xD1, 0x09, 0x03, 0x17, 0x70, 0x00, 0x00, 0x35, 0x36,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x35, 0x26, 0x03, 0x04, 0x01, 0x0B, 0x99, 0x00, 0x00, 0x00,
-            0x17, 0x70, 0x09, 0x03, 0x01, 0xDD, 0xFA, 0x77, 0x77,
-        };
-
-        internal static readonly byte[] SkutecneClanky =
-            { 0xDD, 0x04, 0x00, 0x08, 0x0C, 0xC6, 0x0C, 0xC6, 0x0C, 0xC5, 0x0C, 0xC5, 0xFC, 0xB2, 0x77 };
+            Assert.That(JbdProtocol.TryParseCells(new byte[] { 0x0C, 0xDA }, 4, out _, out var error), Is.False);
+            Assert.That(error, Is.EqualTo(new JbdError(JbdErrorCode.CellDataLength, 0x04, Value: 4, Length: 2)));
+        }
 
         [Test]
-        public void SkutecnyRamec_DP04S007_Zakladni()
+        public void RealFrame_DP04S007_Basic()
         {
-            var buf = SkutecnyZakladni.ToList();
-            Assert.That(JbdProtocol.TryExtract(buf, out var r, out var chyba), Is.EqualTo(JbdVysledek.Ramec), chyba);
+            var buf = JbdTestData.RealBasicFrame.ToList();
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out var error), Is.EqualTo(JbdExtractResult.Frame), error.ToString());
             Assert.That(buf, Is.Empty);
 
-            var s = new BmsState();
-            Assert.That(JbdProtocol.TryParseBasic(r.Data, s, out int clanku, out chyba), Is.True, chyba);
+            Assert.That(JbdProtocol.TryParseBasic(r.Data, out var info, out error), Is.True, error.ToString());
             Assert.Multiple(() =>
             {
-                Assert.That(r.Data.Length, Is.EqualTo(34), "9 B navic za teplotou");
-                Assert.That(clanku, Is.EqualTo(4));
-                Assert.That(s.PackVoltage, Is.EqualTo(13.08).Within(1e-9));
-                Assert.That(s.Current, Is.EqualTo(-0.47).Within(1e-9));
-                Assert.That(s.RemainingAh, Is.EqualTo(23.07).Within(1e-9));
-                Assert.That(s.NominalAh, Is.EqualTo(60.0).Within(1e-9));
-                Assert.That(s.Cycles, Is.EqualTo(0));
-                Assert.That(s.BalanceMask, Is.EqualTo(0u));
-                Assert.That(s.Protection, Is.EqualTo(BmsProtection.None));
-                Assert.That(s.SocPercent, Is.EqualTo(38));
-                Assert.That(s.ChargeFetOn, Is.True);
-                Assert.That(s.DischargeFetOn, Is.True);
-                Assert.That(s.Temperatures, Is.EqualTo(new[] { 23.8 }).Within(1e-9));
+                Assert.That(r.Data.Length, Is.EqualTo(34), "9 B more after the temperature");
+                Assert.That(info!.CellCount, Is.EqualTo(4));
+                Assert.That(info.PackVoltage, Is.EqualTo(13.08).Within(1e-9));
+                Assert.That(info.Current, Is.EqualTo(-0.47).Within(1e-9));
+                Assert.That(info.RemainingAh, Is.EqualTo(23.07).Within(1e-9));
+                Assert.That(info.NominalAh, Is.EqualTo(60.0).Within(1e-9));
+                Assert.That(info.Cycles, Is.EqualTo(0));
+                Assert.That(info.BalanceMask, Is.EqualTo(0u));
+                Assert.That(info.ProtectionFlags, Is.EqualTo((ushort)0));
+                Assert.That(info.SocPercent, Is.EqualTo(38));
+                Assert.That(info.ChargeFetOn, Is.True);
+                Assert.That(info.DischargeFetOn, Is.True);
+                Assert.That(info.Temperatures, Is.EqualTo(new[] { 23.8 }).Within(1e-9));
             });
         }
 
         [Test]
-        public void SkutecnyRamec_DP04S007_Clanky()
+        public void RealFrame_DP04S007_Cells()
         {
-            var buf = SkutecneClanky.ToList();
-            Assert.That(JbdProtocol.TryExtract(buf, out var r, out var chyba), Is.EqualTo(JbdVysledek.Ramec), chyba);
-            Assert.That(JbdProtocol.TryParseCells(r.Data, 4, out var v, out chyba), Is.True, chyba);
+            var buf = JbdTestData.RealCellsFrame.ToList();
+            Assert.That(JbdProtocol.TryExtract(buf, out var r, out var error), Is.EqualTo(JbdExtractResult.Frame), error.ToString());
+            Assert.That(JbdProtocol.TryParseCells(r.Data, 4, out var v, out error), Is.True, error.ToString());
             Assert.That(v, Is.EqualTo(new[] { 3.270, 3.270, 3.269, 3.269 }).Within(1e-9));
         }
     }

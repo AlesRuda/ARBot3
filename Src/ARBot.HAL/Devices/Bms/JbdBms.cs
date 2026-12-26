@@ -63,15 +63,21 @@ namespace ARBot.HAL.Devices.Bms
             if (!PockejNaDalsiDotaz()) return null;
 
             var t = TimeBase.Now;
-            var s = new BmsState { TimeStamp = t };
             byte[] d = Dotaz(JbdProtocol.RegBasic, out string chyba);
-            if (d != null && JbdProtocol.TryParseBasic(d, s, out int clanku, out chyba))
+            JbdBasicInfo zakladni = null;
+            if (d != null && !JbdProtocol.TryParseBasic(d, out zakladni, out var chybaZakladni))
+                chyba = PopisChyby(chybaZakladni);
+            if (zakladni != null)
             {
+                var s = NaStav(zakladni, t);
                 // Stav nabiti, proud a ochrany uz jsou platne. Napeti clanku je navic: kdyz se
                 // nepovede (jiny firmware muze 0x04 vratit v jine delce), zprava vyjde bez nich -
                 // jinak by jedna nerozebratelna odpoved vypnula i varovani podle procent.
                 d = Dotaz(JbdProtocol.RegCells, out string chybaClanku);
-                if (d != null && JbdProtocol.TryParseCells(d, clanku, out var napeti, out chybaClanku))
+                double[] napeti = null;
+                if (d != null && !JbdProtocol.TryParseCells(d, zakladni.CellCount, out napeti, out var chybaNapeti))
+                    chybaClanku = PopisChyby(chybaNapeti);
+                if (napeti != null)
                     s.CellVoltages = napeti;
                 else if (!stopRequired)
                     hlasic.Hlas($"{Name}: clanky", $"{Name}: {chybaClanku} - zprava bez napeti clanku");
@@ -123,14 +129,14 @@ namespace ARBot.HAL.Devices.Bms
 
                 while (true)
                 {
-                    var v = JbdProtocol.TryExtract(rx, out var ramec, out string ch);
-                    if (v == JbdVysledek.MaloDat) break;
-                    if (v == JbdVysledek.Chyba)
+                    var v = JbdProtocol.TryExtract(rx, out var frame, out var ch);
+                    if (v == JbdExtractResult.NeedMoreData) break;
+                    if (v == JbdExtractResult.Error)
                     {
-                        chyba = ch;
+                        chyba = PopisChyby(ch);
                         return null;
                     }
-                    if (ramec.Reg == reg) return ramec.Data;
+                    if (frame.Reg == reg) return frame.Data;
                     // Odpoved na jiny registr (opozdena z minuleho dotazu) - zahodit, cist dal.
                 }
             }
@@ -138,6 +144,46 @@ namespace ARBot.HAL.Devices.Bms
                 chyba = $"BMS neodpovedela do {odpovedDo.TotalMilliseconds:0} ms (registr 0x{reg:X2})";
             return null;
         }
+
+        /// <summary>
+        /// Rozbor registru 0x03 → zpráva; napětí článků (0x04) doplní volající. Protokol
+        /// <see cref="JbdProtocol"/> o <see cref="BmsState"/> neví (je anglicky a sdílený, viz
+        /// hlavička JbdProtocol.cs), převod je proto tady.
+        /// </summary>
+        private static BmsState NaStav(JbdBasicInfo z, DateTime t) => new BmsState
+        {
+            TimeStamp = t,
+            PackVoltage = z.PackVoltage,
+            Current = z.Current,
+            RemainingAh = z.RemainingAh,
+            NominalAh = z.NominalAh,
+            Cycles = z.Cycles,
+            BalanceMask = z.BalanceMask,
+            // Hodnoty bitu BmsProtection jsou bity registru ochran JBD (BmsProtection.cs).
+            Protection = (BmsProtection)z.ProtectionFlags,
+            SocPercent = z.SocPercent,
+            ChargeFetOn = z.ChargeFetOn,
+            DischargeFetOn = z.DischargeFetOn,
+            Temperatures = z.Temperatures,
+        };
+
+        /// <summary>
+        /// Český text chyby protokolu pro <c>Trace</c>. Protokol vrací jen kód a čísla (rozhodnutí
+        /// autora 27. 12. 2026: log zůstává česky); znění je totéž, jaké do té doby skládal
+        /// <see cref="JbdProtocol"/> sám.
+        /// </summary>
+        public static string PopisChyby(JbdError e) => e.Code switch
+        {
+            JbdErrorCode.BadChecksum => $"spatny kontrolni soucet odpovedi (registr 0x{e.Register:X2})",
+            JbdErrorCode.ErrorStatus => $"BMS vratila chybovy stav 0x{e.Value:X2} (registr 0x{e.Register:X2})",
+            JbdErrorCode.BasicTooShort => $"zakladni udaje: kratka data ({e.Length} B)",
+            JbdErrorCode.InvalidCellCount => $"zakladni udaje: nesmyslny pocet clanku {e.Value}",
+            JbdErrorCode.InvalidSensorCount => $"zakladni udaje: {e.Value} cidel v {e.Length} B",
+            JbdErrorCode.InvalidSoc => $"zakladni udaje: stav nabiti {e.Value} %",
+            JbdErrorCode.CellDataLength => $"napeti clanku: {e.Length} B pro {e.Value} clanku",
+            // Kod, ktery pribyl v protokolu (i ve sdilene kopii) a tady text jeste nema.
+            _ => $"chyba protokolu {e.Code} (registr 0x{e.Register:X2}, hodnota {e.Value}, delka {e.Length})",
+        };
 
         private void Uspech()
         {

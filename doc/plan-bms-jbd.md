@@ -95,9 +95,18 @@ BMS ──UART── USB převodník ── Uart ── JbdBms (1 Hz: 0x03 zákl
 | `ARBot.Common/Devices/BmsState.cs` | Zpráva `BmsState : SensorStateBase`, verze 1 |
 | `ARBot.Common/Devices/BmsProtection.cs` | `[Flags] enum BmsProtection` + český popis příznaků (pro stránku i `Trace`) |
 | `ARBot.HAL/IBms.cs` | `IBms : ISensor` — `GetLastMeasurement()`, `MeasurementArived` (vzor `IGPS`) |
-| `ARBot.HAL/Devices/Bms/JbdProtocol.cs` | Sestavení dotazů, hledání rámce, kontrolní součet, rozbor odpovědí → `BmsState` |
-| `ARBot.HAL/Devices/Bms/JbdBms.cs` | `JbdBms : UartSensorBase<BmsState>, IBms` |
+| `ARBot.HAL/Devices/Bms/JbdProtocol.cs` | Sestavení dotazů, hledání rámce, kontrolní součet, rozbor odpovědí → `JbdBasicInfo`, chyby jako kód `JbdError` (anglicky, sdílená kopie níž) |
+| `ARBot.HAL/Devices/Bms/JbdBms.cs` | `JbdBms : UartSensorBase<BmsState>, IBms`; převod `JbdBasicInfo` → `BmsState` a český text chyb pro `Trace` (`PopisChyby`) |
 | `ARBot.HAL/Devices/Bms/VirtualBms.cs` | Simulace: stav nabití a proud nastavitelné v panelu *Virtuální senzory* |
+| `ARBot.HAL.Tests/JbdTestData.cs` | Sestavení rámce a dat 0x03 pro testy, skutečně zachycené rámce DP04S007 (sdílená kopie níž) |
+
+**Sdílená kopie protokolu (od 27. 12. 2026).** `JbdProtocol.cs`, `JbdTestData.cs` a
+`JbdProtocolTests.cs` používá beze změny i CellLedger, autorova aplikace pro správu BMS (zatím
+soukromý repozitář). Kopie se od těchto souborů liší jen řádkem `namespace` (u testů i jedním
+`using`). Proto jsou anglicky (výjimka z jazykového pravidla, [CLAUDE.md](../CLAUDE.md)), nemají
+závislost na `ARBot.Common` a chyby vracejí jako kód, ne text: zprávu `BmsState`, příznaky
+`BmsProtection` i české hlášky do `Trace` dělá až `JbdBms`. Opravy rámce, součtu a rozboru i nově
+zachycené rámce se přenášejí do kopie; hlavička kopie uvádí commit ARBot3, ze kterého vznikla.
 
 ### Zpráva `BmsState`
 
@@ -106,7 +115,7 @@ kapacita [Ah], stav nabití [%], počet cyklů, `double[]` napětí článků [V
 [°C], maska vyvažovaných článků, `BmsProtection` (příznaky ochran), stav nabíjecího a vybíjecího
 spínače a `HasMeasurement` — po chybě komunikace driver vydá zprávu **bez měření**, jako
 `SDC2160Ex`. Registrovat v `MessageCatalog.RecordDefaults()` (jinak spadne `RecordCatalogTests`).
-Zpráva je pasivní DTO; převod z bajtů dělá `JbdProtocol`.
+Zpráva je pasivní DTO; převod z bajtů dělá `JbdProtocol`, na zprávu `JbdBms`.
 
 ### Protokol JBD (z veřejné dokumentace, 0x03/0x04/0x05 ověřené na DP04S007 22. 12. 2026)
 
