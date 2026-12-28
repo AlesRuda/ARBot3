@@ -41,6 +41,11 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ## 2026-12-28
 
+- **Hotovo:** na webu návod k aplikaci CellLedger, anglicky [cellledger/index.html](../web/cellledger/index.html)
+  (arbot.cz/cellledger/, odkaz na něj má výpis na Google Play) a česky
+  [cellledger/navod.html](../web/cellledger/navod.html), se snímky z mobilu v `cellledger/img/` (adresa
+  BMS na nich rozmazaná). Zveřejnění povolil autor jako u zásad; text a snímky se píší v repozitáři
+  CellLedger, sem se kopírují. V menu pod Kontaktem (`tools/menu.cs`, skupiny).
 - **Hotovo:** na webu stránka [cellledger/privacy.html](../web/cellledger/privacy.html) se zásadami
   ochrany soukromí aplikace CellLedger, které Google Play vyžaduje u každé aplikace; zveřejnění
   na arbot.cz povolil autor. Text se píše v repozitáři CellLedger, sem se kopíruje. V menu je

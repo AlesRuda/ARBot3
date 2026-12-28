@@ -68,11 +68,13 @@ var skupiny = new (string Polozka, string[] Stranky)[]
         "pages/roboorienteering-2010.html",
         "pages/roboorienteering-2011.html",
     }),
-    // Zásady ochrany soukromí aplikace CellLedger (cellledger/privacy.html): pod Kontaktem,
-    // vlastní položku v menu nemá (zveřejnění na arbot.cz povolil autor 28. 12. 2026).
+    // Stránky aplikace CellLedger (zásady ochrany soukromí a návod anglicky a česky): pod
+    // Kontaktem, vlastní položku v menu nemají (zveřejnění na arbot.cz povolil autor 28. 12. 2026).
     ("pages/kontakt.html", new[]
     {
         "cellledger/privacy.html",
+        "cellledger/index.html",
+        "cellledger/navod.html",
     }),
 };
 

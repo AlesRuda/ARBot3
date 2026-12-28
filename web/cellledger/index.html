@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Navod k aplikaci CellLedger anglicky, odkaz na nej ma vypis aplikace na Google Play
+     (https://arbot.cz/cellledger/). Cesky je navod.html, obsahem stejny. Text i snimky se pisou
+     v soukromem repozitari CellLedger (doc/store/index.html, doc/store/img/) a sem se kopiruji;
+     zverejneni na arbot.cz povolil autor 28. 12. 2026. Hlavicku s menu pise tools/menu.cs. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellLedger – Guide</title>
+<link rel="icon" href="../assets/img/arbot-logo.png">
+<link rel="preload" href="../assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/newsreader-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+
+<header class="sitehead">
+  <a class="brand" href="../index.html"><img src="../assets/img/arbot-logo.png" width="106" height="106" alt=""><span>ARBot</span></a>
+  <nav>
+      <a href="../index.html">Úvod</a>
+      <a href="../pages/prezentace.html">Jak to funguje</a>
+      <a href="../pages/historie.html">Historie</a>
+      <a href="../pages/umisteni-v-soutezich.html">Umístění v soutěžích</a>
+      <a href="../pages/verze.html">Verze</a>
+      <a href="../pages/technicke-clanky.html">Technické články</a>
+      <a href="../pages/kontakt.html" class="on">Kontakt</a>
+  </nav>
+</header>
+<main>
+  <div class="pagehead">
+    <h1>CellLedger – guide</h1>
+    <p><a href="navod.html" lang="cs" hreflang="cs">Česky</a></p>
+  </div>
+
+<section class="first">
+  <p class="lead">CellLedger shows what a smart battery management system (BMS) is doing, keeps a history of its values and lets you read, back up and change its settings. It talks to the BMS over Bluetooth; nothing leaves your phone.</p>
+  <div class="linkcards">
+    <a href="https://play.google.com/store/apps/details?id=cz.arbot.cellledger">
+      <h3>CellLedger on Google Play &rarr;</h3>
+      <p>Free, for Android phones with Bluetooth.</p>
+    </a>
+    <a href="privacy.html">
+      <h3>Privacy policy &rarr;</h3>
+      <p>What the app stores, where, and what it sends: nothing.</p>
+    </a>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>An Android phone with Bluetooth.</li>
+    <li>A BMS with Bluetooth. So far the app talks to <b>JBD</b> BMS with their Bluetooth module; other makes will follow.</li>
+  </ul>
+
+  <h2>First steps</h2>
+  <ol>
+    <li>Tap <b>Search for BMS</b>. The first time, Android asks whether the app may use Bluetooth: on Android 12 and later as “Nearby devices”, on Android 11 and older as “Location” (the app does not use your location).</li>
+    <li>The devices found appear with their signal strength. A BMS the app can talk to shows its make after the name, for example “ARBot · JBD”. Tap the <b>+</b> at its row, give it a name and tap <b>Add</b>.</li>
+    <li>The BMS is now in your list. On its row, the pencil renames it, the bin removes it (with its stored history, parameter backups and write log) and the arrow opens it.</li>
+  </ol>
+  <figure>
+    <img src="img/en-list.png" width="720" height="434" alt="The list of saved BMS with one row, ARBot · JBD, and the Search for BMS button" loading="lazy" style="max-width:360px">
+    <figcaption>The list of saved BMS. The BMS address is hidden in the screenshots.</figcaption>
+  </figure>
+
+  <h2>The BMS page</h2>
+  <p>The page <b>connects to the BMS by itself</b> when it opens and reads it every 2 seconds. The Bluetooth icon at the top right shows the connection and disconnects or connects again.</p>
+  <div class="note"><b>A BMS takes one connection at a time.</b> While the page is open and connected, nothing else can connect to the BMS: not another phone, not the vendor's app, not a device that monitors the battery. Leave the page when you are done, and the BMS is free again.</div>
+  <p>You see the battery voltage, current (charging, discharging or idle), power and cycles, the state of charge with the capacity left, the temperatures and every cell's voltage, the lowest in blue and the highest in amber; a cell being balanced has a mark at its number. Below them, whether charging and discharging are switched on and whether a protection has tripped.</p>
+  <figure>
+    <img src="img/en-bms.png" width="720" height="1293" alt="The BMS page connected: 92 % with 18.4 of 20.0 Ah, voltage, current, power, cycles, the charging, discharging and protection tiles, four cells and a chart of the cell difference over 7 days" loading="lazy" style="max-width:360px">
+    <figcaption>The BMS page while connected: the cells with the highest in amber and the lowest in blue, and the cell difference over 7 days with a parameter write marked.</figcaption>
+  </figure>
+  <h3>History and chart</h3>
+  <p>Every reading is stored on the phone, but only while the page is connected: the app does not record in the background. The chart shows one value (cell difference, voltage, current, state of charge or the highest temperature) over the last hour, 24 hours, 7 or 30 days. Drag it to see earlier times and pinch to zoom; the zoom icon beside the range takes you back. A mark in the chart is a parameter write: tap it for what was changed.</p>
+
+  <h2>Parameters</h2>
+  <p>The two icons at the top of the page switch between <b>Values</b> and <b>Parameters</b>, the settings stored in the BMS.</p>
+  <figure>
+    <img src="img/en-params.png" width="720" height="1293" alt="Parameters from the backup of 27 December: capacity and cell voltage by state of charge, under the Read from BMS button" loading="lazy" style="max-width:360px">
+    <figcaption>Parameters as stored in the latest backup; Read from BMS reads them anew.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Read from BMS</b> reads them all. For that the BMS is switched to its setting mode (factory mode) and leaves it without saving: nothing changes. Every reading is stored as a backup, and without a connection the page shows the latest backup.</li>
+    <li>Parameters with a pencil can be changed: tap one and enter the value. The app shows the allowed range and checks the values against each other (a release level must lie on the safe side of its limit, for example). Settings given by the board itself are shown but cannot be changed.</li>
+    <li>Nothing is sent until you tap <b>Write changes</b> and confirm. The app then backs up all parameters first, writes the changes, saves them in the BMS, reads them back and compares. If writing fails, what may have changed is written back and not saved. Saving also resets the BMS's protection counters.</li>
+    <li>The <b>Write log</b> under the parameters lists every write: its time and result, and each parameter from the old value to the new one, with a check when it read back as written.</li>
+  </ul>
+  <div class="note"><b>These settings drive the battery's protections.</b> A wrong value can leave the battery unprotected or switch it off. Change only what you understand, and stay within the limits of the battery's cells.</div>
+
+  <h2>When something does not work</h2>
+  <ul>
+    <li><b>The search finds nothing:</b> is Bluetooth on and is the app allowed to use it (Android settings, Apps, CellLedger, Permissions)? Is the BMS powered and near? A BMS that is connected to another device usually does not show up: disconnect that device first.</li>
+    <li><b>“No answer from the BMS within 20 s”:</b> the BMS is out of range or connected to another device.</li>
+    <li><b>“The device does not offer the expected Bluetooth service”:</b> it is not a BMS this app can talk to.</li>
+    <li><b>“The connection was lost”:</b> the phone got too far from the BMS, or the BMS lost power. Tap the Bluetooth icon to connect again.</li>
+    <li><b>A write did not finish:</b> read the parameters again and check them; the message says what was written back.</li>
+  </ul>
+
+  <h2>Your data</h2>
+  <p>Your BMS list, the history, parameter backups and the write log stay on your phone; CellLedger sends nothing anywhere. Removing a BMS in the app deletes its data, uninstalling the app deletes everything. More in the <a href="privacy.html">privacy policy</a>; questions and problems through <a href="../pages/kontakt.html">the contact page</a>.</p>
+</section>
+
+<footer>
+  <div class="foot-in">
+    <span class="mono">CELLLEDGER &middot; ARBOT</span>
+  </div>
+</footer>
+</main>
+</html>

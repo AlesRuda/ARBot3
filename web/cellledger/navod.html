@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Navod k aplikaci CellLedger cesky (https://arbot.cz/cellledger/navod.html). Anglicky je
+     index.html, obsahem stejny. Text i snimky se pisou v soukromem repozitari CellLedger
+     (doc/store/navod.html, doc/store/img/) a sem se kopiruji; zverejneni na arbot.cz povolil
+     autor 28. 12. 2026. Hlavicku s menu pise tools/menu.cs. -->
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellLedger – Návod</title>
+<link rel="icon" href="../assets/img/arbot-logo.png">
+<link rel="preload" href="../assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/newsreader-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+
+<header class="sitehead">
+  <a class="brand" href="../index.html"><img src="../assets/img/arbot-logo.png" width="106" height="106" alt=""><span>ARBot</span></a>
+  <nav>
+      <a href="../index.html">Úvod</a>
+      <a href="../pages/prezentace.html">Jak to funguje</a>
+      <a href="../pages/historie.html">Historie</a>
+      <a href="../pages/umisteni-v-soutezich.html">Umístění v soutěžích</a>
+      <a href="../pages/verze.html">Verze</a>
+      <a href="../pages/technicke-clanky.html">Technické články</a>
+      <a href="../pages/kontakt.html" class="on">Kontakt</a>
+  </nav>
+</header>
+<main>
+  <div class="pagehead">
+    <h1>CellLedger – návod</h1>
+    <p><a href="index.html" lang="en" hreflang="en">English</a></p>
+  </div>
+
+<section class="first">
+  <p class="lead">CellLedger ukazuje, co dělá chytrý systém správy baterie (BMS), ukládá historii jeho hodnot a umí jeho nastavení přečíst, zálohovat a změnit. S BMS mluví přes Bluetooth a z telefonu nic neodchází.</p>
+  <div class="linkcards">
+    <a href="https://play.google.com/store/apps/details?id=cz.arbot.cellledger&amp;hl=cs">
+      <h3>CellLedger na Google Play &rarr;</h3>
+      <p>Zdarma, pro telefony s Androidem a Bluetooth.</p>
+    </a>
+    <a href="privacy.html#cs">
+      <h3>Zásady ochrany soukromí &rarr;</h3>
+      <p>Co aplikace ukládá, kam a co posílá: nic.</p>
+    </a>
+  </div>
+
+  <h2>Co potřebujete</h2>
+  <ul>
+    <li>Telefon s Androidem a Bluetooth.</li>
+    <li>BMS s Bluetooth. Zatím aplikace umí BMS <b>JBD</b> s jejich modulem Bluetooth, další značky přibudou.</li>
+  </ul>
+
+  <h2>První kroky</h2>
+  <ol>
+    <li>Klepněte na <b>Hledat BMS</b>. Poprvé se Android zeptá, jestli aplikace smí používat Bluetooth: na Androidu 12 a novějším jako „Zařízení v okolí“, na Androidu 11 a starším jako „Poloha“ (aplikace vaši polohu nepoužívá).</li>
+    <li>Nalezená zařízení se ukážou se silou signálu. BMS, se kterou aplikace umí mluvit, má za jménem značku, třeba „ARBot · JBD“. Klepněte na <b>+</b> v jejím řádku, pojmenujte ji a klepněte na <b>Přidat</b>.</li>
+    <li>BMS je teď ve vašem seznamu. V jejím řádku tužka přejmenovává, koš odebírá (i s uloženou historií, zálohami parametrů a záznamem zápisů) a šipka ji otevře.</li>
+  </ol>
+  <figure>
+    <img src="img/cs-list.png" width="720" height="434" alt="Seznam uložených BMS s jedním řádkem ARBot · JBD a tlačítkem Hledat BMS" loading="lazy" style="max-width:360px">
+    <figcaption>Seznam uložených BMS. Adresa BMS je na snímcích skrytá.</figcaption>
+  </figure>
+
+  <h2>Stránka BMS</h2>
+  <p>Stránka se po otevření <b>k BMS připojí sama</b> a čte ji každé 2 sekundy. Ikona Bluetooth vpravo nahoře ukazuje spojení a odpojí nebo znovu připojí.</p>
+  <div class="note"><b>BMS zvládne jen jedno spojení naráz.</b> Dokud je stránka otevřená a připojená, nic jiného se k BMS nepřipojí: ani jiný telefon, ani aplikace výrobce, ani zařízení, které baterii hlídá. Až budete hotovi, stránku opusťte a BMS je zase volná.</div>
+  <p>Vidíte napětí baterie, proud (nabíjí, vybíjí nebo klid), výkon a cykly, stav nabití se zbývající kapacitou, teploty a napětí každého článku, nejnižší modře a nejvyšší oranžově; článek, který se právě vyrovnává, má u čísla značku. Pod tím, jestli je zapnuté nabíjení a vybíjení a jestli nezasáhla některá ochrana.</p>
+  <figure>
+    <img src="img/cs-bms.png" width="720" height="1293" alt="Připojená stránka BMS: 92 % a 18,4 z 20,0 Ah, napětí, proud, výkon, cykly, dlaždice nabíjení, vybíjení a ochran, čtyři články a graf rozdílu článků za 7 dní" loading="lazy" style="max-width:360px">
+    <figcaption>Stránka BMS při připojení: články, nejvyšší oranžově a nejnižší modře, a rozdíl článků za 7 dní se značkou zápisu parametrů.</figcaption>
+  </figure>
+  <h3>Historie a graf</h3>
+  <p>Každé čtení se ukládá v telefonu, ale jen dokud je stránka připojená: na pozadí aplikace nic nezaznamenává. Graf ukazuje jednu hodnotu (rozdíl článků, napětí, proud, stav nabití nebo nejvyšší teplotu) za poslední hodinu, 24 hodin, 7 nebo 30 dní. Tažením se posunete do dřívějších časů, dvěma prsty přiblížíte; ikona lupy vedle rozsahu vrátí zvolený rozsah. Značka v grafu je zápis parametrů: klepnutím ukáže, co se změnilo.</p>
+
+  <h2>Parametry</h2>
+  <p>Dvě ikony nahoře na stránce přepínají mezi <b>Hodnotami</b> a <b>Parametry</b>, tedy nastavením uloženým v BMS.</p>
+  <figure>
+    <img src="img/cs-params.png" width="720" height="1293" alt="Parametry ze zálohy z 27. prosince: kapacita a napětí článku podle nabití, nad nimi tlačítko Načíst z BMS" loading="lazy" style="max-width:360px">
+    <figcaption>Parametry z poslední zálohy, tlačítko Načíst z BMS je přečte znovu.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Načíst z BMS</b> je přečte všechny. BMS se kvůli tomu přepne do režimu nastavení (factory mode) a opustí ho bez uložení, nic se nemění. Každé načtení se uloží jako záloha a bez spojení stránka ukazuje poslední zálohu.</li>
+    <li>Parametry s tužkou lze změnit: klepněte na ně a zadejte hodnotu. Aplikace ukáže povolený rozsah a hodnoty kontroluje i navzájem (třeba aby uvolnění ochrany leželo na bezpečné straně její meze). Nastavení daná samotnou deskou jsou vidět, ale změnit nejdou.</li>
+    <li>Do BMS se nic nepošle, dokud neklepnete na <b>Zapsat změny</b> a nepotvrdíte to. Aplikace pak nejdřív zálohuje všechny parametry, zapíše změny, uloží je v BMS, přečte je zpět a porovná. Když zápis selže, co se mohlo změnit, vrátí a neuloží. Uložení navíc vynuluje počítadla ochran v BMS.</li>
+    <li><b>Záznam zápisů</b> pod parametry ukazuje každý zápis: čas a výsledek a každý parametr od staré hodnoty k nové, s fajfkou, když se zpět načetl tak, jak byl zapsán.</li>
+  </ul>
+  <div class="note"><b>Tato nastavení řídí ochrany baterie.</b> Špatná hodnota může baterii nechat bez ochrany nebo ji vypnout. Měňte jen to, čemu rozumíte, a držte se mezí článků vaší baterie.</div>
+
+  <h2>Když něco nejde</h2>
+  <ul>
+    <li><b>Hledání nic nenajde:</b> je zapnutý Bluetooth a smí ho aplikace používat (nastavení Androidu, Aplikace, CellLedger, Oprávnění)? Je BMS napájená a blízko? BMS připojená k jinému zařízení se většinou neukáže: nejdřív to zařízení odpojte.</li>
+    <li><b>„BMS neodpověděla do 20 s“:</b> BMS je mimo dosah nebo připojená k jinému zařízení.</li>
+    <li><b>„Zařízení nenabízí očekávanou službu Bluetooth“:</b> není to BMS, se kterou aplikace umí mluvit.</li>
+    <li><b>„Spojení se ztratilo“:</b> telefon se od BMS vzdálil nebo BMS ztratila napájení. Znovu se připojíte ikonou Bluetooth.</li>
+    <li><b>Zápis nedoběhl:</b> načtěte parametry znovu a zkontrolujte je; hlášení říká, co se vrátilo.</li>
+  </ul>
+
+  <h2>Vaše data</h2>
+  <p>Seznam BMS, historie, zálohy parametrů i záznam zápisů zůstávají ve vašem telefonu, CellLedger nikam nic neposílá. Odebráním BMS v aplikaci se smažou její data, odinstalováním aplikace všechno. Víc v <a href="privacy.html#cs">zásadách ochrany soukromí</a>, dotazy a problémy přes <a href="../pages/kontakt.html">kontakt</a>.</p>
+</section>
+
+<footer>
+  <div class="foot-in">
+    <span class="mono">CELLLEDGER &middot; ARBOT</span>
+  </div>
+</footer>
+</main>
+</html>

@@ -15,6 +15,9 @@ web/
   pages/*.html               podstránky      ->  arbot.cz/pages/<jméno>.html
   cellledger/privacy.html    zásady ochrany soukromí aplikace CellLedger (pro Google Play,
                              text se píše v jejím repozitáři)  ->  arbot.cz/cellledger/privacy.html
+  cellledger/index.html      návod k CellLedger anglicky (odkaz z Google Play), navod.html česky,
+                             img/ jeho snímky z mobilu; píše se v repozitáři aplikace
+                             ->  arbot.cz/cellledger/
   assets/site.css            sdílená sazba a barvy všech stránek
   assets/img/                obrázky webu
   .nojekyll                  vypíná Jekyll (servíruje se přesně to, co tu leží)
