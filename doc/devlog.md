@@ -39,6 +39,13 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-28
+
+- **Hotovo:** na webu stránka [cellledger/privacy.html](../web/cellledger/privacy.html) se zásadami
+  ochrany soukromí aplikace CellLedger, které Google Play vyžaduje u každé aplikace; zveřejnění
+  na arbot.cz povolil autor. Text se píše v repozitáři CellLedger, sem se kopíruje. V menu je
+  stránka pod Kontaktem (`tools/menu.cs`, skupiny); `ukoly.cs` + `menu.cs` bez dalších změn.
+
 ## 2026-12-27
 
 - **Protokol JBD anglicky a bez `BmsState` (`hw-bms-jbd-driver`).** Na pokyn autora: `JbdProtocol.cs`,

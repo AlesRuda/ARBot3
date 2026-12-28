@@ -13,6 +13,8 @@ proto se publikuje přes GitHub Actions, kde se složka zadá ve workflow.
 web/
   index.html                 úvodní stránka  ->  arbot.cz/
   pages/*.html               podstránky      ->  arbot.cz/pages/<jméno>.html
+  cellledger/privacy.html    zásady ochrany soukromí aplikace CellLedger (pro Google Play,
+                             text se píše v jejím repozitáři)  ->  arbot.cz/cellledger/privacy.html
   assets/site.css            sdílená sazba a barvy všech stránek
   assets/img/                obrázky webu
   .nojekyll                  vypíná Jekyll (servíruje se přesně to, co tu leží)
