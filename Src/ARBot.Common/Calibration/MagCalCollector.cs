@@ -31,6 +31,8 @@ namespace ARBot.Common.Calibration
         private DateTime? tPrev;
         private DateTime tNextFit = DateTime.MinValue;
         private int samplesAtLastFit;
+        /// <summary>Otoceni od posledniho prijateho vzorku [rad], vektorove (sum se vyrusi).</summary>
+        private System.Numerics.Vector3 rotSinceSample;
 
         public MagCalCollector(double bRefG, TimeSpan? fitPeriod = null)
         {
@@ -68,6 +70,12 @@ namespace ARBot.Common.Calibration
         /// protoze prave to je cislo, kterym se obsluze rika, jak daleko od hotova je.
         /// </summary>
         public double LastCondition { get; private set; } = double.PositiveInfinity;
+
+        /// <summary>Poloha robota prave ted (radek mrizky), i kdyz stoji a vzorek se nebere; <c>-1</c> = nezname.</summary>
+        public int CurrentRow { get; private set; } = -1;
+
+        /// <summary>Odklon od svislice prave ted [deg], i kdyz robot stoji.</summary>
+        public double CurrentTiltDeg { get; private set; } = double.NaN;
 
         /// <summary>Otoceni nasbirane integraci gyra [rad] — diagnostika.</summary>
         public double IntegratedYawRad => yaw;
@@ -116,6 +124,36 @@ namespace ARBot.Common.Calibration
         public bool CanWriteHardIron => HardIronOnly != null && !FieldChanged;
 
         /// <summary>
+        /// O kolik se po korekci lisi <c>|B|</c> na rovine od naklonenych poloh [G]; <c>NaN</c>, dokud
+        /// neni elipsoida nebo oboji. Nenulovy rozdil = pole je jine u zeme nez nad ni, tedy zelezo
+        /// pod robotem — a to zadne dalsi otaceni nespravi, jen jine misto.
+        /// </summary>
+        public double FlatOffsetG { get; private set; } = double.NaN;
+
+        private double RozdilRoviny()
+        {
+            if (LastResult == null) return double.NaN;
+            double rovina = 0, naklon = 0; int nr = 0, nn = 0;
+            for (int i = 0; i < coverage.Mag.Count; i++)
+            {
+                double b = LastResult.Apply(coverage.Mag[i]).Length();
+                if (MagCalCoverage.RowOf(coverage.Acc[i], out _) == 0) { rovina += b; nr++; }
+                else { naklon += b; nn++; }
+            }
+            return nr == 0 || nn == 0 ? double.NaN : rovina / nr - naklon / nn;
+        }
+
+        /// <summary>Pokyn k dalsi poloze podle <see cref="MagCalCoverage.NextStep"/>.</summary>
+        private static string Pokyn(int radek) => radek switch
+        {
+            0 => "postav robota na rovinu a otoc ho dokola",
+            1 => "zvedni PREDEK o 25-30 stupnu a otoc robota dokola",
+            2 => "zvedni LEVOU stranu o 25-30 stupnu a otoc robota dokola",
+            3 => "zvedni ZAD o 25-30 stupnu a otoc robota dokola",
+            _ => "zvedni PRAVOU stranu o 25-30 stupnu a otoc robota dokola",
+        };
+
+        /// <summary>
         /// <b>Verdikt pro cloveka</b>: co udelat dal, nebo ze je hotovo.
         ///
         /// <para>Poradi je zamerne — nejdriv <b>pokyn</b> (co chybi v pokryti), pak diagnoza
@@ -132,7 +170,7 @@ namespace ARBot.Common.Calibration
         {
             get
             {
-                if (coverage.Mag.Count < MagCalFit.MinSamples) return "POKRACUJ: jeste malo vzorku";
+                if (coverage.Mag.Count < MagCalFit.MinSamples) return "POKRACUJ: " + Pokyn(0) + ".";
 
                 // PRVNI, jeste pred pokrytim: tuhle vadu neopravi zadne otaceni, takze poslat
                 // cloveka otacet by byla ztrata casu.
@@ -140,25 +178,42 @@ namespace ARBot.Common.Calibration
                     return string.Format(CultureInfo.InvariantCulture,
                         "ZNOVU: pole se behem mereni menilo (rozptyl {0:F3} G, prah {1:F3})."
                         + " Postav robota na JEDNO misto dal od kovu (auto, plot, armatura)"
-                        + " a zacni znovu.",
+                        + " a stiskni Zacit znovu.",
                         HardIronOnly.SdMagnitudeG, MagCalThresholds.MaxSphereSdMagnitudeG);
 
                 string chybi = coverage.MissingText();
-                if (chybi.Length > 0) return "POKRACUJ: " + chybi;
+                if (chybi.Length > 0)
+                    // Jeden pokyn, ne seznam vseho, co chybi; ten zustava v MissingText.
+                    return coverage.FilledAzimuthBins < MagCalThresholds.AzimuthBins || coverage.NextStep <= 0
+                        ? "POKRACUJ: " + Pokyn(0) + " (" + chybi.Split(';')[0] + ")."
+                        : "POKRACUJ: dalsi naklon - " + Pokyn(coverage.NextStep) + ".";
 
-                if (LastResult == null)
-                    // Pokryti je kompletni a prolozeni presto neni. Zbyva jedina vec, kterou
-                    // ma smysl radit: VIC naklonu - a rict, ze tvrde zelezo uz zmerene je.
-                    return HardIronOnly != null
-                        ? "POKRACUJ: tvrde zelezo zmereno, mekke jeste ne."
-                          + " Podloz robota VYS (25-30 stupnu) nebo na dalsi stranu."
-                          + " Muzes taky zapsat jen tvrde zelezo."
-                        : "POKRACUJ: data zatim nelezi na kouli - otacej dal a nakloň robota.";
-                if (LastResult.SdMagnitudeG > MagCalThresholds.MaxSdMagnitudeG)
-                    return string.Format(CultureInfo.InvariantCulture,
-                        "NEPOUZITELNE: sd(|B|) {0:F4} G nad prahem {1:F3} - pole je porad nekonzistentni."
-                        + " Postav robota na JEDNO misto dal od kovu a zacni znovu.",
-                        LastResult.SdMagnitudeG, MagCalThresholds.MaxSdMagnitudeG);
+                if (LastResult == null || LastResult.SdMagnitudeG > MagCalThresholds.MaxSdMagnitudeG)
+                {
+                    // Dokud zbyva poloha, rekne se KTERA. „Podloz vys nebo na dalsi stranu"
+                    // nechalo obsluhu 29. 12. 2026 hadat (registr mise-magcal-pokyny).
+                    int dalsi = coverage.NextStep;
+                    if (dalsi >= 0)
+                        return (HardIronOnly != null ? "POKRACUJ: tvrde zelezo zmereno, mekke jeste ne. "
+                                                     : "POKRACUJ: jeste to nestaci. ")
+                               + "Ted " + Pokyn(dalsi) + ".";
+
+                    // Vsech pet poloh hotovo: dalsi otaceni uz nic neprida, takze rict proc a co ted.
+                    string proc = Math.Abs(FlatOffsetG) > MagCalThresholds.MaxRowOffsetG
+                        ? string.Format(CultureInfo.InvariantCulture,
+                            "pole na rovine je o {0:F0} mG {1} nez v naklonu, takze pod robotem je"
+                            + " nejspis zelezo (armatura, kanal, potrubi)",
+                            Math.Abs(FlatOffsetG) * 1000, FlatOffsetG < 0 ? "slabsi" : "silnejsi")
+                        : LastResult == null
+                            ? "z dat nejde urcit tvar pole"
+                            : string.Format(CultureInfo.InvariantCulture,
+                                "pole neni na tomhle miste stejne (rozptyl {0:F1} mG, prah {1:F0})",
+                                LastResult.SdMagnitudeG * 1000, MagCalThresholds.MaxSdMagnitudeG * 1000);
+                    return "NEPOUZITELNE: vsechny polohy mas, ale " + proc + ". Dalsi otaceni tady"
+                           + " nepomuze: jdi na JINE misto (nejlip trava, par metru od aut, plotu a"
+                           + " budov) a stiskni Zacit znovu."
+                           + (CanWriteHardIron ? " Nebo zapis aspon tvrde zelezo." : string.Empty);
+                }
                 // Rozptyl sklonu tu vetev NEMA - od 10. 9. 2026 je jen diagnostika (viz Usable).
                 return "HOTOVO";
             }
@@ -179,21 +234,36 @@ namespace ARBot.Common.Calibration
             var pole = imu.MagnetometerRaw ?? imu.Magnetometer;
             if (pole == null || imu.Acceleration == null || imu.AngularVelocity == null) return false;
 
+            bool beru = true;   // prvni vzorek a prvni po mezere se berou vzdy
             if (tPrev.HasValue)
             {
                 double dt = (imu.TimeStamp - tPrev.Value).TotalSeconds;
                 // Mezera v datech: integrace by pres ni nasbirala otoceni, ktere se nestalo.
-                if (dt > 0 && dt < MaxGapSec) yaw += imu.AngularVelocity.Value.Z * dt;
+                if (dt > 0 && dt < MaxGapSec)
+                {
+                    yaw += imu.AngularVelocity.Value.Z * dt;
+                    rotSinceSample += imu.AngularVelocity.Value * (float)dt;
+                    // Robot stoji: tentyz bod by jen pridal vahu, viz MinSampleRotationDeg.
+                    beru = rotSinceSample.Length() >= MagCalThresholds.MinSampleRotationDeg * Math.PI / 180.0;
+                }
             }
             tPrev = imu.TimeStamp;
+            CurrentRow = MagCalCoverage.RowOf(imu.Acceleration.Value, out double odklon);
+            CurrentTiltDeg = odklon;
 
-            coverage.Add(yaw, pole.Value, imu.Acceleration.Value);
+            if (beru)
+            {
+                coverage.Add(yaw, pole.Value, imu.Acceleration.Value);
+                rotSinceSample = default;
+            }
 
-            if (imu.TimeStamp < tNextFit || coverage.Mag.Count == samplesAtLastFit) return false;
+            if (imu.TimeStamp < tNextFit) return false;
             tNextFit = imu.TimeStamp + FitPeriod;
-            samplesAtLastFit = coverage.Mag.Count;
 
-            if (coverage.Mag.Count < MagCalFit.MinSamples) return false;
+            // Stojici robot prolozeni nezmeni, ale zprava jde dal - stranka ukazuje zivy naklon,
+            // a hned po startu pokyn, co delat (jinak by do prvniho otoceni byla prazdna).
+            if (coverage.Mag.Count < MagCalFit.MinSamples || coverage.Mag.Count == samplesAtLastFit) return true;
+            samplesAtLastFit = coverage.Mag.Count;
             try
             {
                 bool ok = MagCalFit.TryFit(coverage.Mag, BRefG, out var r, out double cond,
@@ -206,6 +276,7 @@ namespace ARBot.Common.Calibration
                 HardIronOnly = MagCalFit.TryFitSphere(coverage.Mag, BRefG, out var koule, out _,
                                                       coverage.Acc)
                     ? koule : null;
+                FlatOffsetG = RozdilRoviny();
                 return true;
             }
             catch (ArgumentException ex)
@@ -232,9 +303,9 @@ namespace ARBot.Common.Calibration
             HasOppositeTilts = coverage.HasOppositeTilts,
             Samples = coverage.Mag.Count,
             Grid = coverage.Grid().Select(r => r.Counts).ToArray(),
-            CurrentRow = coverage.CurrentRow,
+            CurrentRow = CurrentRow,
             CurrentAzimuthBin = coverage.CurrentAzimuthBin,
-            CurrentTiltDeg = coverage.CurrentTiltDeg,
+            CurrentTiltDeg = CurrentTiltDeg,
             SphereSdMagnitudeG = HardIronOnly?.SdMagnitudeG ?? double.NaN,
             SphereVnwrg23 = HardIronOnly?.ToVnwrg23() ?? string.Empty,
             CanWriteHardIron = CanWriteHardIron,

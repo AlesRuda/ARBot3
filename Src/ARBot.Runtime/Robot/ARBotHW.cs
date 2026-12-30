@@ -653,6 +653,15 @@ namespace ARBot.Robot
             if (fps != CameraSettings.DefaultFps)
                 Trace.WriteLine($"camerafps={fps}: kamery pojedou {fps} sn/s misto "
                                 + $"{CameraSettings.DefaultFps} - mene snimku pro segmentaci i do zaznamu.");
+            // camerausb=2: kamery po USB 2, protoze jejich USB 3 linka rusi GPS (zmereno 30. 12. 2026,
+            // hw-gps-slaba-po-prestavbe). Musi byt PRED zalozenim driveru - prepnuti kamery odpoji.
+            bool usb2 = ParamRegistry.CameraUsb.Is("2");
+#if IsARM64
+            CameraUsbSwitch.Apply(usb2, new SysfsCameraUsbPorts());
+#else
+            if (usb2)
+                Trace.WriteLine("camerausb=2: prepinani je jen na Orange Pi, kamery zustavaji na lince, na ktere jsou.");
+#endif
             // Projekce otocene leve kamery (swapproj=, tema vid-leva-kamera-hlavni-bod): vychozi
             // 'legacy' je puvodni projekce, 'fixed' oprava ze SwapProjection. Hlasi se do Trace
             // (journal); do zaznamu jde hodnota ve vypisu konfigurace, podle ni se ridi i ARBot.Analyze.
@@ -660,8 +669,8 @@ namespace ARBot.Robot
             if (swapFix)
                 Trace.WriteLine("swapproj=fixed: leva D435 s opravenou projekci (hlavni bod W-1-PP, "
                                 + "extrinsiky S*M*S). Montaz v Profile je namerena proti puvodni projekci.");
-            sensors.Add(LeftCamera = new D435Camera(D435LeftSerial, "Left", fps) { Swap = true, SwapFix = swapFix });
-            sensors.Add(RightCamera = new D435Camera(D435RightSerial, "Right", fps) { Swap = false });
+            sensors.Add(LeftCamera = new D435Camera(D435LeftSerial, "Left", fps) { Swap = true, SwapFix = swapFix, ExpectUsb2 = usb2 });
+            sensors.Add(RightCamera = new D435Camera(D435RightSerial, "Right", fps) { Swap = false, ExpectUsb2 = usb2 });
             ApplyEstimatedPose();   // muze byt jeste null - runtime ji doplni, az bude fuze
 
             NeoPixelStart();

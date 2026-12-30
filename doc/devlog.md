@@ -39,6 +39,42 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2026-12-30
+
+- **Změřeno na robotu:** GPS ruší **USB 3 linka** kamer, ne kamery samy (`hw-gps-slaba-po-prestavbe`,
+  `deploy/gpsusb.sh`). Stejný obraz z obou D435 přes tytéž kabely: po USB 3 šum 168–169 a 7–11 družic,
+  po USB 2 šum 144–146 a 13–16 družic, tedy jako s vypnutými kamerami. Kabely PremiumCord nestačí.
+- **Hotovo a na robotu vyzkoušeno:** přepínač `camerausb=3|2`; provozní profil jede po USB 2 na
+  15 sn/s. GPS má se zapnutými kamerami i uvnitř paneláku 14–15 družic. Dvě pasti: spící kamera při
+  přepnutí zmizí ze sběrnice a cesta zpět na USB 3 chce reset kamery ve zvláštním procesu
+  ([hardware.md](hardware.md)). Po studeném zapnutí kamery naběhly samy, GPS uvnitř ani za
+  4 min polohu neměla (šum v pořádku), u okna se chytla; autor to prozatím bere za funkční. Jízda a GPS venku neověřené.
+- **Na robotu vyměněná jednotka `arbot.service`:** od září tam zůstala stará s `StartLimitBurst=5` / 300 s,
+  protože `nasad.ps1` jednotku jen nahraje, ale do systému neinstaluje. Teď sedí s repozitářem.
+- **Stránka náhledu:** půdorys / kamera / cesta drží vedle sebe (na mobilu celé pod tlačítky akcí),
+  senzory jsou tabulka jméno | stav. Vyzkoušeno v simulaci, nasazeno na robota.
+
+## 2026-12-29
+
+- **Hotovo:** první jízdy složeného robotu venku (Hviezdoslavova, `records/AR800`), profil přepnutý na
+  `OSM/Hviezdoslavova.osm` a `maxspeed=0.8`, nasazeno. FreeRun 6 min: mrkev z koridoru 52 %, z jedné
+  hrany 19 %, podle kurzu 29 %; od požadované čáry p50 0,13 m, p90 0,77 m; bez uváznutí.
+- **Hotovo v kódu, na robotu neběželo:** kalibrace magnetometru říká, co udělat (`mise-magcal-pokyny`):
+  jedna konkrétní poloha, po zápisu se dál nesbírá, stojící robot nepřidává vzorky, tlačítko „začít
+  znovu". Testy HAL, Runtime i Common prošly, stránka ověřená v simulaci jen na začátku kalibrace.
+- **Kalibrace z dneška:** zapsané jen tvrdé železo. Od nejlepší elipsoidy z týchž dat se liší v kurzu
+  o ~1,2–1,5°. Po zápisu `|B|` 0,483 G, v jízdě o 8 min později 0,539 G: vodorovná složka stejná
+  (~0,23 G), svislá o ~50 mG silnější po celé trase, zbytkový střed vodorovně 14 mG (řádově ±3°).
+  Nejspíš železo pod místem kalibrace, nerozlišeno od změny na robotu. Kurz proti GPS změřit nešel.
+- **Otevřené:** GPS viděla nejvýš 4 družice (`hw-gps-slaba-po-prestavbe`, `deploy/gpsprobe.py`; autor
+  ji přemístí dál od kamer).
+- **GPS ruší kamery D435, změřeno na robotu střídáním:** kamery vypnuté 10–13 družic, běžící 0, po
+  vypnutí se do ~10 s vrátily; šum v pásmu +10 dB u 1575 MHz. Autorův odhad byl správný.
+  Hýbání anténou s běžícími kamerami šum srazilo ze ~180 nejlépe na 141–154 (bez kamer ~139), VN100
+  vliv nemá. Nové místo antény zatím vybrané není.
+- **Přední LED pásek změřen na robotu** (`deploy/ledtest.py`): 4. LED má mrtvou zelenou (proto červený
+  blinkr), 2. mrtvou modrou. Program je v pořádku, LED vyměnit (`hw-led-predni-ctvrta`).
+
 ## 2026-12-28
 
 - **Hotovo:** na webu návod k aplikaci CellLedger, anglicky [cellledger/index.html](../web/cellledger/index.html)

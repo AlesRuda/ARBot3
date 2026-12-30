@@ -232,6 +232,9 @@ namespace ARBot.HAL.Devices.Camera
         /// <summary>Aktualni nastaveni hloubkoveho streamu.</summary>
         public CameraSettings DepthSettings => settingsDepth;
 
+        /// <summary>Kamera ma jet po USB 2 (<c>camerausb=2</c>); meni jen hlasku o lince v logu.</summary>
+        public bool ExpectUsb2 { get; set; }
+
         /// <summary>Aktualni nastaveni barevneho (RGB) streamu.</summary>
         public CameraSettings RGBSettings => settingsRGB;
 
@@ -495,7 +498,7 @@ namespace ARBot.HAL.Devices.Camera
         {
             try
             {
-                return UsbLinkCheck.Popis(pipelineProfile?.Device?.Info[CameraInfo.UsbTypeDescriptor]);
+                return UsbLinkCheck.Popis(pipelineProfile?.Device?.Info[CameraInfo.UsbTypeDescriptor], ExpectUsb2);
             }
             catch (Exception ex)
             {

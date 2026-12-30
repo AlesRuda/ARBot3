@@ -935,6 +935,9 @@ namespace ARBot.Robot.Web
                 sb.Append('"').Append(Escape(ARBot.Common.Calibration.MagCalCoverage.RowLabels[i])).Append('"');
             }
             sb.Append(']');
+            sb.Append(",\"next\":").Append(ARBot.Common.Calibration.MagCalCoverage.NextRow(m.Grid));
+            sb.Append(",\"written\":").Append(
+                m.Phase == (int)ARBot.Common.Missions.MagCalPhase.Written ? "true" : "false");
             sb.Append(",\"row\":").Append(m.CurrentRow);
             sb.Append(",\"bin\":").Append(m.CurrentAzimuthBin);
             sb.Append(",\"tiltDeg\":").Append(Fmt(m.CurrentTiltDeg));
@@ -1493,6 +1496,11 @@ namespace ARBot.Robot.Web
  /* MAPA POKRYTI kalibrace. Radek = poloha robota, sloupec = azimut. Kresli se jako tabulka,
     ne obrazek: na telefonu je ostra, nestoji nic za rendering a nemusi se prenaset. */
  table.pokryti{border-collapse:collapse;margin:8px 0}
+ .volba .pokyn{font-size:18px;font-weight:600;line-height:1.35;color:#ffb74d;margin-bottom:6px}
+ .volba .pokyn.ok{color:#81c784}
+ .volba button.znovu{background:#1565c0}
+ .volba .cisla{font-size:12px;color:#9aa4ad;margin-top:8px;overflow-wrap:anywhere}
+ table.pokryti tr.ted th{color:#ffb74d;font-weight:700}
  table.pokryti td,table.pokryti th{padding:0;font-size:11px;font-weight:400}
  table.pokryti th{text-align:right;padding-right:6px;color:#9aa4ad;white-space:nowrap}
  table.pokryti td.b{width:13px;height:13px;border:1px solid #12171c}
@@ -1514,18 +1522,17 @@ namespace ARBot.Robot.Web
     tlacitka vedle sebe by se pletla. Oranzova je tatáz barva jako u radku ceka-se-na a u ticha
     senzoru. */
  button.estop.drzi{background:#e65100}
- .akce{display:flex;gap:5px;flex-shrink:0}
+ .akce{display:flex;gap:5px;flex-wrap:wrap}
  /* Vypnuti CELE desky - tmavsi nez Terminate, aby se ta dve tlacitka nepletla: Terminate ukonci
     proces (systemd ho vrati), tohle vypne zarizeni a robot uz sam nenabehne. */
  button.vyp{background:#4a148c;padding:6px 10px;font-size:12px;font-weight:600}
  /* Stara stranka v otevrene zalozce - musi byt videt na prvni pohled, protoze se projevuje
     jen tim, ze neco CHYBI, a to clovek sam od sebe nehleda. */
  .stara{background:#ff6f00;color:#000;padding:8px;margin:8px 0;border-radius:4px;font-weight:600}
- /* Lista nad obrázkem: přepínače vlevo, zastavení vpravo. Šířka jako obrázek, aby to
-    lícovalo; na mobilu se zlomí jen skupina přepínačů (lista sama nowrap), takže Stop
-    zůstane vpravo. */
- .lista{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
-        flex-wrap:nowrap;max-width:520px;margin-bottom:8px}
+ /* Lista nad obrazkem: prepinace vlevo, akce vpravo, sirka jako obrazek. Kdyz se nevejdou na
+    jeden radek, jdou prepinace CELE na dalsi radek POD akce (proto wrap-reverse, v HTML jsou prvni). */
+ .lista{display:flex;justify-content:space-between;align-items:center;gap:8px;
+        flex-wrap:wrap-reverse;max-width:520px;margin-bottom:8px}
  .prepinace{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
  .mezera{width:2px}
  button{border:0;border-radius:4px;color:#fff;font:inherit;white-space:nowrap}
@@ -1541,13 +1548,12 @@ namespace ARBot.Robot.Web
  td:first-child{color:#9aa0a6}
  #stav{color:#9aa0a6;margin-top:8px}
  h2{font-size:13px;color:#9aa0a6;margin:14px 0 6px;font-weight:600}
- /* Senzory: stitek za jmenem - OK zelene, chyba cervene, ticho oranzove. */
- .sen{display:inline-block;padding:3px 9px;border-radius:3px;margin:0 6px 6px 0;
-      background:#1f272e;font-size:13px}
- .sen b{font-weight:600;color:#e6e9ec}
+ /* Senzory: tabulka jmeno | stav - OK zelene, chyba cervene, ticho oranzove. */
+ #senzory td:first-child{color:#e6e9ec;font-weight:600}
  .sen.ok{color:#4caf50}
  .sen.err{background:#4a1d1d;color:#ff6b6b}
  .sen.ticho{background:#4a3a1d;color:#ffb74d}
+ #senzory td.sen{padding-left:8px;border-radius:3px}
 </style></head><body>
 <div class=""hlava"" id=""hlava""><h1 id=""nazev"">ARBot - náhled</h1><div class=""info"" id=""info""></div></div>
 <div class=""mise"" id=""mise""></div>
@@ -1573,7 +1579,7 @@ namespace ARBot.Robot.Web
 <div class=""stara"" id=""stara"" style=""display:none""></div>
 <img id=""obraz"" alt=""náhled"">
 <h2>senzory</h2>
-<div id=""senzory"">—</div>
+<table id=""senzory""></table>
 <h2>stav</h2>
 <table id=""tab""></table>
 <div id=""stav"">spojuji se...</div>
@@ -1827,9 +1833,27 @@ function kalibrace(h){
  el.style.display='';
 
  var t='<h2>kalibrace magnetometru</h2>';
- t+='<div class=""ceka"">'+(k.verdict||'')+'</div>';
- t+=mapaPokryti(k);
- t+='<div>azimuty <b>'+k.azimuths+'/'+k.azimuthBins+'</b>'
+ // Pokyn velky a jednou - na telefonu venku se cte jen on.
+ t+='<div class=""pokyn'+((k.written||k.canWrite)?' ok':'')+'"">'+(k.verdict||'')+'</div>';
+ if(!k.written) t+=mapaPokryti(k);
+
+ if(!k.written){
+  t+='<button id=""zapsat""'+(k.canWrite?'':' disabled')+'>zapsat do senzoru</button>';
+  // Druhe tlacitko JEN kdyz plna kalibrace jeste nejde - jinak by nabizelo horsi vysledek
+  // vedle lepsiho a nekdo by na nej omylem sahl.
+  if(!k.canWrite)
+   t+='<button id=""zapsatHi""'+(k.canWriteHardIron?'':' disabled')+'>zapsat jen tvrdé železo</button>';
+  // Duvod sedeho tlacitka, ale ne podruhe totez, co uz stoji nahore.
+  if(k.writeBlocked&&k.writeBlocked!==k.verdict) t+='<div class=""duvod"">'+k.writeBlocked+'</div>';
+  if(!k.canWrite&&k.hardIronBlocked&&k.hardIronBlocked!==k.verdict&&k.hardIronBlocked!==k.writeBlocked)
+   t+='<div class=""duvod"">jen tvrdé železo: '+k.hardIronBlocked+'</div>';
+  if(!k.canWrite&&k.canWriteHardIron)
+   t+='<div class=""pokryti-popis"">Jen tvrdé železo odstraní posun od magnetů a železa v robotu, '
+     +'ne zkreslení tvaru pole. Chyba kurzu se zmenší, ale nezmizí.</div>';
+ }
+ t+='<button class=""znovu"" id=""znovu"">začít znovu</button>';
+
+ t+='<div class=""cisla""><div>azimuty <b>'+k.azimuths+'/'+k.azimuthBins+'</b>'
    +' &nbsp;náklony <b>'+k.tilts+'</b> (odkloněné '+k.tilted+', na obě strany '
    +(k.opposite?'ano':'<b>NE</b>')+')'
    +' &nbsp;vzorků '+k.samples+'</div>';
@@ -1837,20 +1861,8 @@ function kalibrace(h){
    +' &nbsp;sd|B| '+cislo(k.sdMag)+' G'
    +' &nbsp;sd sklonu '+cislo(k.sdIncl)+'&deg;'
    +' &nbsp;|B|ref '+cislo(k.brefG)+' G</div>';
- if(k.vnwrg23) t+='<div class=""duvod"">'+k.vnwrg23+'</div>';
-
- t+='<button id=""zapsat""'+(k.canWrite?'':' disabled')+'>zapsat do senzoru</button>';
- if(k.writeBlocked) t+='<div class=""duvod"">'+k.writeBlocked+'</div>';
-
- // Druhe tlacitko se ukazuje, JEN kdyz plna kalibrace jeste nejde - jinak by nabizelo
- // horsi vysledek vedle lepsiho a nekdo by na nej omylem sahl.
- if(!k.canWrite){
-  t+='<button id=""zapsatHi""'+(k.canWriteHardIron?'':' disabled')+'>zapsat jen tvrdé železo</button>';
-  t+='<div class=""duvod"">'+(k.hardIronBlocked
-    ? k.hardIronBlocked
-    : 'Odstraní posun magnetů v robotu, ne zkreslení tvaru pole. Chyba kurzu se zmenší, '
-      +'ale nezmizí — plná kalibrace je pořád lepší.')+'</div>';
- }
+ if(k.vnwrg23) t+='<div>'+k.vnwrg23+'</div>';
+ t+='</div>';
  el.innerHTML=t;
 
  // Obsluha se navesuje az po vlozeni HTML - skladat onclick do retezce znamena apostrofy
@@ -1860,6 +1872,8 @@ function kalibrace(h){
  if(b) b.onclick=zapsatKalibraci;
  var bh=document.getElementById('zapsatHi');
  if(bh) bh.onclick=zapsatTvrdeZelezo;
+ var bz=document.getElementById('znovu');
+ if(bz) bz.onclick=zacitZnovu;
 }
 function zobraz(id,ano){
  var e=document.getElementById(id);
@@ -1884,7 +1898,9 @@ function mapaPokryti(k){
   var r=k.grid[i], dost=0;
   for(var j2=0;j2<r.length;j2++) if(r[j2]>=k.minPerBin) dost++;
   var hotovy=dost>=r.length/2;
-  t+='<tr class=""'+(hotovy?'hotovy':'')+'""><th>'+(k.rowLabels[i]||('řádek '+i))+'</th>';
+  var ted=i===k.next&&!k.canWrite;
+  t+='<tr class=""'+(hotovy?'hotovy':(ted?'ted':''))+'""><th>'
+    +(hotovy?'&#10003; ':(ted?'&#9654; ':''))+(k.rowLabels[i]||('řádek '+i))+'</th>';
   for(var j3=0;j3<r.length;j3++){
    var stav=r[j3]>=k.minPerBin?2:(r[j3]>0?1:0);
    var tady=(i===k.row&&j3===k.bin)?' tady':'';
@@ -1908,6 +1924,10 @@ function cislo(v){
  if(a!==0&&(a<0.001||a>=100000)) return v.toExponential(2);
  return a>=100 ? v.toFixed(0) : (a>=1 ? v.toFixed(2) : v.toFixed(4));
 }
+function zacitZnovu(){
+ if(!confirm('Zahodit naměřená data a začít kalibraci znovu?'))return;
+ posliZapis('/magcal/restart');
+}
 function zapsatKalibraci(){
  if(!confirm('Zapsat naměřenou kalibraci do senzoru a uložit do flash?\n'
    +'Kurz se pak ~2 minuty dorovnává.'))return;
@@ -1924,7 +1944,7 @@ function zapsatTvrdeZelezo(){
 function posliZapis(cesta){
  fetch(cesta,{method:'POST'}).then(function(r){
   return r.text().then(function(txt){
-   alert(r.ok?txt:'Zapsat nelze: '+txt);
+   alert(r.ok?txt:'Nejde to: '+txt);
    tik();
   });
  });
@@ -1939,7 +1959,7 @@ function virtStop(on){
  fetch('/virtualestop?on='+on,{method:'POST'}).then(function(){ tik(); });
 }
 // Senzory: jeden udaj = jmeno, stav z HW (ISensor.IsError) a vek posledni jeho zpravy,
-// tedy ve tvaru Left: OK/432ms. Chyba je cervene, ticho oranzove; prah 3 s je volny
+// tedy radek tabulky Left | OK/432ms. Chyba je cervene, ticho oranzove; prah 3 s je volny
 // zamerne - GPS jde 5 Hz a kamery pod 30, takze kratsi by plane strasil.
 function vekText(a){
  if(a===null||a===undefined) return '—';
@@ -1950,13 +1970,13 @@ function senzoryHtml(d){
  (d.sensors||[]).forEach(function(s){
   var ticho = s.age===null || s.age===undefined || s.age>3;
   var cls = s.e ? 'err' : (ticho ? 'ticho' : 'ok');
-  h+='<span class=""sen '+cls+'""><b>'+s.n+'</b>: '+(s.e?'CHYBA':'OK')+'/'+vekText(s.age)+'</span>';
+  h+='<tr><td>'+s.n+'</td><td class=""sen '+cls+'"">'+(s.e?'CHYBA':'OK')+'/'+vekText(s.age)+'</td></tr>';
  });
  // Mereni bez senzoru (HW jeste nestoji nebo se senzor odebral) - stav neznamy.
  (d.measurements||[]).forEach(function(m){
-  h+='<span class=""sen '+(m.age>3?'ticho':'ok')+'""><b>'+m.n+'</b>: —/'+vekText(m.age)+'</span>';
+  h+='<tr><td>'+m.n+'</td><td class=""sen '+(m.age>3?'ticho':'ok')+'"">—/'+vekText(m.age)+'</td></tr>';
  });
- return h||'žádné senzory ani měření';
+ return h||'<tr><td>žádné senzory ani měření</td></tr>';
 }
 function zastavit(){
  if(!confirm('Zastavit robota a ukončit proces? Pod systemd se za pár sekund vrátí a bude čekat na misi.'))return;

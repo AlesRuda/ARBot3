@@ -272,6 +272,91 @@ temata:
     devlog: [2026-07-10]
     ceka_na: []
 
+  - id: hw-gps-slaba-po-prestavbe
+    oblast: hw
+    nazev: Kamery D435 po přestavbě ruší GPS (0–4 družice místo 14–16)
+    druh: vada
+    stav: hotovo
+    nalezeno: 2026-12-29
+    vyreseno: 2026-12-30
+    popis: >
+      29. 12. 2026 venku: při kalibraci 0 družic, v jízdě 3–4 (DOP ~10 nebo 41–46), fúze GPS nevzala.
+      Autor podezírá rušení od D435. Se stejnými dvěma D435 ale před přestavbou bylo běžně 14–16
+      družic a DOP 1,5–1,8 (12. 9., 23. 9. až 1. 10.); změnila se poloha, anténa je blíž kamerám
+      (autor). **Změřeno 29. 12. na robotu střídáním** (kamery vypnuté / běžící / vypnuté, runtime
+      bez GPS): vypnuté 10–13 družic, C/N0 do 36 dBHz; běžící do ~10 s 0 družic; po vypnutí se do
+      ~10 s vrátily. Spektrum stoupne přes celé pásmo 1519–1647 MHz, u 1575 MHz o ~10 dB, na krajích
+      o ~20 dB, tedy širokopásmový šum. Nerozlišeno, zda z kamer, nebo z USB 3 kabelů, ani která
+      kamera. I bez kamer je v pásmu úzká špička na 1559,4 MHz (jam ~198), zdroj neznámý. Náš
+      driver sílu signálu ani rušení nečte, proto je tu `deploy/gpsprobe.py` (jen čte: C/N0, noise,
+      agc, jam, stav antény).
+    kroky:
+      - co: "`gpsprobe.py`: kamery vypnuté / běžící / vypnuté"
+        stav: hotovo
+        kdy: 2026-12-29
+      - co: "Ruční hledání místa s běžícími kamerami (17:58–18:37, autor hýbal anténou): šum u 1575 MHz výchozí ~180, bez kamer ~139; nejlepší krátce 141–154 v 18:27:52–18:28:06 (až 13 družic, 28 dBHz), nejdéle držené ~150–153 v 18:18:12–18:18:58 (až 12 družic, 26 dBHz). Odpojení VN100 šum nesnížilo. Místa podle autora: nejlepší ~50 cm nad robotem (nereálné), použitelné ~10 cm dozadu, 7 cm nahoru a 10 cm do strany; za kamerami je signál výrazně horší než ve stejné vzdálenosti nad nimi"
+        stav: hotovo
+        kdy: 2026-12-29
+      - co: "Hliníková fólie ~A5 pod anténou (anténa má i vlastní EMI stínění): podle autora rušení omezila; o kolik, změřené není"
+        stav: hotovo
+        kdy: 2026-12-29
+      - co: "Kamera, nebo USB 3 linka? (30. 12., nové kabely PremiumCord, `deploy/gpsusb.sh`): stejný obraz 640x480 / 15 sn/s z obou D435 přes tytéž kabely střídavě po USB 3 a USB 2, dvakrát. Šum u 1575 MHz: USB 3 169 a 168, USB 2 146 a 144, kamery vypnuté 144; družic 7-11 a 8-10 proti 13-15 a 14-16. Ruší tedy USB 3 linka (kabel, konektory, vysílače na obou koncích), ne snímače kamery ani obraz. Levá sama 162, pravá sama 170, obě 168 (30 sn/s). Nové kabely samy nestačí; s 29. 12. čísla srovnatelná nejsou (poloha antény)"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: "Přepínač `camerausb=2` + `camerafps=15` v provozním profilu, nasazeno a na robotu přepnuto 3 → 2 → 3 → 2: GPS 14–15 družic po USB 2 proti 8–10 po USB 3 (2,5 m od okna, obě kamery jedou)"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: "Start po studeném zapnutí desky: obě kamery samy na USB 2 (1,8 s) a dávají obraz; šum se zapnutými kamerami ~149. GPS ale uvnitř po studeném startu ani za 4 min bez polohy (1–3 družice, 25–28 dBHz); u okna se chytla (autor, prozatím bere za funkční)"
+        stav: hotovo
+        kdy: 2026-12-30
+    odkazy: []
+    devlog: [2026-12-29, 2026-12-30]
+    ceka_na: []
+
+  - id: prov-usb2-kamery-venku
+    oblast: provoz
+    nazev: Ověřit venku GPS a jízdu s kamerami po USB 2 na 15 sn/s
+    druh: zamer
+    stav: otevreno
+    nalezeno: 2026-12-30
+    vyreseno: null
+    popis: >
+      Kamery jedou po USB 2 (`camerausb=2`, `camerafps=15`), protože jejich USB 3 linka rušila GPS
+      (`hw-gps-slaba-po-prestavbe`). Ověřené je to jen ve stání uvnitř. Venku chybí, za jak dlouho po
+      zapnutí má GPS polohu, a jak se robot řídí s polovičním počtem snímků.
+    kroky:
+      - co: "Ověřit GPS venku (za jak dlouho po zapnutí má polohu) a jízdu s 15 sn/s"
+        stav: otevreno
+      - co: "Jen kdyby GPS venku nestačila: přemístit anténu (kandidát ~10 cm dozadu, 7 cm nahoru, 10 cm do strany) s pevnou hliníkovou deskou ~A5 pod ní a přeměřit `gpsprobe.py` s běžícími kamerami, s deskou a bez ní"
+        stav: otevreno
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2026-12-30]
+    ceka_na: []
+
+  - id: hw-led-predni-ctvrta
+    oblast: hw
+    nazev: Dvě vadné LED na předním pásku (2. bez modré, 4. bez zelené)
+    druh: vada
+    stav: otevreno
+    nalezeno: 2026-12-29
+    vyreseno: null
+    popis: >
+      Program posílá všem pěti LED blinkru tutéž oranžovou (0xFF, 0x80, 0). Na fotce autora je čtvrtá
+      menší a červenější. Test čistými barvami na robotu (`deploy/ledtest.py`, 29. 12. 2026, pozoroval
+      autor): 4. LED má mrtvou zelenou složku, 2. mrtvou modrou. Data ani program za to nemohou.
+      Druhá se dnes za provozu nepozná, protože červená animace ani oranžový blinkr modrou nepoužívají.
+    kroky:
+      - co: "Zkouška čistými barvami na robotu"
+        stav: hotovo
+        kdy: 2026-12-29
+      - co: "Vyměnit 2. a 4. LED (nebo celý přední pásek) a zopakovat `ledtest.py`"
+        stav: otevreno
+    odkazy: []
+    devlog: [2026-12-29]
+    ceka_na: []
+
   - id: hw-gps-ubx-desync
     oblast: hw
     nazev: GPS četla UBX zprávy po částech a ztrácela synchronizaci
@@ -5644,6 +5729,36 @@ temata:
     devlog: [2026-09-08, 2026-09-10, 2026-09-11, 2026-09-12]
     ceka_na: []
 
+  - id: mise-magcal-pokyny
+    oblast: mise
+    nazev: Kalibrace magnetometru neřekla, co má obsluha udělat
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2026-12-29
+    vyreseno: 2026-12-29
+    popis: >
+      První kalibrace po přestavbě (`records/AR800/20261229-151721.rec`) skončila jen tvrdým železem
+      a stránka neporadila, co dál: přes tři minuty chtěla „podlož výš nebo na další stranu", ačkoli
+      všech pět poloh už bylo hotových, a po úspěšném zápisu hlásila „pole se během měření měnilo".
+      Příčiny: (a) mise po zápisu sbírala dál, takže míchala opravené pole s neopraveným; (b) stojící
+      robot (75 s mezi náklony) převážil proložení shodnými vzorky, `sd(|B|)` 9,8 mG proti 6,8 mG jen
+      z otáčení; (c) verdikt neznal polohu, která je na řadě. Nově se bere vzorek až po pootočení
+      o 0,4°, po zápisu sběr stojí, stránka jmenuje jednu konkrétní polohu a zvýrazní její řádek,
+      a když je všech pět hotových, řekne proč to nejde a pošle na jiné místo. Přibylo „začít
+      znovu" (`POST /magcal/restart`). Přehrání téhož záznamu: ani tak plná kalibrace neprojde
+      (6,3 mG, práh 5) a pole na rovině je o 7 mG slabší než v náklonu. Práh se neměnil.
+    kroky:
+      - co: Sběr, verdikt, restart, stránka; testy, přehrání záznamů z 29. 12., 10. 9. a 17. 9., stránka v simulaci
+        stav: hotovo
+        kdy: 2026-12-29
+      - co: Kalibrace na robotu na jiném místě (tráva, dál od aut a kovu) podle nových pokynů
+        stav: otevreno
+    odkazy:
+      - text: imu-and-frames.md
+        cesta: doc/imu-and-frames.md
+    devlog: [2026-12-29]
+    ceka_na: []
+
   - id: mise-track
     oblast: mise
     nazev: Mise Track — objezd míst ze souboru
@@ -7084,7 +7199,10 @@ temata:
       - co: "`StartLimitIntervalSec=0` + rostoucí `RestartSec` v jednotce"
         stav: hotovo
         kdy: 2026-09-15
-      - co: Ověřit na zařízení (jednotku nasadit a vyvolat opakovaný pád)
+      - co: "Jednotka nainstalovaná na robotu (do té doby tam byla stará s limitem 5 / 300 s; `nasad.ps1` ji jen nahraje, neinstaluje)"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: Ověřit na zařízení opakovaným pádem
         stav: otevreno
     odkazy:
       - text: headless.md

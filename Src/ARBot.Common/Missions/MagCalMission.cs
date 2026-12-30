@@ -39,6 +39,16 @@ namespace ARBot.Common.Missions
         private bool hsiBezi;
 
         /// <summary>
+        /// Sber stoji: do registru 23 se prave zapisuje, nebo uz je zapsano. Od zapisu cidlo posila
+        /// pole OPRAVENE, takze by se dal michaly dve ruzne koule — 29. 12. 2026 z toho stranka po
+        /// uspesnem zapisu hlasila „pole se behem mereni menilo".
+        /// </summary>
+        private volatile bool zmrazeno;
+
+        /// <summary>Stav „zapsano" uz do streamu odesel (staci jednou).</summary>
+        private bool zapisOhlasen;
+
+        /// <summary>
         /// Co bylo v registru 23 pred vymazanim — <c>null</c>, kdyz neni co vracet (mise
         /// nezacala, nebo uz se zapsala nova kalibrace).
         /// </summary>
@@ -201,10 +211,41 @@ namespace ARBot.Common.Missions
                                 + " z registru 47 nebude k dispozici.");
             hsiBezi = true;
 
-            collector = new MagCalCollector(BRefG, fitPeriod) { Reg23Before = Reg23Before };
+            NovySber();
             Phase = MagCalPhase.Collecting;
             Trace.WriteLine("MagCal: sber zapnut. Robot STOJI - otacej s nim rukou podle pokynu"
                             + " na strance.");
+        }
+
+        private void NovySber()
+        {
+            firstSampleAt = lastSampleAt = default;
+            collector = new MagCalCollector(BRefG, fitPeriod) { Reg23Before = Reg23Before };
+            WrittenHardIronOnly = false;
+            zapisOhlasen = false;
+            zmrazeno = false;
+        }
+
+        /// <summary>
+        /// <b>Zacit mereni znovu</b> bez restartu mise (tlacitko na strance) — zahodi nasbirana data.
+        /// Vola se z vlakna weboveho serveru.
+        ///
+        /// <para>Dokud je registr 23 z teto mise vymazany, vymeni se jen sberac: znovu cist registr by
+        /// jako „stav pred misi" ulozilo jednotku a puvodni kalibrace by se uz nevratila. Po zapisu
+        /// se jede cely <see cref="StartMission"/> (registr se musi vymazat znovu a pri nedokonceni
+        /// se vraci to, co se prave zapsalo).</para>
+        /// </summary>
+        /// <returns><c>true</c>, kdyz sber bezi.</returns>
+        public bool Restart()
+        {
+            if (reg23KVraceni == null || collector == null) StartMission();
+            else
+            {
+                NovySber();
+                Phase = MagCalPhase.Collecting;
+            }
+            Trace.WriteLine("MagCal: zacatek mereni ZNOVU na pokyn obsluhy, faze " + Phase + ".");
+            return Phase == MagCalPhase.Collecting;
         }
 
         /// <summary>
@@ -272,9 +313,25 @@ namespace ARBot.Common.Missions
         /// <inheritdoc/>
         protected override void Consume(Message msg)
         {
+            var collector = this.collector;   // Restart ho meni z jineho vlakna
             if (collector == null) return;
             if (!(msg is IMUState imu)) return;
+            if (zmrazeno)
+            {
+                if (Phase == MagCalPhase.Written && !zapisOhlasen)
+                {
+                    zapisOhlasen = true;
+                    var hotovo = collector.ToLogMessage();
+                    hotovo.Phase = (int)Phase;
+                    hotovo.Verdict = PhaseText;
+                    hotovo.CanWriteHardIron = false;
+                    EmitDerived(hotovo);
+                }
+                return;
+            }
             if (!collector.Add(imu)) return;
+            // Prolozeni trva desitky ms a zapis i Restart chodi z jineho vlakna.
+            if (zmrazeno || collector != this.collector) return;
 
             if (firstSampleAt == default) firstSampleAt = imu.TimeStamp;
             lastSampleAt = imu.TimeStamp;
@@ -286,6 +343,7 @@ namespace ARBot.Common.Missions
 
             var zprava = collector.ToLogMessage();
             zprava.Phase = (int)Phase;
+            if (zmrazeno) return;   // fazi mezitim zmenil zapis; „zapsano" ohlasi vetev vys
             EmitDerived(zprava);
         }
 
@@ -352,8 +410,10 @@ namespace ARBot.Common.Missions
         /// </summary>
         private bool Zapis(string cisla, bool castecna)
         {
+            zmrazeno = true;
             if (!control.WriteMagCompensation(cisla))
             {
+                zmrazeno = false;
                 Trace.WriteLine("MagCal: zapis registru 23 SELHAL - do flash se neuklada."
                                 + " Registr zustava vymazany a pri ukonceni mise se vrati.");
                 return false;

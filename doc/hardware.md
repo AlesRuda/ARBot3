@@ -23,6 +23,27 @@
 > něm natrvalo zatuhl (25. 9. dvakrát, minidumpy). Vrátit jde odkomentováním, ale nejdřív omezit
 > hon na produktovou řadu T200 (maska `0x10`). Registr `hw-d435-vlakno-zatuhlo-po-restartu`.
 
+### Kamery po USB 2 kvůli GPS: `camerausb=2` (30. 12. 2026)
+
+**USB 3 linka kamer ruší GPS, snímače kamer ne.** Změřeno na robotu (`deploy/gpsusb.sh`, 2,5 m od okna
+v paneláku): stejný obraz z obou D435 přes tytéž kabely, střídavě po USB 3 a USB 2, dvakrát. Šum
+u 1575 MHz po USB 3 168–169, po USB 2 144–146, s vypnutými kamerami 144 (jednotka 0,25 dB). Nové kabely
+PremiumCord šum na stejném místě snížily ze 180 na 168 (autor), to nestačilo.
+
+- **`camerausb=2` + `camerafps=15`** je od 30. 12. 2026 v `pi-provoz.cfg`; výchozí hodnota parametru je
+  `3`. Jedna kamera potřebuje ~105 Mb/s (barva 640×480 + hloubka 480×270, 15 sn/s) a každá má vlastní
+  řadič USB 2 (čísla sběrnic se mezi starty mění: 1 a 3, jindy 1 a 5). Na společném hubu to neplatí.
+- **Jak se přepíná** (`CameraUsbSwitch`, `SysfsCameraUsbPorts`): před založením kamer se vypne port
+  USB 3 pod kamerou (`/sys/bus/usb/devices/…/disable`, přes `sudo -n`) a kamera přejde na dvojče USB 2,
+  ~2 s. Vypnutí drží do `camerausb=3` nebo restartu desky.
+- ⚠️ **Spící kamera při tom zmizí ze sběrnice** (autosuspend po ~2 s nečinnosti): spící přešla 0 z 1,
+  probuzená 2 z 2. Proto se před vypnutím probudí; zmizelou vrátí povolení portu.
+- ⚠️ **Zpátky na USB 3 musí kamera dostat hardwarový reset**, a to ve zvláštním procesu: ve stejném
+  další `QueryDevices` zatuhne i s celým startem.
+- Ověřeno na robotu přes skutečný runtime: 3 → 2 → 3 → 2, GPS 14–15 družic po USB 2 proti 8–10 po
+  USB 3. Po studeném zapnutí
+  desky kamery naběhly samy. **Neověřeno:** GPS venku, jízda a dopad 15 sn/s na řízení.
+
 ### RealSense: jeden kontext, boot T265 před D435 (3. 9. 2026)
 
 Všechny RealSense drivery v `ARBot.HALArmbian` (obě `D435Camera` i `T265TrackingCamera`) sdílí

@@ -633,6 +633,12 @@ namespace ARBot.Common.Configuration
               + "takze pri 30 sn/s klesne skutecna frekvence na ~16. Vypnuti vysoke frekvence uz "
               + "NA KAMERE je lepsi nez zahazovat hotove snimky - usetri to USB, dekodovani "
               + "i zaznam. Viz doc/semantic-segmentation.md.", ParamParsers.CameraFps);
+        public static readonly StringParam CameraUsb = Vycet("camerausb", "3", new[] { "3", "2" }, K_VIZE,
+              "Linka kamer D435: 3 = USB 3 (vychozi), 2 = USB 2. USB 3 linka kamer rusi GPS: zmereno "
+              + "30. 12. 2026 na robotu stejnym obrazem pres tytez kabely, USB 3 zvedne sum u 1575 MHz "
+              + "o ~6 dB, USB 2 o nic. Na USB 2 dat i camerafps=15. Prepina se pri startu vypnutim portu "
+              + "USB 3 pod kamerou (sudo, jen Orange Pi, par sekund navic). Vypnuti drzi do camerausb=3 "
+              + "nebo restartu desky. Kazda kamera musi mit vlastni radic USB 2. Viz doc/hardware.md.");
         public static readonly StringParam SwapProj = Vycet("swapproj", "legacy", new[] { "legacy", "fixed" }, K_VIZE,
               "Projekce leve D435, jejiz obraz driver otaci o 180 stupnu (Swap). 'legacy' (vychozi) = "
               + "puvodni projekce: prevraceni hlavniho bodu se v ni zrusi a barevna intrinsika "

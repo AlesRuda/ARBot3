@@ -112,6 +112,14 @@ namespace ARBot.Common.Tests.Missions
             }
         }
 
+        private sealed class Odber : ARBot.Common.Communication.IMessageSink
+        {
+            private readonly System.Collections.Concurrent.ConcurrentQueue<ARBot.Common.Logs.MagCalMsg> q;
+            public Odber(System.Collections.Concurrent.ConcurrentQueue<ARBot.Common.Logs.MagCalMsg> q) => this.q = q;
+            public void Post(ARBot.Common.Logs.Message msg)
+            { if (msg is ARBot.Common.Logs.MagCalMsg m) q.Enqueue(m); }
+        }
+
         private static MagCalMission Mise(Senzor s, Drzitel d) => new MagCalMission(s, d);
 
         /// <summary>Mise s velkou frontou — testy, ktere ji krmi tisici vzorku, nesmi nic ztratit.</summary>
@@ -480,6 +488,64 @@ namespace ARBot.Common.Tests.Missions
             var konec = DateTime.UtcNow.AddSeconds(30);
             while (!m.Usable && DateTime.UtcNow < konec) System.Threading.Thread.Sleep(10);
             Assert.That(m.Usable, Is.True, "syntetickych otacek melo byt dost: " + m.PhaseText);
+        }
+
+        [Test]
+        public void PoZapisu_SeDalNesbira_AZpravaHlasiZapsano()
+        {
+            // Od zapisu cidlo posila OPRAVENE pole. 29. 12. 2026 se michalo se starym a stranka
+            // po uspesnem zapisu hlasila „pole se behem mereni menilo".
+            var s = new Senzor();
+            var m = MiseSFrontou(s, new Drzitel());
+            var zpravy = new System.Collections.Concurrent.ConcurrentQueue<ARBot.Common.Logs.MagCalMsg>();
+            m.Output.Connect(new Odber(zpravy));
+            m.StartMission();
+            NakrmOtackami(m);
+            Assert.That(m.WriteToSensor(), Is.True, m.PhaseText);
+            int pred = m.Coverage.Mag.Count;
+
+            double t = 100;
+            Obrat(m.Post, 0.2, 0, ref t);
+            var konec = DateTime.UtcNow.AddSeconds(10);
+            while (!System.Linq.Enumerable.Any(zpravy, z => z.Phase == (int)MagCalPhase.Written)
+                   && DateTime.UtcNow < konec) System.Threading.Thread.Sleep(10);
+            m.Dispose();
+
+            Assert.That(m.Coverage.Mag.Count, Is.EqualTo(pred));
+            var w = System.Linq.Enumerable.Where(zpravy, z => z.Phase == (int)MagCalPhase.Written);
+            Assert.That(System.Linq.Enumerable.Count(w), Is.EqualTo(1));
+            Assert.That(System.Linq.Enumerable.First(w).Verdict, Does.Contain("zapsana"));
+        }
+
+        [Test]
+        public void ZacitZnovu_ZahodiData_APuvodniKalibraciPoradVrati()
+        {
+            // Znovu precist registr 23 by jako „pred misi" ulozilo jednotku = kalibrace by zmizela.
+            var s = new Senzor();
+            var m = MiseSFrontou(s, new Drzitel());
+            m.StartMission();
+            NakrmOtackami(m);
+
+            Assert.That(m.Restart(), Is.True);
+            Assert.That(m.Coverage.Mag.Count, Is.LessThan(5));
+            Assert.That(m.Phase, Is.EqualTo(MagCalPhase.Collecting));
+            m.Dispose();
+
+            Assert.That(s.Zapisy, Is.EqualTo(new[] { Senzor.Jednotka, s.Reg23Text }));
+        }
+
+        [Test]
+        public void ZacitZnovu_PoZapisu_RegistrZnovuVymaze()
+        {
+            var s = new Senzor();
+            var m = MiseSFrontou(s, new Drzitel());
+            m.StartMission();
+            NakrmOtackami(m);
+            Assert.That(m.WriteToSensor(), Is.True);
+
+            Assert.That(m.Restart(), Is.True);
+            Assert.That(s.Zapsano, Is.EqualTo(Senzor.Jednotka), "jinak by se merilo opravene pole");
+            m.Dispose();
         }
 
         [Test]

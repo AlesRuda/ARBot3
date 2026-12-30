@@ -53,13 +53,18 @@ namespace ARBot.HAL.Devices.Camera
         /// protože právě tam se bez toho hledala příčina zvenčí.
         /// </summary>
         /// <param name="usbTypeDescriptor">Hodnota <c>CameraInfo.UsbTypeDescriptor</c>, může být null.</param>
+        /// <param name="chceUsb2">USB 2.0 je vyžádané (<c>camerausb=2</c>, kvůli rušení GPS): pak není
+        /// porucha a varuje se naopak před USB 3.</param>
         /// <returns>Text k připojení za hlášku „pipeline pripojena".</returns>
-        public static string Popis(string usbTypeDescriptor)
+        public static string Popis(string usbTypeDescriptor, bool chceUsb2 = false)
         {
             if (string.IsNullOrWhiteSpace(usbTypeDescriptor))
                 return "USB: neuvedeno (zarizeni deskriptor nehlasi)";
 
             string usb = usbTypeDescriptor.Trim();
+            if (chceUsb2)
+                return JeUsb2(usb) ? $"USB {usb} (camerausb=2)"
+                                   : $"USB {usb} - POZOR, camerausb=2, ale kamera je na USB 3 a rusi GPS.";
             if (!JeUsb2(usb))
                 return $"USB {usb}";
 

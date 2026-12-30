@@ -180,6 +180,29 @@ namespace ARBot.Common.Calibration
                && HasOppositeTilts;
 
         /// <summary>
+        /// Poradi, ve kterem se obsluze radi polohy: rovina a pak protilehle dvojice — ty urci
+        /// slozku <c>z</c> nejdriv (viz <see cref="HasOppositeTilts"/>).
+        /// </summary>
+        private static readonly int[] StepOrder = { 0, 1, 3, 2, 4 };
+
+        /// <summary>
+        /// <b>Ktera poloha je na rade</b> — prvni radek mrizky bez dostatku azimutu;
+        /// <c>-1</c> = vsech pet hotovych. Statická nad mrizkou proto, aby stranka zvyraznila
+        /// tutez polohu, kterou jmenuje verdikt.
+        /// </summary>
+        /// <param name="grid">Pocty vzorku [radek][azimutovy kos], jak je nese <c>MagCalMsg.Grid</c>.</param>
+        public static int NextRow(IReadOnlyList<int[]> grid)
+        {
+            if (grid == null || grid.Count < TiltRows) return -1;
+            foreach (int r in StepOrder)
+                if (!Dostatecna(grid[r])) return r;
+            return -1;
+        }
+
+        /// <summary>Poloha na rade v tomhle sberu, viz <see cref="NextRow(IReadOnlyList{int[]})"/>.</summary>
+        public int NextStep => NextRow(rows);
+
+        /// <summary>
         /// Co jeste chybi, <b>pro cloveka a jako pokyn</b>. Prazdny retezec = nic.
         /// </summary>
         public string MissingText()

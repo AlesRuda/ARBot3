@@ -179,6 +179,10 @@ namespace ARBot.Robot.Web
                     HandleMagCalWrite(s, req);
                     return;
 
+                case "/magcal/restart":
+                    HandleMagCalRestart(s, req);
+                    return;
+
                 case "/poweroff":
                     HandlePowerOff(s, req);
                     return;
@@ -207,6 +211,33 @@ namespace ARBot.Robot.Web
                 default:
                     HttpMini.WriteText(s, 404, "nenalezeno");
                     return;
+            }
+        }
+
+        /// <summary>
+        /// <b>Zacit kalibraci znovu</b> — <c>POST /magcal/restart</c>. Drzeny stop se nezada: do flash
+        /// se nic nezapisuje a mise robota nerozjede (nema regulator).
+        /// </summary>
+        /// <param name="s">Proud spojeni s klientem, do ktereho se pise odpoved.</param>
+        /// <param name="req">Rozebrany prvni radek pozadavku (projde jen metoda <c>POST</c>).</param>
+        private void HandleMagCalRestart(System.IO.Stream s, HttpRequestLine req)
+        {
+            if (!string.Equals(req.Method, "POST", StringComparison.OrdinalIgnoreCase))
+            {
+                HttpMini.WriteText(s, 405, "zacit znovu jde jen pres POST");
+                return;
+            }
+            var mise = ARBotRuntime.HasCurrent ? ARBotRuntime.Current.MagCalMission : null;
+            if (mise == null) { HttpMini.WriteText(s, 409, "mise magcal nebezi"); return; }
+            try
+            {
+                if (mise.Restart()) HttpMini.WriteText(s, 200, "mereni zacalo znovu");
+                else HttpMini.WriteText(s, 409, mise.PhaseText);
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine("web: restart kalibrace selhal: " + ex.Message);
+                HttpMini.WriteText(s, 500, "zacit znovu se nepodarilo: " + ex.Message);
             }
         }
 

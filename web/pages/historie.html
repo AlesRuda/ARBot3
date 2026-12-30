@@ -32,9 +32,9 @@
   <p class="lead">Co se kdy ukázalo jako problém, co se s tím udělalo a co ještě čeká. Každá položka vede
   do dokumentace v repozitáři, kde jsou čísla a měření.</p>
   <form class="filtr" id="filtr" onsubmit="return false" autocomplete="off">
-    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">53</span></label>
-    <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">49</span></label>
-    <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">172</span></label>
+    <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">55</span></label>
+    <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">50</span></label>
+    <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">173</span></label>
     <label><input type="checkbox" name="stav" value="odlozeno" checked> <span class="stav stav-odlozeno">odloženo</span> <span class="mono">14</span></label>
     <label><input type="checkbox" name="stav" value="zamitnuto" checked> <span class="stav stav-zamitnuto">zam&#237;tnuto</span> <span class="mono">9</span></label>
     <input type="search" name="hledat" placeholder="hledat v textu…" aria-label="hledat v textu" hidden>
@@ -516,6 +516,11 @@
       <li data-tema="hw-vn100-vzhuru-nohama"><span class="mono">25. 12.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#hw-vn100-vzhuru-nohama">VN100 je po složen&#237; robotu vzhůru nohama — nov&#253; registr 26 a převod kalibrace magnetometru</a></li>
       <li data-tema="hw-bms-kapacita"><span class="mono">26. 12.</span> <span class="typ">nalezeno</span> <a href="#hw-bms-kapacita">BMS m&#225; nastavenou kapacitu 60 Ah, čl&#225;nky maj&#237; 20 Ah — stav nabit&#237; z BMS je špatně</a></li>
       <li data-tema="lp-vyhybani-citelne-pro-lidi"><span class="mono">26. 12.</span> <span class="typ">začato</span> <a href="#lp-vyhybani-citelne-pro-lidi">Vyh&#253;b&#225;n&#237;, kter&#233;mu lid&#233; rozum&#237; — včas, přednostně doprava, s větš&#237;m odstupem a s blinkrem předem</a></li>
+      <li data-tema="hw-gps-slaba-po-prestavbe"><span class="mono">29. 12.</span> <span class="typ">nalezeno</span> <a href="#hw-gps-slaba-po-prestavbe">Kamery D435 po přestavbě ruš&#237; GPS (0–4 družice m&#237;sto 14–16)</a></li>
+      <li data-tema="hw-led-predni-ctvrta"><span class="mono">29. 12.</span> <span class="typ">nalezeno</span> <a href="#hw-led-predni-ctvrta">Dvě vadn&#233; LED na předn&#237;m p&#225;sku (2. bez modr&#233;, 4. bez zelen&#233;)</a></li>
+      <li data-tema="mise-magcal-pokyny"><span class="mono">29. 12.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#mise-magcal-pokyny">Kalibrace magnetometru neřekla, co m&#225; obsluha udělat</a></li>
+      <li data-tema="hw-gps-slaba-po-prestavbe"><span class="mono">30. 12.</span> <span class="typ">vyřešeno</span> <a href="#hw-gps-slaba-po-prestavbe">Kamery D435 po přestavbě ruš&#237; GPS (0–4 družice m&#237;sto 14–16)</a></li>
+      <li data-tema="prov-usb2-kamery-venku"><span class="mono">30. 12.</span> <span class="typ">začato</span> <a href="#prov-usb2-kamery-venku">Ověřit venku GPS a j&#237;zdu s kamerami po USB 2 na 15 sn/s</a></li>
     </ul>
   </div>
 </section>
@@ -2209,6 +2214,16 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/mission-freerun.md">mission-freerun.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-10-07">2026-10-07</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-10-08">2026-10-08</a></p>
   </article>
+  <article class="tema" id="mise-magcal-pokyny" data-stav="v-kodu">
+    <h3>Kalibrace magnetometru neřekla, co m&#225; obsluha udělat</h3>
+    <p class="tema-meta"><span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span>vada</span> <span>nalezeno 29. 12. 2026</span> <span>vyřešeno 29. 12. 2026</span></p>
+    <p>Prvn&#237; kalibrace po přestavbě (<code>records/AR800/20261229-151721.rec</code>) skončila jen tvrd&#253;m železem a str&#225;nka neporadila, co d&#225;l: přes tři minuty chtěla „podlož v&#253;š nebo na dalš&#237; stranu&quot;, ačkoli všech pět poloh už bylo hotov&#253;ch, a po &#250;spěšn&#233;m z&#225;pisu hl&#225;sila „pole se během měřen&#237; měnilo&quot;. Př&#237;činy: (a) mise po z&#225;pisu sb&#237;rala d&#225;l, takže m&#237;chala opraven&#233; pole s neopraven&#253;m; (b) stoj&#237;c&#237; robot (75 s mezi n&#225;klony) přev&#225;žil proložen&#237; shodn&#253;mi vzorky, <code>sd(|B|)</code> 9,8 mG proti 6,8 mG jen z ot&#225;čen&#237;; (c) verdikt neznal polohu, kter&#225; je na řadě. Nově se bere vzorek až po pootočen&#237; o 0,4&#176;, po z&#225;pisu sběr stoj&#237;, str&#225;nka jmenuje jednu konkr&#233;tn&#237; polohu a zv&#253;razn&#237; jej&#237; ř&#225;dek, a když je všech pět hotov&#253;ch, řekne proč to nejde a pošle na jin&#233; m&#237;sto. Přibylo „zač&#237;t znovu&quot; (<code>POST /magcal/restart</code>). Přehr&#225;n&#237; t&#233;hož z&#225;znamu: ani tak pln&#225; kalibrace neprojde (6,3 mG, pr&#225;h 5) a pole na rovině je o 7 mG slabš&#237; než v n&#225;klonu. Pr&#225;h se neměnil.</p>
+    <ul class="kroky">
+      <li class="hotovo">Sběr, verdikt, restart, str&#225;nka; testy, přehr&#225;n&#237; z&#225;znamů z 29. 12., 10. 9. a 17. 9., str&#225;nka v simulaci <span class="mono">29. 12. 2026</span></li>
+      <li class="otevreno">Kalibrace na robotu na jin&#233;m m&#237;stě (tr&#225;va, d&#225;l od aut a kovu) podle nov&#253;ch pokynů</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/imu-and-frames.md">imu-and-frames.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-29">2026-12-29</a></p>
+  </article>
   <article class="tema" id="mise-nouzove-zastaveni-controlloop" data-stav="hotovo">
     <h3>Nouzov&#233; zastaven&#237; v ř&#237;dic&#237; smyčce a ve firmwaru motorů</h3>
     <p class="tema-meta"><span class="stav stav-hotovo">hotovo</span> <span>záměr</span> <span>nalezeno 11. 8. 2026</span> <span>vyřešeno 30. 8. 2026</span></p>
@@ -2499,6 +2514,16 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-23">2026-12-23</a></p>
   </article>
+  <article class="tema" id="prov-usb2-kamery-venku" data-stav="otevreno">
+    <h3>Ověřit venku GPS a j&#237;zdu s kamerami po USB 2 na 15 sn/s</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>záměr</span> <span>nalezeno 30. 12. 2026</span></p>
+    <p>Kamery jedou po USB 2 (<code>camerausb=2</code>, <code>camerafps=15</code>), protože jejich USB 3 linka rušila GPS (<code>hw-gps-slaba-po-prestavbe</code>). Ověřen&#233; je to jen ve st&#225;n&#237; uvnitř. Venku chyb&#237;, za jak dlouho po zapnut&#237; m&#225; GPS polohu, a jak se robot ř&#237;d&#237; s polovičn&#237;m počtem sn&#237;mků.</p>
+    <ul class="kroky">
+      <li class="otevreno">Ověřit GPS venku (za jak dlouho po zapnut&#237; m&#225; polohu) a j&#237;zdu s 15 sn/s</li>
+      <li class="otevreno">Jen kdyby GPS venku nestačila: přem&#237;stit ant&#233;nu (kandid&#225;t ~10 cm dozadu, 7 cm nahoru, 10 cm do strany) s pevnou hlin&#237;kovou deskou ~A5 pod n&#237; a přeměřit <code>gpsprobe.py</code> s běž&#237;c&#237;mi kamerami, s deskou a bez n&#237;</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-30">2026-12-30</a></p>
+  </article>
   <article class="tema" id="prov-start-limit-sluzba" data-stav="v-kodu">
     <h3>Služba se po pěti restartech v pěti minut&#225;ch vzd&#225; a robot je mrtv&#253;</h3>
     <p class="tema-meta"><span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span>vada</span> <span>nalezeno 14. 9. 2026</span> <span>vyřešeno 15. 9. 2026</span></p>
@@ -2506,7 +2531,8 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
     <ul class="kroky">
       <li class="hotovo">N&#225;lez na reprodukčn&#237;m testu (restart counter 4 z 5) <span class="mono">14. 9. 2026</span></li>
       <li class="hotovo"><code>StartLimitIntervalSec=0</code> + rostouc&#237; <code>RestartSec</code> v jednotce <span class="mono">15. 9. 2026</span></li>
-      <li class="otevreno">Ověřit na zař&#237;zen&#237; (jednotku nasadit a vyvolat opakovan&#253; p&#225;d)</li>
+      <li class="hotovo">Jednotka nainstalovan&#225; na robotu (do t&#233; doby tam byla star&#225; s limitem 5 / 300 s; <code>nasad.ps1</code> ji jen nahraje, neinstaluje) <span class="mono">30. 12. 2026</span></li>
+      <li class="otevreno">Ověřit na zař&#237;zen&#237; opakovan&#253;m p&#225;dem</li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/headless.md">headless.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/deploy/README.md">deploy/README.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-14">2026-09-14</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-15">2026-09-15</a></p>
   </article>
@@ -2952,6 +2978,16 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/plan-bms-jbd.md">plan-bms-jbd.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-26">2026-12-26</a></p>
   </article>
+  <article class="tema" id="hw-led-predni-ctvrta" data-stav="otevreno">
+    <h3>Dvě vadn&#233; LED na předn&#237;m p&#225;sku (2. bez modr&#233;, 4. bez zelen&#233;)</h3>
+    <p class="tema-meta"><span class="stav stav-otevreno">otevřeno</span> <span>vada</span> <span>nalezeno 29. 12. 2026</span></p>
+    <p>Program pos&#237;l&#225; všem pěti LED blinkru tut&#233;ž oranžovou (0xFF, 0x80, 0). Na fotce autora je čtvrt&#225; menš&#237; a červenějš&#237;. Test čist&#253;mi barvami na robotu (<code>deploy/ledtest.py</code>, 29. 12. 2026, pozoroval autor): 4. LED m&#225; mrtvou zelenou složku, 2. mrtvou modrou. Data ani program za to nemohou. Druh&#225; se dnes za provozu nepozn&#225;, protože červen&#225; animace ani oranžov&#253; blinkr modrou nepouž&#237;vaj&#237;.</p>
+    <ul class="kroky">
+      <li class="hotovo">Zkouška čist&#253;mi barvami na robotu <span class="mono">29. 12. 2026</span></li>
+      <li class="otevreno">Vyměnit 2. a 4. LED (nebo cel&#253; předn&#237; p&#225;sek) a zopakovat <code>ledtest.py</code></li>
+    </ul>
+    <p class="tema-odkazy">DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-29">2026-12-29</a></p>
+  </article>
   <article class="tema" id="hw-neopixel-armbian" data-stav="v-kodu">
     <h3>Driver NeoPixel (WS2812) přes SPI na Armbianu</h3>
     <p class="tema-meta"><span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span>záměr</span> <span>nalezeno 7. 7. 2026</span> <span>vyřešeno 7. 7. 2026</span></p>
@@ -3363,6 +3399,20 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="hotovo">Srovnat senzor: <code>vnrestore.sh</code> (bez přep&#237;nače = registr 23 beze změny), pak vypnout/zapnout a <code>vnprobe.sh</code> → 44 m&#225; b&#253;t <code>0,1,5</code>. Autor 30. 9.: srovn&#225;no; <code>vnprobe.sh</code> 28. 9. před mis&#237; magcal i po n&#237; četl registr 44 <code>0,1,5</code>. Opraven&#233; pořad&#237; z&#225;pisu v <code>MagCalMission</code> na senzoru neběželo (od t&#233; doby se kalibrace nezapisovala), drž&#237; ho test <span class="mono">30. 9. 2026</span></li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/imu-and-frames.md">imu-and-frames.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/Src/ARBot.Common/Missions/MagCalMission.cs">MagCalMission.cs</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-25">2026-09-25</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-28">2026-09-28</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-09-30">2026-09-30</a></p>
+  </article>
+  <article class="tema" id="hw-gps-slaba-po-prestavbe" data-stav="hotovo">
+    <h3>Kamery D435 po přestavbě ruš&#237; GPS (0–4 družice m&#237;sto 14–16)</h3>
+    <p class="tema-meta"><span class="stav stav-hotovo">hotovo</span> <span>vada</span> <span>nalezeno 29. 12. 2026</span> <span>vyřešeno 30. 12. 2026</span></p>
+    <p>29. 12. 2026 venku: při kalibraci 0 družic, v j&#237;zdě 3–4 (DOP ~10 nebo 41–46), f&#250;ze GPS nevzala. Autor podez&#237;r&#225; rušen&#237; od D435. Se stejn&#253;mi dvěma D435 ale před přestavbou bylo běžně 14–16 družic a DOP 1,5–1,8 (12. 9., 23. 9. až 1. 10.); změnila se poloha, ant&#233;na je bl&#237;ž kamer&#225;m (autor). **Změřeno 29. 12. na robotu stř&#237;d&#225;n&#237;m** (kamery vypnut&#233; / běž&#237;c&#237; / vypnut&#233;, runtime bez GPS): vypnut&#233; 10–13 družic, C/N0 do 36 dBHz; běž&#237;c&#237; do ~10 s 0 družic; po vypnut&#237; se do ~10 s vr&#225;tily. Spektrum stoupne přes cel&#233; p&#225;smo 1519–1647 MHz, u 1575 MHz o ~10 dB, na kraj&#237;ch o ~20 dB, tedy širokop&#225;smov&#253; šum. Nerozlišeno, zda z kamer, nebo z USB 3 kabelů, ani kter&#225; kamera. I bez kamer je v p&#225;smu &#250;zk&#225; špička na 1559,4 MHz (jam ~198), zdroj nezn&#225;m&#253;. N&#225;š driver s&#237;lu sign&#225;lu ani rušen&#237; nečte, proto je tu <code>deploy/gpsprobe.py</code> (jen čte: C/N0, noise, agc, jam, stav ant&#233;ny).</p>
+    <ul class="kroky">
+      <li class="hotovo"><code>gpsprobe.py</code>: kamery vypnut&#233; / běž&#237;c&#237; / vypnut&#233; <span class="mono">29. 12. 2026</span></li>
+      <li class="hotovo">Ručn&#237; hled&#225;n&#237; m&#237;sta s běž&#237;c&#237;mi kamerami (17:58–18:37, autor h&#253;bal ant&#233;nou): šum u 1575 MHz v&#253;choz&#237; ~180, bez kamer ~139; nejlepš&#237; kr&#225;tce 141–154 v 18:27:52–18:28:06 (až 13 družic, 28 dBHz), nejd&#233;le držen&#233; ~150–153 v 18:18:12–18:18:58 (až 12 družic, 26 dBHz). Odpojen&#237; VN100 šum nesn&#237;žilo. M&#237;sta podle autora: nejlepš&#237; ~50 cm nad robotem (nere&#225;ln&#233;), použiteln&#233; ~10 cm dozadu, 7 cm nahoru a 10 cm do strany; za kamerami je sign&#225;l v&#253;razně horš&#237; než ve stejn&#233; vzd&#225;lenosti nad nimi <span class="mono">29. 12. 2026</span></li>
+      <li class="hotovo">Hlin&#237;kov&#225; f&#243;lie ~A5 pod ant&#233;nou (ant&#233;na m&#225; i vlastn&#237; EMI st&#237;něn&#237;): podle autora rušen&#237; omezila; o kolik, změřen&#233; nen&#237; <span class="mono">29. 12. 2026</span></li>
+      <li class="hotovo">Kamera, nebo USB 3 linka? (30. 12., nov&#233; kabely PremiumCord, <code>deploy/gpsusb.sh</code>): stejn&#253; obraz 640x480 / 15 sn/s z obou D435 přes tyt&#233;ž kabely stř&#237;davě po USB 3 a USB 2, dvakr&#225;t. Šum u 1575 MHz: USB 3 169 a 168, USB 2 146 a 144, kamery vypnut&#233; 144; družic 7-11 a 8-10 proti 13-15 a 14-16. Ruš&#237; tedy USB 3 linka (kabel, konektory, vys&#237;lače na obou konc&#237;ch), ne sn&#237;mače kamery ani obraz. Lev&#225; sama 162, prav&#225; sama 170, obě 168 (30 sn/s). Nov&#233; kabely samy nestač&#237;; s 29. 12. č&#237;sla srovnateln&#225; nejsou (poloha ant&#233;ny) <span class="mono">30. 12. 2026</span></li>
+      <li class="hotovo">Přep&#237;nač <code>camerausb=2</code> + <code>camerafps=15</code> v provozn&#237;m profilu, nasazeno a na robotu přepnuto 3 → 2 → 3 → 2: GPS 14–15 družic po USB 2 proti 8–10 po USB 3 (2,5 m od okna, obě kamery jedou) <span class="mono">30. 12. 2026</span></li>
+      <li class="hotovo">Start po studen&#233;m zapnut&#237; desky: obě kamery samy na USB 2 (1,8 s) a d&#225;vaj&#237; obraz; šum se zapnut&#253;mi kamerami ~149. GPS ale uvnitř po studen&#233;m startu ani za 4 min bez polohy (1–3 družice, 25–28 dBHz); u okna se chytla (autor, prozat&#237;m bere za funkčn&#237;) <span class="mono">30. 12. 2026</span></li>
+    </ul>
+    <p class="tema-odkazy">DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-29">2026-12-29</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-30">2026-12-30</a></p>
   </article>
   <article class="tema" id="hw-t265-nedava-pozu" data-stav="zamitnuto">
     <h3>T265 ned&#225;v&#225; p&#243;zu — firmware hl&#225;s&#237; chybu viděn&#237;</h3>

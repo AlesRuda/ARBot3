@@ -132,7 +132,7 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
 ## Doménová dokumentace
 
 - [doc/configuration.md](doc/configuration.md) — **konfigurace aplikace**: registr parametrů
-  (`ARBot.Common/Configuration`, 134 klíčů s popisem a typem (26. 12. 2026)), profily `klíč=hodnota` (`config=cesta`)
+  (`ARBot.Common/Configuration`, 135 klíčů s popisem a typem (30. 12. 2026)), profily `klíč=hodnota` (`config=cesta`)
   a panel *Tools → Konfigurace* s výpisem všech parametrů, jejich **původu** a uložením profilu.
   Precedence **default → soubor → příkazová řádka** (příkazová řádka přebíjí schválně, jinak by
   přestalo platit skriptované A/B měření). **Neznámý klíč nebo neplatná hodnota v profilu je chyba
@@ -262,6 +262,8 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
     a **`Restart=always` ji už nevrátí** — robot je mrtvý do ručního `systemctl reset-failed`. Našlo
     se to 14. 9. 2026 na reprodukčním testu, ale v provozu je to horší: crash loop (a dvě SIGSEGV
     při `Stop()` téhož dne říkají, že to není hypotéza) odstaví robota v terénu **trvale**.
+    ✅ Limit je v `deploy/arbot.service` vypnutý od 15. 9., na robotu nainstalovaný **až 30. 12. 2026**
+    (`nasad.ps1` jednotku jen nahraje, instaluje se ručně); opakovaný pád neověřen.
 - [doc/decisions.md](doc/decisions.md) — **deník rozhodnutí** (proč jsme co udělali); sem patří
   netriviální rozhodnutí, která se nedají vyčíst z kódu. Přidávej nová nahoru.
 - [doc/devlog.md](doc/devlog.md) — **DevLog / deníček vývoje** (co se dělo den po dni);
@@ -612,6 +614,8 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   (kalibrace) i 40 = `6,6,6,4,4,4,0,0,0`** (autor, ověřit jízdou; [decisions.md](doc/decisions.md));
   `|a|` +7 % v rozborech platí jen pro starší záznamy. Viz imu-and-frames.md, „Laboratoř“.
 - [doc/hardware.md](doc/hardware.md) — senzory a připojení (per-zařízení, orientační).
+  ⚠️ **USB 3 linka kamer ruší GPS** (změřeno 30. 12. 2026: +6 dB u 1575 MHz, po USB 2 nic), proto
+  provozní profil jede `camerausb=2` + `camerafps=15`; na robotu přepínání běželo, jízda ne.
   ⚠️ **Výpadky D435 za provozu jsou cizí, Intelem NEVYŘEŠENÝ problém** (rešerše 11. 9. 2026) —
   naše léčba (detekce + zbourání pipeline + reconnect) je to, k čemu ve vláknech všichni dojdou.
   Propustnost (13–18 % USB3) ani VN100/GPS na témž hubu to **nejsou** — spočítáno. Padly přitom

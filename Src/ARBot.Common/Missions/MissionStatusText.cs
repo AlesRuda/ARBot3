@@ -126,6 +126,7 @@ namespace ARBot.Common.Missions
             MissionWait.QrCodeOrRelease => "vylozeno: QR kod DALSI nakladky, nebo uvolneni stopu bez kodu = jizda do depa",
             MissionWait.EmergencyStopReleased => "uvolneni nouzoveho zastaveni",
             MissionWait.Arrival => "dojezd k cili",
+            MissionWait.MagCoverage => "otaceni robotem podle pokynu nize",
             _ => "neznamy stav " + (int)wait,
         };
     }

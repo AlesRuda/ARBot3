@@ -194,6 +194,42 @@ namespace ARBot.HAL.Devices.Camera
         }
 
         /// <summary>
+        /// Posle hardwarovy reset prvni D435, ktera je na USB 2; po nem se znovu vycte, a je-li port
+        /// USB 3 povoleny, uz na nem (zmereno 30. 12. 2026). Volat jen bez bezicich pipeline
+        /// (<see cref="CameraUsbSwitch"/>). Na navrat kamery se neceka.
+        /// </summary>
+        /// <param name="caller">Kdo vola, do hlasky.</param>
+        /// <param name="poResetu">Zavola se hned po odeslani, jeste pred uvolnenim zarizeni: to po
+        /// resetu zatuhne (zmereno 30. 12. 2026), takze pomocny proces se tu rovnou ukonci.</param>
+        /// <returns>true = reset odeslan.</returns>
+        public static bool HardwareResetUsb2D435(string caller, Action poResetu)
+        {
+            try
+            {
+                lock (gate)
+                {
+                    using (var devices = Context.QueryDevices())
+                        for (int i = 0; i < devices.Count; i++)
+                            using (var d = devices[i])
+                            {
+                                if (!BySerialOrName(null, "D435")(d)
+                                    || !UsbLinkCheck.JeUsb2(d.Info[CameraInfo.UsbTypeDescriptor])) continue;
+                                string sn = d.Info[CameraInfo.SerialNumber];
+                                d.HardwareReset();
+                                Trace.WriteLine($"{caller}: hardware reset D435 {sn}, aby presla z USB 2 na USB 3.");
+                                poResetu?.Invoke();
+                                return true;
+                            }
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine($"{caller}: hardware reset D435 - {ex.Message}");
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Nabootuje T265 (je-li připojená jako nenabootovaný Movidius) a počká, až se přehlásí
         /// jako T265. Jeden dotaz <c>QueryDevices</c> boot spustí sám (librealsense v něm po
         /// nahrání firmware čeká 2 s a vyčte znovu); tady se to pod zámkem opakuje, dokud T265

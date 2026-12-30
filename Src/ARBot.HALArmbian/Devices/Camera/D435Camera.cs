@@ -246,6 +246,12 @@ namespace ARBot.HAL.Devices.Camera
             Init(rgb, new CameraSettings(480, 270, depthFps));
         }
 
+        /// <summary>
+        /// Kamera ma jet po USB 2 (<c>camerausb=2</c>). Meni jen hlasku o lince v logu, prepnuti samo
+        /// dela <see cref="CameraUsbSwitch"/> pred zalozenim kamer.
+        /// </summary>
+        public bool ExpectUsb2 { get; set; }
+
         /// <summary>Aktualni nastaveni hloubkoveho streamu.</summary>
         public CameraSettings DepthSettings => settingsDepth;
 
@@ -535,7 +541,7 @@ namespace ARBot.HAL.Devices.Camera
         {
             try
             {
-                return UsbLinkCheck.Popis(pipelineProfile?.Device?.Info[CameraInfo.UsbTypeDescriptor]);
+                return UsbLinkCheck.Popis(pipelineProfile?.Device?.Info[CameraInfo.UsbTypeDescriptor], ExpectUsb2);
             }
             catch (Exception ex)
             {

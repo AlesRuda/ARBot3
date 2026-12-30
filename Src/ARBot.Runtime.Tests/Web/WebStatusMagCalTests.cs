@@ -104,6 +104,21 @@ namespace ARBot.Runtime.Tests.Web
         }
 
         [Test]
+        public void Json_NesePolohuNaRade_AZapsano()
+        {
+            var s = new WebStatus();
+            var m = Zprava(MagCalPhase.Written, "Kalibrace zapsana");
+            var plny = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(50, 24));
+            m.Grid = new[] { plny, plny, new int[24], new int[24], new int[24] };
+            s.Post(m);
+
+            string json = s.ToJson(running: true);
+
+            Assert.That(json, Does.Contain("\"next\":3"), "po predku je na rade protilehla zad");
+            Assert.That(json, Does.Contain("\"written\":true"));
+        }
+
+        [Test]
         public void Json_BezMise_BlokVubecNeni()
         {
             // Prazdny blok by stranka musela umet odlisit od "mise bezi, ale nic nenamerila".

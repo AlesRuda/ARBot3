@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **297**: otevřeno **53** · v kódu, na HW neověřeno **49** · hotovo **172** · odloženo **14** · zamítnuto **9**.
+Témat celkem **301**: otevřeno **55** · v kódu, na HW neověřeno **50** · hotovo **173** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -65,6 +65,8 @@ Témat celkem **297**: otevřeno **53** · v kódu, na HW neověřeno **49** · 
 | otevřeno | Provoz na zařízení | [Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby](#prov-uart-mrtvy-port-po-usb) | 23. 12. 2026 |  |
 | otevřeno | Hardware a senzory | [BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně](#hw-bms-kapacita) | 26. 12. 2026 |  |
 | otevřeno | Lokální mapa a plánování | [Vyhýbání, kterému lidé rozumí — včas, přednostně doprava, s větším odstupem a s blinkrem předem](#lp-vyhybani-citelne-pro-lidi) | 26. 12. 2026 |  |
+| otevřeno | Hardware a senzory | [Dvě vadné LED na předním pásku (2. bez modré, 4. bez zelené)](#hw-led-predni-ctvrta) | 29. 12. 2026 |  |
+| otevřeno | Provoz na zařízení | [Ověřit venku GPS a jízdu s kamerami po USB 2 na 15 sn/s](#prov-usb2-kamery-venku) | 30. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Driver NeoPixel (WS2812) přes SPI na Armbianu](#hw-neopixel-armbian) | 7. 7. 2026 |  |
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Náklon robota jde mimo fúzi (řídicí smyčka bere poslední došlé IMU)](#lok-ekf-pitch-roll-stav) | 11. 8. 2026 |  |
 | v kódu, na HW neověřeno | Vidění | [Okluzní pravidlo zahazuje většinu barevných vzorků](#vid-inshadow-zahazuje-vzorky) | 14. 8. 2026 | [hw-naklon-robotu-od-29-9](#hw-naklon-robotu-od-29-9) |
@@ -114,6 +116,7 @@ Témat celkem **297**: otevřeno **53** · v kódu, na HW neověřeno **49** · 
 | v kódu, na HW neověřeno | Lokalizace a fúze senzorů | [Kurz z magnetometru s vlastní svislicí místo yaw VN100 a hlídač svislice VPE](#lok-kurz-z-pole-vlastni-svislice) | 25. 11. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [Po složení robotu jedou kola na povel „vzad“ dopředu](#hw-pohon-obraceny-smer) | 25. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [VN100 je po složení robotu vzhůru nohama — nový registr 26 a převod kalibrace magnetometru](#hw-vn100-vzhuru-nohama) | 25. 12. 2026 |  |
+| v kódu, na HW neověřeno | Mise | [Kalibrace magnetometru neřekla, co má obsluha udělat](#mise-magcal-pokyny) | 29. 12. 2026 |  |
 | odloženo | Nástroje, záznam a analýza | [Režim Simulate — věrný přepočet běhu nad záznamem](#nast-rezim-simulate) | 27. 7. 2026 |  |
 | odloženo | Navigace po mapě | [Recovery manévr při záseku](#nav-recovery-manevr) | 13. 8. 2026 |  |
 | odloženo | Lokalizace a fúze senzorů | [Korelace occupancy gridu s mapou jako oprava polohy a kurzu](#lok-korelace-gridu-s-mapou) | 19. 8. 2026 | [lok-korelace-tri-podminky-naostro](#lok-korelace-tri-podminky-naostro) |
@@ -2095,6 +2098,18 @@ FreeRun 1. 10. 2026 (`20261001-152906.rec`, `roadwidthmap=true`): ve všech 3 28
 
 [mission-freerun.md](mission-freerun.md) · DevLog [2026-10-07](devlog.md#2026-10-07), [2026-10-08](devlog.md#2026-10-08)
 
+<a id="mise-magcal-pokyny"></a>
+### 🧪 Kalibrace magnetometru neřekla, co má obsluha udělat
+
+`mise-magcal-pokyny` · vada · **v kódu, na HW neověřeno** · nalezeno 29. 12. 2026 · vyřešeno 29. 12. 2026
+
+První kalibrace po přestavbě (`records/AR800/20261229-151721.rec`) skončila jen tvrdým železem a stránka neporadila, co dál: přes tři minuty chtěla „podlož výš nebo na další stranu", ačkoli všech pět poloh už bylo hotových, a po úspěšném zápisu hlásila „pole se během měření měnilo". Příčiny: (a) mise po zápisu sbírala dál, takže míchala opravené pole s neopraveným; (b) stojící robot (75 s mezi náklony) převážil proložení shodnými vzorky, `sd(|B|)` 9,8 mG proti 6,8 mG jen z otáčení; (c) verdikt neznal polohu, která je na řadě. Nově se bere vzorek až po pootočení o 0,4°, po zápisu sběr stojí, stránka jmenuje jednu konkrétní polohu a zvýrazní její řádek, a když je všech pět hotových, řekne proč to nejde a pošle na jiné místo. Přibylo „začít znovu" (`POST /magcal/restart`). Přehrání téhož záznamu: ani tak plná kalibrace neprojde (6,3 mG, práh 5) a pole na rovině je o 7 mG slabší než v náklonu. Práh se neměnil.
+
+- [x] Sběr, verdikt, restart, stránka; testy, přehrání záznamů z 29. 12., 10. 9. a 17. 9., stránka v simulaci (29. 12. 2026)
+- [ ] Kalibrace na robotu na jiném místě (tráva, dál od aut a kovu) podle nových pokynů
+
+[imu-and-frames.md](imu-and-frames.md) · DevLog [2026-12-29](devlog.md#2026-12-29)
+
 <a id="mise-nouzove-zastaveni-controlloop"></a>
 ### ✅ Nouzové zastavení v řídicí smyčce a ve firmwaru motorů
 
@@ -2434,6 +2449,18 @@ Když `SDC2160Ex` nedostane rámec do 500 ms, vrátí fail-rámec (`Stop = true`
 
 [hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
 
+<a id="prov-usb2-kamery-venku"></a>
+### ⬜ Ověřit venku GPS a jízdu s kamerami po USB 2 na 15 sn/s
+
+`prov-usb2-kamery-venku` · záměr · **otevřeno** · nalezeno 30. 12. 2026
+
+Kamery jedou po USB 2 (`camerausb=2`, `camerafps=15`), protože jejich USB 3 linka rušila GPS (`hw-gps-slaba-po-prestavbe`). Ověřené je to jen ve stání uvnitř. Venku chybí, za jak dlouho po zapnutí má GPS polohu, a jak se robot řídí s polovičním počtem snímků.
+
+- [ ] Ověřit GPS venku (za jak dlouho po zapnutí má polohu) a jízdu s 15 sn/s
+- [ ] Jen kdyby GPS venku nestačila: přemístit anténu (kandidát ~10 cm dozadu, 7 cm nahoru, 10 cm do strany) s pevnou hliníkovou deskou ~A5 pod ní a přeměřit `gpsprobe.py` s běžícími kamerami, s deskou a bez ní
+
+[hardware.md](hardware.md) · DevLog [2026-12-30](devlog.md#2026-12-30)
+
 <a id="prov-start-limit-sluzba"></a>
 ### 🧪 Služba se po pěti restartech v pěti minutách vzdá a robot je mrtvý
 
@@ -2443,7 +2470,8 @@ Systemd má výchozí `StartLimitBurst=5` / `StartLimitIntervalUSec=5min`: šest
 
 - [x] Nález na reprodukčním testu (restart counter 4 z 5) (14. 9. 2026)
 - [x] `StartLimitIntervalSec=0` + rostoucí `RestartSec` v jednotce (15. 9. 2026)
-- [ ] Ověřit na zařízení (jednotku nasadit a vyvolat opakovaný pád)
+- [x] Jednotka nainstalovaná na robotu (do té doby tam byla stará s limitem 5 / 300 s; `nasad.ps1` ji jen nahraje, neinstaluje) (30. 12. 2026)
+- [ ] Ověřit na zařízení opakovaným pádem
 
 [headless.md](headless.md), [deploy/README.md](../deploy/README.md) · DevLog [2026-09-14](devlog.md#2026-09-14), [2026-09-15](devlog.md#2026-09-15)
 
@@ -2957,6 +2985,18 @@ BMS JBD-DP04S007 hlásí jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 
 
 [hardware.md](hardware.md), [plan-bms-jbd.md](plan-bms-jbd.md) · DevLog [2026-12-26](devlog.md#2026-12-26)
 
+<a id="hw-led-predni-ctvrta"></a>
+### ⬜ Dvě vadné LED na předním pásku (2. bez modré, 4. bez zelené)
+
+`hw-led-predni-ctvrta` · vada · **otevřeno** · nalezeno 29. 12. 2026
+
+Program posílá všem pěti LED blinkru tutéž oranžovou (0xFF, 0x80, 0). Na fotce autora je čtvrtá menší a červenější. Test čistými barvami na robotu (`deploy/ledtest.py`, 29. 12. 2026, pozoroval autor): 4. LED má mrtvou zelenou složku, 2. mrtvou modrou. Data ani program za to nemohou. Druhá se dnes za provozu nepozná, protože červená animace ani oranžový blinkr modrou nepoužívají.
+
+- [x] Zkouška čistými barvami na robotu (29. 12. 2026)
+- [ ] Vyměnit 2. a 4. LED (nebo celý přední pásek) a zopakovat `ledtest.py`
+
+DevLog [2026-12-29](devlog.md#2026-12-29)
+
 <a id="hw-neopixel-armbian"></a>
 ### 🧪 Driver NeoPixel (WS2812) přes SPI na Armbianu
 
@@ -3437,6 +3477,22 @@ Kalibrace z 11. 9., ověřená 12. 9., v záznamech ze 14. 9. už neúčinkuje: 
 - [x] Srovnat senzor: `vnrestore.sh` (bez přepínače = registr 23 beze změny), pak vypnout/zapnout a `vnprobe.sh` → 44 má být `0,1,5`. Autor 30. 9.: srovnáno; `vnprobe.sh` 28. 9. před misí magcal i po ní četl registr 44 `0,1,5`. Opravené pořadí zápisu v `MagCalMission` na senzoru neběželo (od té doby se kalibrace nezapisovala), drží ho test (30. 9. 2026)
 
 [imu-and-frames.md](imu-and-frames.md), [MagCalMission.cs](../Src/ARBot.Common/Missions/MagCalMission.cs) · DevLog [2026-09-25](devlog.md#2026-09-25), [2026-09-28](devlog.md#2026-09-28), [2026-09-30](devlog.md#2026-09-30)
+
+<a id="hw-gps-slaba-po-prestavbe"></a>
+### ✅ Kamery D435 po přestavbě ruší GPS (0–4 družice místo 14–16)
+
+`hw-gps-slaba-po-prestavbe` · vada · **hotovo** · nalezeno 29. 12. 2026 · vyřešeno 30. 12. 2026
+
+29. 12. 2026 venku: při kalibraci 0 družic, v jízdě 3–4 (DOP ~10 nebo 41–46), fúze GPS nevzala. Autor podezírá rušení od D435. Se stejnými dvěma D435 ale před přestavbou bylo běžně 14–16 družic a DOP 1,5–1,8 (12. 9., 23. 9. až 1. 10.); změnila se poloha, anténa je blíž kamerám (autor). **Změřeno 29. 12. na robotu střídáním** (kamery vypnuté / běžící / vypnuté, runtime bez GPS): vypnuté 10–13 družic, C/N0 do 36 dBHz; běžící do ~10 s 0 družic; po vypnutí se do ~10 s vrátily. Spektrum stoupne přes celé pásmo 1519–1647 MHz, u 1575 MHz o ~10 dB, na krajích o ~20 dB, tedy širokopásmový šum. Nerozlišeno, zda z kamer, nebo z USB 3 kabelů, ani která kamera. I bez kamer je v pásmu úzká špička na 1559,4 MHz (jam ~198), zdroj neznámý. Náš driver sílu signálu ani rušení nečte, proto je tu `deploy/gpsprobe.py` (jen čte: C/N0, noise, agc, jam, stav antény).
+
+- [x] `gpsprobe.py`: kamery vypnuté / běžící / vypnuté (29. 12. 2026)
+- [x] Ruční hledání místa s běžícími kamerami (17:58–18:37, autor hýbal anténou): šum u 1575 MHz výchozí ~180, bez kamer ~139; nejlepší krátce 141–154 v 18:27:52–18:28:06 (až 13 družic, 28 dBHz), nejdéle držené ~150–153 v 18:18:12–18:18:58 (až 12 družic, 26 dBHz). Odpojení VN100 šum nesnížilo. Místa podle autora: nejlepší ~50 cm nad robotem (nereálné), použitelné ~10 cm dozadu, 7 cm nahoru a 10 cm do strany; za kamerami je signál výrazně horší než ve stejné vzdálenosti nad nimi (29. 12. 2026)
+- [x] Hliníková fólie ~A5 pod anténou (anténa má i vlastní EMI stínění): podle autora rušení omezila; o kolik, změřené není (29. 12. 2026)
+- [x] Kamera, nebo USB 3 linka? (30. 12., nové kabely PremiumCord, `deploy/gpsusb.sh`): stejný obraz 640x480 / 15 sn/s z obou D435 přes tytéž kabely střídavě po USB 3 a USB 2, dvakrát. Šum u 1575 MHz: USB 3 169 a 168, USB 2 146 a 144, kamery vypnuté 144; družic 7-11 a 8-10 proti 13-15 a 14-16. Ruší tedy USB 3 linka (kabel, konektory, vysílače na obou koncích), ne snímače kamery ani obraz. Levá sama 162, pravá sama 170, obě 168 (30 sn/s). Nové kabely samy nestačí; s 29. 12. čísla srovnatelná nejsou (poloha antény) (30. 12. 2026)
+- [x] Přepínač `camerausb=2` + `camerafps=15` v provozním profilu, nasazeno a na robotu přepnuto 3 → 2 → 3 → 2: GPS 14–15 družic po USB 2 proti 8–10 po USB 3 (2,5 m od okna, obě kamery jedou) (30. 12. 2026)
+- [x] Start po studeném zapnutí desky: obě kamery samy na USB 2 (1,8 s) a dávají obraz; šum se zapnutými kamerami ~149. GPS ale uvnitř po studeném startu ani za 4 min bez polohy (1–3 družice, 25–28 dBHz); u okna se chytla (autor, prozatím bere za funkční) (30. 12. 2026)
+
+DevLog [2026-12-29](devlog.md#2026-12-29), [2026-12-30](devlog.md#2026-12-30)
 
 <a id="hw-t265-nedava-pozu"></a>
 ### ❌ T265 nedává pózu — firmware hlásí chybu vidění

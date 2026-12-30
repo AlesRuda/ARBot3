@@ -1,7 +1,7 @@
 # Konfigurace aplikace — parametry, profily, panel
 
 > **Stav 2026-09-01:** **hotové a otestované** (`ARBot.Common/Configuration`, panel *Tools →
-> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **133 k 26. 12. 2026** po `avoidside` a `avoiddist`; 115 k 11. 10. 2026 po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5; **128 k 26. 11. 2026** po `gpsposstdmoving`; **129 k 29. 11. 2026** po `ekfcompassalarmdrop`; **131 k 22. 12. 2026** po `bms` a `bmsble`, BMS přes Bluetooth; **134 k 26. 12. 2026** po `blinkers`)
+> Konfigurace*). Jádro má **77 testů**. Registr obsahuje **85 parametrů** (k 1. 9.; **111 k 8. 10. 2026** po `UartBms` a `batwarnsoc` — ve skutečnosti už tehdy 113, číslo zaostalo; **114 k 10. 10. 2026** po `colorshadow`; **133 k 26. 12. 2026** po `avoidside` a `avoiddist`; 115 k 11. 10. 2026 po `odoratestd`; **117 k 24. 11. 2026** po `ekfgyrobias` a `ekfstill`; **118** týž den po `ekfcompassbias`; **119** týž den po `swapproj`; **127 k 25. 11. 2026** po `ekftilt`, `imuheadingsrc`, `imufieldoffset`, `imufieldbref`, `vpewatch`, `vnvelaid`, `vnregs` a `vnout`, fáze 5; **128 k 26. 11. 2026** po `gpsposstdmoving`; **129 k 29. 11. 2026** po `ekfcompassalarmdrop`; **131 k 22. 12. 2026** po `bms` a `bmsble`, BMS přes Bluetooth; **134 k 26. 12. 2026** po `blinkers`; **135 k 30. 12. 2026** po `camerausb`)
 > a strážný test hlídá, že se neroze­jde se zdrojovým kódem.
 >
 > **Ověřeno za běhu:** aplikace nastartuje s profilem (`config=`), bezobslužný self-test s ním
@@ -350,6 +350,7 @@ booleovským přepínačem (stejně jako `mission=`):
 | `nnchannels=` | `rgb` | pořadí kanálů na vstupu sítě (`rgb` je pořadí z ARBot2); je tu na A/B |
 | `npumodel=` | `models/Model61.1.rknn` | model pro `backproject=npu` (vlastní parametr, aby nešel `.onnx` podstrčit do NPU a naopak) |
 | `camerafps=` | 30 | snímková frekvence kamer D435 [sn/s] — **jen 6, 15, 30, 60** |
+| `camerausb=` | 3 | linka kamer D435: `3` = USB 3, `2` = USB 2 (USB 3 ruší GPS, viz [hardware.md](hardware.md)); jen Orange Pi |
 | `swapproj=` | `legacy` | projekce levé D435 s otočeným obrazem: `legacy` = původní (převrácení hlavního bodu se zruší, barva a hloubka nesedí o 23–28 px), `fixed` = oprava (`W−1−PP`, extrinsiky `S·M·S`); zapínat s přeměřením montáže, viz [traversability-grid.md](traversability-grid.md) |
 
 `camerafps=` se hodí, když segmentace nestíhá: dražší model (Model96.2 na NPU ~44 ms/snímek)

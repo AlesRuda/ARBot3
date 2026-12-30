@@ -37,6 +37,14 @@ namespace ARBot.Headless
             Trace.Listeners.Add(new ConsoleTraceListener());
             Trace.AutoFlush = true;
 
+#if IsARM64
+            // Pomocny proces pro camerausb=3: reset jedne kamery a konec (viz SysfsCameraUsbPorts).
+            // Pred zamkem instance, protoze ho spousti bezici instance. Nevraci se.
+            if (args.Length > 0 && args[0] == ARBot.HAL.Devices.Camera.SysfsCameraUsbPorts.ResetArg)
+                ARBot.HAL.Devices.Camera.SysfsCameraUsbPorts.ResetVTomtoProcesu();
+            ARBot.HAL.Devices.Camera.SysfsCameraUsbPorts.ResetHelper = typeof(Program).Assembly.Location;
+#endif
+
             // 2) Stopa po padu - driv nez cokoliv, co muze spadnout.
             CrashLog.Install();
 

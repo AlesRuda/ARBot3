@@ -67,6 +67,21 @@ namespace ARBot.Common.Calibration
         /// <summary>Co se jeste pocita jako naklon [deg].</summary>
         public const double MinTiltDeg = 15.0;
 
+        /// <summary>
+        /// O kolik se robot musi od posledniho prijateho vzorku pootocit (kolem libovolne osy), aby se
+        /// vzal dalsi [deg]. Bez toho prevazi stani: 29. 12. 2026 (<c>20261229-151721.rec</c>) stal
+        /// robot 75 s mezi naklony a jeho tisice shodnych vzorku tahly prolozeni k jednomu bodu
+        /// (<c>sd(|B|)</c> elipsoidy 9,8 mG ze vseho proti 6,8 mG jen z otaceni).
+        /// Registr <c>mise-magcal-pokyny</c>.
+        /// </summary>
+        public const double MinSampleRotationDeg = 0.4;
+
+        /// <summary>
+        /// Od jakeho rozdilu <c>|B|</c> mezi rovinou a naklony se obsluze rekne, ze je zelezo pod
+        /// robotem [G]. 29. 12. 2026 to bylo ~9 mG pri zbytku ~5 mG uvnitr radku. ODHAD z jednoho mereni.
+        /// </summary>
+        public const double MaxRowOffsetG = 0.005;
+
         /// <summary>Rozptyl <c>|B|</c> po korekci [G].</summary>
         public const double MaxSdMagnitudeG = 0.005;
 

@@ -56,6 +56,45 @@ namespace ARBot.Common.Tests.Calibration
         }
 
         [Test]
+        public void StojiciRobot_NepridavaVzorky_AleZpravyJdouDal()
+        {
+            // 29. 12. 2026 stal robot 75 s mezi naklony a tisice shodnych vzorku prevazily prolozeni.
+            var c = new MagCalCollector(Bref);
+            double t = 0;
+            Obrat(c, 0.0, 0, ref t);
+            int pred = c.Coverage.Mag.Count, zprav = 0;
+            var p = Poza(0, 0.40, 0);
+            for (int i = 0; i < 6000; i++, t += 0.01)
+                if (c.Add(Vzorek(t, 0, p.Mag, p.Acc))) zprav++;
+
+            Assert.That(c.Coverage.Mag.Count - pred, Is.LessThan(3));
+            Assert.That(zprav, Is.GreaterThan(50), "stranka ukazuje zivy naklon i ve stani");
+            Assert.That(c.ToLogMessage().CurrentTiltDeg, Is.EqualTo(0.40 * 180 / Math.PI).Within(0.5));
+        }
+
+        [TestCase(-0.015f)]
+        [TestCase(-0.02f)]
+        public void ZeleznyPodklad_VerdiktVediKeKonkretniPoloze_ANakonecNaJineMisto(float dz)
+        {
+            // Pole na rovine posunute proti naklonum (zelezo pod robotem), jako 29. 12. 2026.
+            var c = new MagCalCollector(Bref);
+            var posun = new Vector3(0f, 0f, dz);
+            double t = 0;
+            ObratSPosunemPole(c, 0.0, 0, posun, ref t);
+            Obrat(c, 0.45, 0, ref t);
+            Obrat(c, 0.45, Math.PI, ref t);
+            Assert.That(c.Usable, Is.False);
+            Assert.That(c.Coverage.NextStep, Is.EqualTo(2));
+            Assert.That(c.Verdict, Does.Contain("LEVOU"), "ma rict, KTERA poloha je na rade");
+
+            Obrat(c, 0.45, Math.PI / 2, ref t);
+            Obrat(c, 0.45, -Math.PI / 2, ref t);
+            Assert.That(c.Coverage.NextStep, Is.EqualTo(-1));
+            Assert.That(c.Verdict, Does.StartWith("NEPOUZITELNE").And.Contain("JINE misto")
+                .And.Contain("pod robotem"), c.FlatOffsetG.ToString());
+        }
+
+        [Test]
         public void HlucnyAkcelerometr_NeshodiKalibraci_SklonNeniBrana()
         {
             // Rozhodnuti autora 10. 9. 2026 nad 20260910-170809.rec: rozptyl sklonu shodil
