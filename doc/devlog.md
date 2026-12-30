@@ -53,6 +53,22 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   protože `nasad.ps1` jednotku jen nahraje, ale do systému neinstaluje. Teď sedí s repozitářem.
 - **Stránka náhledu:** půdorys / kamera / cesta drží vedle sebe (na mobilu celé pod tlačítky akcí),
   senzory jsou tabulka jméno | stav. Vyzkoušeno v simulaci, nasazeno na robota.
+- **Teploty složeného robotu (stojí uvnitř, větrák desky běží trvale z 5 V):** SoC 35–37 °C v klidu, po minutě
+  plné zátěže všech jader 45 °C (ještě mírně rostla) bez škrcení, po uvolnění za 5 s zpět na 38 °C; NVMe 34–38,
+  obě D435 41–42, VN100 30, motorová jednotka 26–27, baterie 22 °C. Bez větráku měl SoC 63–65 °C.
+  `pwmfan` desky hlásí 0, ale nic na něm nevisí. Neměřeno: motory a jednotka za jízdy, léto a slunce.
+
+- **Web: verze 800 (`web-stavba-verze-800`).** Nová verze robotu má označení 800 (autor). Na stránce Verze
+  přibyla sekce a vznikla podrobná stránka [stavba-800.html](../web/pages/stavba-800.html): důvody,
+  součástky, uspořádání, fotky ze stavby a díly z PETG s odkazy na modely (`3D/*.3mf`). Fotky z telefonu
+  jsou oříznuté a bez metadat, sériové číslo VN100 rozmazané. Číslo 800 je podle Terminátora T-800 (autor).
+- **3D model na webu.** Prohlížeč [prohlizec.js](../web/assets/model/prohlizec.js) je vlastní, WebGL 2 bez
+  knihoven; data z 3MF vyrábí `tools/model3d.py`. Modely jsou exportované ve společných souřadnicích
+  sestavy, takže se nic neskládalo ručně; trubky, kola a ostruha jsou jen naznačené.
+- **Rozchod kol po přestavbě nesedí (`hw-rozchod-verze-800`).** Rozměry od autora neodpovídaly 0,41 m
+  v `Profile`. `gyrokola` nad první jízdou venku dává kola/gyro 0,932 proti 1,03–1,06 na starém podvozku,
+  tedy skutečný rozchod ~0,37 m. Autor pak změřil 0,38 m mezi středy kol a `Profile.Rozchod` je opravený;
+  na robotu s ním ještě nejelo. Rozbory záznamů verze PI teď mají otáčení z kol o ~8 % vedle.
 
 ## 2026-12-29
 

@@ -33,8 +33,8 @@
   do dokumentace v repozitáři, kde jsou čísla a měření.</p>
   <form class="filtr" id="filtr" onsubmit="return false" autocomplete="off">
     <label><input type="checkbox" name="stav" value="otevreno" checked> <span class="stav stav-otevreno">otevřeno</span> <span class="mono">55</span></label>
-    <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">50</span></label>
-    <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">173</span></label>
+    <label><input type="checkbox" name="stav" value="v-kodu" checked> <span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span class="mono">51</span></label>
+    <label><input type="checkbox" name="stav" value="hotovo" checked> <span class="stav stav-hotovo">hotovo</span> <span class="mono">174</span></label>
     <label><input type="checkbox" name="stav" value="odlozeno" checked> <span class="stav stav-odlozeno">odloženo</span> <span class="mono">14</span></label>
     <label><input type="checkbox" name="stav" value="zamitnuto" checked> <span class="stav stav-zamitnuto">zam&#237;tnuto</span> <span class="mono">9</span></label>
     <input type="search" name="hledat" placeholder="hledat v textu…" aria-label="hledat v textu" hidden>
@@ -520,7 +520,9 @@
       <li data-tema="hw-led-predni-ctvrta"><span class="mono">29. 12.</span> <span class="typ">nalezeno</span> <a href="#hw-led-predni-ctvrta">Dvě vadn&#233; LED na předn&#237;m p&#225;sku (2. bez modr&#233;, 4. bez zelen&#233;)</a></li>
       <li data-tema="mise-magcal-pokyny"><span class="mono">29. 12.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#mise-magcal-pokyny">Kalibrace magnetometru neřekla, co m&#225; obsluha udělat</a></li>
       <li data-tema="hw-gps-slaba-po-prestavbe"><span class="mono">30. 12.</span> <span class="typ">vyřešeno</span> <a href="#hw-gps-slaba-po-prestavbe">Kamery D435 po přestavbě ruš&#237; GPS (0–4 družice m&#237;sto 14–16)</a></li>
+      <li data-tema="hw-rozchod-verze-800"><span class="mono">30. 12.</span> <span class="typ">nalezeno i vyřešeno</span> <a href="#hw-rozchod-verze-800">Rozchod kol v <code>Profile</code> neplatil pro verzi 800 (0,41 m&#237;sto 0,38 m)</a></li>
       <li data-tema="prov-usb2-kamery-venku"><span class="mono">30. 12.</span> <span class="typ">začato</span> <a href="#prov-usb2-kamery-venku">Ověřit venku GPS a j&#237;zdu s kamerami po USB 2 na 15 sn/s</a></li>
+      <li data-tema="web-stavba-verze-800"><span class="mono">30. 12.</span> <span class="typ">začato i vyřešeno</span> <a href="#web-stavba-verze-800">Verze 800 na webu — sekce na str&#225;nce Verze a str&#225;nka o stavbě</a></li>
     </ul>
   </div>
 </section>
@@ -3124,6 +3126,17 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/imu-and-frames.md">imu-and-frames.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-25">2026-12-25</a></p>
   </article>
+  <article class="tema" id="hw-rozchod-verze-800" data-stav="v-kodu">
+    <h3>Rozchod kol v <code>Profile</code> neplatil pro verzi 800 (0,41 m&#237;sto 0,38 m)</h3>
+    <p class="tema-meta"><span class="stav stav-v-kodu">v k&#243;du, na HW neověřeno</span> <span>vada</span> <span>nalezeno 30. 12. 2026</span> <span>vyřešeno 30. 12. 2026</span></p>
+    <p><code>Profile.Rozchod</code> zůstal po přestavbě 0,41 m. Nesed&#237; to s rozměry robotu (400 &#215; 430 mm, autor 30. 12. 2026) a ukazuje na to i ot&#225;čen&#237; z kol proti gyru (<code>ARBot.Analyze gyrokola</code>): prvn&#237; j&#237;zda verze 800 (<code>records/AR800/20261229-153028.rec</code>, 35 zat&#225;ček) d&#225;v&#225; poměr p50 0,932 (p10 0,889, p90 0,981), čtyři j&#237;zdy star&#233;ho podvozku 25. a 27. 9. 1,026–1,055. Vada raz&#237;tek (~+3 %) je v obou stejně, takže z poměru vych&#225;z&#237; skutečn&#253; rozchod 0,36–0,37 m. Kola jsou t&#225;ž; že by se změnil jejich valiv&#253; poloměr (jin&#225; hmotnost), tohle měřen&#237; nevylouč&#237;. Dopad: ot&#225;čen&#237; z kol je o ~10 % menš&#237; než skutečn&#233; a robot na povel zat&#225;č&#237; o ~10 % v&#237;c. Kurz ve f&#250;zi drž&#237; gyro (rozd&#237;l do 1&#176; na zat&#225;čku), takže hlavn&#237; dopad je v ř&#237;zen&#237; a v hl&#237;dači prokluzu. **Autor změřil 38 cm** mezi středy kol, <code>Profile.Rozchod</code> je 0,38; po odečten&#237; vady raz&#237;tek z <code>gyrokola</code> tak zb&#253;v&#225; ~2–3 %, kter&#233; může dělat valiv&#253; poloměr. ⚠️ Rozbory starš&#237;ch z&#225;znamů (<code>ARBot.Analyze</code>) berou 0,38 tak&#233;, u verze PI jsou proto o ~8 % vedle.</p>
+    <ul class="kroky">
+      <li class="hotovo">Změřit na robotu vzd&#225;lenost středů kol (38 cm, celkov&#225; š&#237;řka 44 cm) <span class="mono">30. 12. 2026</span></li>
+      <li class="hotovo">Zapsat do <code>Profile.Rozchod</code>; <code>FootprintRadiusM</code> 0,3 m stač&#237; (polovina š&#237;řky je 0,22 m) <span class="mono">30. 12. 2026</span></li>
+      <li class="otevreno">Po j&#237;zdě znovu <code>gyrokola</code> (poměr m&#225; vyj&#237;t kolem 1,00–1,03) a <code>odometer</code> pro valiv&#253; poloměr</li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/hardware.md">hardware.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-30">2026-12-30</a></p>
+  </article>
   <article class="tema" id="hw-orangepi-bringup" data-stav="hotovo">
     <h3>Zprovozněn&#237; c&#237;lov&#233; desky Orange Pi 5 Ultra (Armbian, RealSense, USB, SPI, GPU, WiFi)</h3>
     <p class="tema-meta"><span class="stav stav-hotovo">hotovo</span> <span>záměr</span> <span>nalezeno 23. 6. 2026</span> <span>vyřešeno 23. 6. 2026</span></p>
@@ -4074,6 +4087,17 @@ Chyba 2&#176; ve sklonu posune m&#237;sto, odkud se barva lev&#233; kamery zap&#
       <li class="hotovo">Zveřejnit a ověřit na <code>arbot.cz</code> (preload ze str&#225;nky, z Google nic) <span class="mono">14. 10. 2026</span></li>
     </ul>
     <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/web/README.md">web/README.md</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/web/assets/site.css">site.css</a>, <a href="https://github.com/AlesRuda/ARBot3/blob/master/tools/menu.cs">menu.cs</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-10-14">2026-10-14</a></p>
+  </article>
+  <article class="tema" id="web-stavba-verze-800" data-stav="hotovo">
+    <h3>Verze 800 na webu — sekce na str&#225;nce Verze a str&#225;nka o stavbě</h3>
+    <p class="tema-meta"><span class="stav stav-hotovo">hotovo</span> <span>záměr</span> <span>nalezeno 30. 12. 2026</span> <span>vyřešeno 30. 12. 2026</span></p>
+    <p>Nov&#225; verze robotu m&#225; označen&#237; 800 (autor). Web ji popisuje na str&#225;nce Verze a podrobně na <code>pages/stavba-800.html</code>, kde je i otočn&#253; 3D model z t&#253;chž 3MF, kter&#233; se tiskly (<code>tools/model3d.py</code>).</p>
+    <ul class="kroky">
+      <li class="hotovo">Sekce Verze 800, str&#225;nka o stavbě, fotky <span class="mono">30. 12. 2026</span></li>
+      <li class="hotovo">Doplnit od autora: co je kter&#253; rozměr z 400 &#215; 430 &#215; 515, typ větr&#225;ků, tloušťka stěny trubky, hmotnost, nastaven&#237; tisku <span class="mono">30. 12. 2026</span></li>
+      <li class="hotovo">Modely d&#237;lů: odkazy na 3MF v repozit&#225;ři, otočn&#253; 3D model a video z tisku <span class="mono">30. 12. 2026</span></li>
+    </ul>
+    <p class="tema-odkazy"><a href="https://github.com/AlesRuda/ARBot3/blob/master/web/README.md">web/README.md</a> · DevLog <a href="https://github.com/AlesRuda/ARBot3/blob/master/doc/devlog.md#2026-12-30">2026-12-30</a></p>
   </article>
 </section>
 <script>

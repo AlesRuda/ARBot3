@@ -160,7 +160,7 @@ namespace ARBot.Common.Occupancy
         /// Free/cesta, presumpce cele slepe zony, vyssi podlaha) zamitnuty - viz doc/devlog.md.</para>
         ///
         /// <para>Mensi nez <see cref="SafeDist"/> (ten je nafouknuty polomer s rezervou); pri pouziti se
-        /// na SafeDist orizne. Rozchod kol je 0,41 m, takze 0,3 m kryje kola i s rezervou.</para>
+        /// na SafeDist orizne. Robot je siroky 0,44 m i s koly (verze 800), takze 0,3 m kryje kola i s rezervou.</para>
         /// </summary>
         public double FootprintRadiusM = 0.3;
 

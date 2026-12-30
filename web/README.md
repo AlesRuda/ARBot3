@@ -296,7 +296,7 @@ mimo rozsah, musí stáhnout nové soubory, jinak ji prohlížeč dopočítá (s
 | Domovská stránka | `index.html` | text přepsaný (16. 9. 2026), pás čísel, snímky z jízdy, rozcestník |
 | — (nová) | `pages/prezentace.html` | popis fungování softwaru |
 | Umístění v soutěžích | `pages/umisteni-v-soutezich.html` | popisy soutěží + tabulka výsledků 2009–2025 **včetně odkazů** |
-| ARBot → Verze | `pages/verze.html` | celý text + 4 fotky + **4 pásy fotek (30 snímků)**; 26. 9. 2026 přibyla sekce **Verze PI** s pátým pásem (3 snímky) |
+| ARBot → Verze | `pages/verze.html` | celý text + 4 fotky + **4 pásy fotek (30 snímků)**; 26. 9. 2026 přibyla sekce **Verze PI** s pátým pásem (3 snímky), 30. 12. 2026 sekce **Verze 800** (4 snímky) |
 | ARBot → Model diferenciálního podvozku | `pages/model-diferencialniho-podvozku.html` | text + 3 schémata (SVG) + **vzorce (1)–(14)** |
 | ARBot → Detekce kraje vozovky | `pages/detekce-kraje-vozovky.html` | text + obrázek + **vzorce (1)–(5)** |
 | Kontakt | `pages/kontakt.html` | kontaktní a fakturační údaje |
@@ -308,11 +308,20 @@ jako *Technické články*, tedy **stránka s obsahem** (rozcestník), ne rozbal
 totiž třetí takový článek (*Regulátor sledování dráhy*) a bylo jasné, že další budou.
 
 Stránky, které na Sites nebyly a vznikly až tady: `pages/prezentace.html`,
-`pages/historie.html`, `pages/technicke-clanky.html` a `pages/regulator-sledovani-drahy.html`.
+`pages/historie.html`, `pages/technicke-clanky.html`, `pages/regulator-sledovani-drahy.html` a `pages/stavba-800.html`
+(stavba verze 800, od 30. 12. 2026; v menu pod položkou *Verze*, vede na ni sekce Verze 800).
 
 **Fotky z telefonu** (`verze-pi-*.jpg`, 26. 9. 2026) se před uložením otáčejí podle EXIF
 (telefon ukládá fotku na šířku a otočení jen zapíše do metadat) a **ukládají se bez metadat** —
 fotka z telefonu nese i GPS polohu místa, kde vznikla. Plná velikost 1536 × 2048, náhled 345 × 460.
+Stejně `verze-800-*.jpg` a `stavba-800-*.jpg` (30. 12. 2026), navíc oříznuté na robota; delší strana
+nejvýš 2000 px, náhled vysoký 460 px. `verze-800-02.jpg` je snímek z videa, proto je malý.
+
+**3D model na stránce stavby** (30. 12. 2026): `assets/model/prohlizec.js` (WebGL 2, bez knihoven) kreslí
+`assets/model/arbot-800.js`, který z `3D/*.3mf` vyrábí `python tools/model3d.py` (ruční krok po každém
+novém exportu z Fusion, CI ho nehlídá). Soubory 3MF se na web nekopírují, tabulka dílů na ně odkazuje
+do repozitáře na GitHubu. Data jsou skript s base64, aby se model načetl i ze stránky otevřené z disku.
+`assets/video/stavba-800-tisk.mp4` je výřez 80 s z videa z tisku, 4× zrychlený, bez zvuku a metadat.
 
 Obrázky převzaté ze Sites: `assets/img/arbot-logo.png` (logo, slouží i jako favicon),
 `assets/img/arbot-model.gif` (animovaný model robota, 592 × 612, 72 snímků),

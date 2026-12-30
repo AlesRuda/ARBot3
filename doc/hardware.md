@@ -789,7 +789,37 @@ Poznámky:
   `lok-freerun-kurz-staci-na-zapad`.
 - Výběr platformového HAL (D435/T265 wrapper) viz [build-and-platforms.md](build-and-platforms.md).
 
-## Mechanika — díly tištěné z PLA
+## Verze 800 — přestavba v prosinci 2026
+
+Označení, důvody a výčet zadal autor 30. 12. 2026; veřejný popis s fotkami je na webu
+([web/pages/stavba-800.html](../web/pages/stavba-800.html)).
+
+- **Proč:** při říjnové jízdě praskla přepážka držící ostruhu, díly z PLA se zkroutily v horkém autě
+  (podle záznamů mezi 27. a 29. 9., viz níž) a stará baterie byla nafouklá.
+- **Zůstalo:** Orange Pi 5 Ultra, 2× D435, VN100, GPS, SDC2160, příruby motorů, motory, hnaná kola,
+  ostruha, LED pásky.
+- **Nové:** korpus a budka z PETG, vzpěry z hliníkové trubky Ø 22 mm, články EVE C40, BMS
+  JBD-DP04S007, větráky. Rozměry: **šířka 440 mm i s koly** (změřeno), délka 415 mm (kola 15 mm před tělem),
+  výška 515 mm; hmotnost **8 kg**, uvézt by měl 5l soudek piva (neověřeno).
+- **Uspořádání:** vpředu Orange Pi a pod ním motorová komora se zásuvkou Ethernetu, vzadu články po dvou,
+  mezi nimi SDC2160 a nad ní BMS, za nimi držák ostruhy s nouzovým zastavením. VN100 je v budce,
+  anténa GPS v jejím víku.
+- **Rozchod 0,38 m** (středy kol, změřil autor 30. 12. 2026), dřív 0,41 (`hw-rozchod-verze-800`).
+- **Větráky:** 2× SUNON MF40201V3-1000U-A99 (40 × 40 × 20 mm, 12 V), pod robotem, foukají dovnitř. Vzduch jde
+  motorovou komorou k Orange Pi, tam se dělí: kolem článků, BMS a SDC2160 ven, a trubkami do budky a ven.
+- **Vzpěry:** trubka 22/19 mm, vedou jimi USB kabely do budky.
+- **GPS:** deska [ELT0137](https://gnss.store/products/elt0137) (NEO-M9N, vícepásmová anténa, USB; nese
+  i magnetometr LIS3MDL, který se nepoužívá).
+- **Hnaná kola:** pneumatiky HPI Dirt Buster Rib, směs M, 170 × 60 mm (#4831, předek HPI Baja 5B), disky
+  HPI Super Star 120 × 60 mm (#3221), potvrdil autor.
+- **Průsvitka** ve víku budky: okénko na LED diody GPS (napájení a fix).
+- **Spoje:** horní a spodní díl korpusu 8× M3, držák ostruhy k hornímu dílu 4× M6.
+- **Tisk:** matně černý PETG, 6 vrstev ve stěně, výplň 25 % gyroid; 2,4 kg, horní díl korpusu 22 h, celkem přes 50 h.
+  Tiskl kamarád autora na Bambu Lab se dvěma tryskami (podle popisu nejspíš H2D).
+- **Modely** jsou v [3D/](../3D/) (3MF z Fusion 360, společné souřadnice sestavy; chyby ze stavby opravené).
+  Po novém exportu spustit `python tools/model3d.py`, jinak 3D model na webu zůstane starý.
+
+## Mechanika — díly tištěné z PLA (do verze 800)
 
 - ⚠️ **Díly z PLA nesnesou horké auto** (autor, 13. 10. 2026): robot stál v horkém dni v autě
   a díly z PLA se zdeformovaly; podle záznamů to bylo mezi 27. 9. večer a 29. 9. odpoledne 2026
@@ -823,7 +853,7 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
 - **Parametry v kódu** (`Profile.cs`, větev „rychlý motor"): převod **27 : 1**, otáčky naprázdno
   **260 ot/min** na výstupu, enkodér **16 × 4 = 64 pulzů na otáčku MOTORU** (driver ho násobí
   převodem → 1 728 pulzů na otáčku kola), poloměr kola 0,0859 m × 0,923 (stlačení pneumatiky,
-  změřeno), rozchod 0,41 m, strop rychlosti `maxspeed=` 1,2 m/s.
+  změřeno), rozchod 0,38 m (verze 800; PI měla 0,41, `hw-rozchod-verze-800`), strop rychlosti `maxspeed=` 1,2 m/s.
 - ⚠️ **260 v kódu ≠ 296 v katalogu — a neměnit podle katalogu.** Z `MotorMaxRPS` vzniká
   `MaxTheoreticalSpeed` (2,16 m/s) a to je **plný rozsah** příkazů pro motorovou jednotku: driver
   posílá rychlost jako tisíciny `MaxTheoreticalSpeed` a z ní počítá i jednotky ramp
@@ -1079,10 +1109,16 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
 - ⚠️ **Napětí je u LiFePO4 špatné měřidlo stavu nabití:** mezi ~20 a 90 % je křivka skoro plochá
   (13,0–13,3 V v klidu), takže `BatteryMonitor` varuje až těsně před koncem. Spolehlivý údaj
   (stav nabití, proud) by dala BMS s rozhraním (Bluetooth/UART).
-- Spotřeba změřená není; odhad 50–80 W za jízdy (elektronika ~20 W) dával z 15 Ah 2–3 h provozu,
-  z dnešních 20 Ah (256 Wh) je to úměrně ~2,5–4 h.
-  Ze záznamu jde odhadnout jen zčásti — `MotorStateBase` nese proudy **motorů**, ne proud
-  z baterie.
+- **Spotřeba změřená z BMS**: FreeRun venku 29. 12. 2026 při 0,8 m/s, `20261229-153028.rec`,
+  241 m: z baterie celkem p50 **1,8 A** (p90 2,0, max 2,7 A, ~24 W), ve stání 0,71 A (~9 W), pohon tedy
+  **~1,1 A (~14 W)**. Z 20 Ah to vychází ~11 h jízdy (dřívější odhad 50–80 W a 2,5–4 h neplatil).
+  ⚠️ BMS se čte jednou za sekundu a hodnota se za rozjezdem opožďuje o několik sekund, špičky tedy
+  nevidí; motorová jednotka má krátce až 10 A (součet proudů motorů). Klidových 0,71 A stálo 5 min
+  beze změny, malé proudy proto ber orientačně. Kopec a tráva změřené nejsou.
+- **Na Robotouru 19. 9. 2026** (starý robot, stará baterie, bez BMS) braly motory za jízdy v průměru
+  **2,0–2,5 A** (součet proudů motorů; průměrná rychlost jízd 0,7–0,9 m/s) proti 1,14 A 29. 12.; celé 3. kolo (25 min, 803 m) průměr 1,93 A,
+  sekundové průměry až 8,9 A (otáčení na místě). Přepočteno na baterii ~3 A celkem, tedy ~6 h jízdy
+  ze 17 Ah a ~1,2 Ah na kolo. ⚠️ Přepočet je odhad z poměru baterie : motory z jediné jízdy (0,94).
 - ⚠️ **Nabíjecí konektor DC 5,5/2,5 mm se hřeje** (autor, 23. 12. 2026): při nabíjení přes něj
   teče přes 5 A. Běžné souosé konektory jsou na 5 A a mají přechodový odpor v desítkách mΩ,
   takže teplo roste s kvadrátem proudu. Náhrady s proudem z **katalogového listu výrobce**

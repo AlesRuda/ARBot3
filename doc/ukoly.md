@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **301**: otevřeno **55** · v kódu, na HW neověřeno **50** · hotovo **173** · odloženo **14** · zamítnuto **9**.
+Témat celkem **303**: otevřeno **55** · v kódu, na HW neověřeno **51** · hotovo **174** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -117,6 +117,7 @@ Témat celkem **301**: otevřeno **55** · v kódu, na HW neověřeno **50** · 
 | v kódu, na HW neověřeno | Hardware a senzory | [Po složení robotu jedou kola na povel „vzad“ dopředu](#hw-pohon-obraceny-smer) | 25. 12. 2026 |  |
 | v kódu, na HW neověřeno | Hardware a senzory | [VN100 je po složení robotu vzhůru nohama — nový registr 26 a převod kalibrace magnetometru](#hw-vn100-vzhuru-nohama) | 25. 12. 2026 |  |
 | v kódu, na HW neověřeno | Mise | [Kalibrace magnetometru neřekla, co má obsluha udělat](#mise-magcal-pokyny) | 29. 12. 2026 |  |
+| v kódu, na HW neověřeno | Hardware a senzory | [Rozchod kol v `Profile` neplatil pro verzi 800 (0,41 místo 0,38 m)](#hw-rozchod-verze-800) | 30. 12. 2026 |  |
 | odloženo | Nástroje, záznam a analýza | [Režim Simulate — věrný přepočet běhu nad záznamem](#nast-rezim-simulate) | 27. 7. 2026 |  |
 | odloženo | Navigace po mapě | [Recovery manévr při záseku](#nav-recovery-manevr) | 13. 8. 2026 |  |
 | odloženo | Lokalizace a fúze senzorů | [Korelace occupancy gridu s mapou jako oprava polohy a kurzu](#lok-korelace-gridu-s-mapou) | 19. 8. 2026 | [lok-korelace-tri-podminky-naostro](#lok-korelace-tri-podminky-naostro) |
@@ -3151,6 +3152,19 @@ Senzor je po přestavbě vzhůru nohama, osy X dozadu, Y vlevo, Z dolů. Registr
 
 [imu-and-frames.md](imu-and-frames.md) · DevLog [2026-12-25](devlog.md#2026-12-25)
 
+<a id="hw-rozchod-verze-800"></a>
+### 🧪 Rozchod kol v `Profile` neplatil pro verzi 800 (0,41 místo 0,38 m)
+
+`hw-rozchod-verze-800` · vada · **v kódu, na HW neověřeno** · nalezeno 30. 12. 2026 · vyřešeno 30. 12. 2026
+
+`Profile.Rozchod` zůstal po přestavbě 0,41 m. Nesedí to s rozměry robotu (400 × 430 mm, autor 30. 12. 2026) a ukazuje na to i otáčení z kol proti gyru (`ARBot.Analyze gyrokola`): první jízda verze 800 (`records/AR800/20261229-153028.rec`, 35 zatáček) dává poměr p50 0,932 (p10 0,889, p90 0,981), čtyři jízdy starého podvozku 25. a 27. 9. 1,026–1,055. Vada razítek (~+3 %) je v obou stejně, takže z poměru vychází skutečný rozchod 0,36–0,37 m. Kola jsou táž; že by se změnil jejich valivý poloměr (jiná hmotnost), tohle měření nevyloučí. Dopad: otáčení z kol je o ~10 % menší než skutečné a robot na povel zatáčí o ~10 % víc. Kurz ve fúzi drží gyro (rozdíl do 1° na zatáčku), takže hlavní dopad je v řízení a v hlídači prokluzu. **Autor změřil 38 cm** mezi středy kol, `Profile.Rozchod` je 0,38; po odečtení vady razítek z `gyrokola` tak zbývá ~2–3 %, které může dělat valivý poloměr. ⚠️ Rozbory starších záznamů (`ARBot.Analyze`) berou 0,38 také, u verze PI jsou proto o ~8 % vedle.
+
+- [x] Změřit na robotu vzdálenost středů kol (38 cm, celková šířka 44 cm) (30. 12. 2026)
+- [x] Zapsat do `Profile.Rozchod`; `FootprintRadiusM` 0,3 m stačí (polovina šířky je 0,22 m) (30. 12. 2026)
+- [ ] Po jízdě znovu `gyrokola` (poměr má vyjít kolem 1,00–1,03) a `odometer` pro valivý poloměr
+
+[hardware.md](hardware.md) · DevLog [2026-12-30](devlog.md#2026-12-30)
+
 <a id="hw-orangepi-bringup"></a>
 ### ✅ Zprovoznění cílové desky Orange Pi 5 Ultra (Armbian, RealSense, USB, SPI, GPU, WiFi)
 
@@ -4282,4 +4296,17 @@ Autor si všiml, že se stránka při obnovení nejdřív vykreslí jedním pís
 - [x] Zveřejnit a ověřit na `arbot.cz` (preload ze stránky, z Google nic) (14. 10. 2026)
 
 [web/README.md](../web/README.md), [site.css](../web/assets/site.css), [menu.cs](../tools/menu.cs) · DevLog [2026-10-14](devlog.md#2026-10-14)
+
+<a id="web-stavba-verze-800"></a>
+### ✅ Verze 800 na webu — sekce na stránce Verze a stránka o stavbě
+
+`web-stavba-verze-800` · záměr · **hotovo** · nalezeno 30. 12. 2026 · vyřešeno 30. 12. 2026
+
+Nová verze robotu má označení 800 (autor). Web ji popisuje na stránce Verze a podrobně na `pages/stavba-800.html`, kde je i otočný 3D model z týchž 3MF, které se tiskly (`tools/model3d.py`).
+
+- [x] Sekce Verze 800, stránka o stavbě, fotky (30. 12. 2026)
+- [x] Doplnit od autora: co je který rozměr z 400 × 430 × 515, typ větráků, tloušťka stěny trubky, hmotnost, nastavení tisku (30. 12. 2026)
+- [x] Modely dílů: odkazy na 3MF v repozitáři, otočný 3D model a video z tisku (30. 12. 2026)
+
+[web/README.md](../web/README.md) · DevLog [2026-12-30](devlog.md#2026-12-30)
 

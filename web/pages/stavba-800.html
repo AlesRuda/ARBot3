@@ -1,0 +1,247 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARBot – Stavba verze 800</title>
+<link rel="icon" href="../assets/img/arbot-logo.png">
+<link rel="preload" href="../assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/newsreader-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+
+<header class="sitehead">
+  <a class="brand" href="../index.html"><img src="../assets/img/arbot-logo.png" width="106" height="106" alt=""><span>ARBot</span></a>
+  <nav>
+      <a href="../index.html">Úvod</a>
+      <a href="../pages/prezentace.html">Jak to funguje</a>
+      <a href="../pages/historie.html">Historie</a>
+      <a href="../pages/umisteni-v-soutezich.html">Umístění v soutěžích</a>
+      <a href="../pages/verze.html" class="on">Verze</a>
+      <a href="../pages/technicke-clanky.html">Technické články</a>
+      <a href="../pages/kontakt.html">Kontakt</a>
+  </nav>
+</header>
+<main>
+  <div class="pagehead">
+    <p class="eyebrow">Verze 800 &middot; prosinec 2026</p>
+    <h1>Stavba verze 800</h1>
+    <p class="lead">Nové tělo z PETG, nová baterie a chlazení kolem osvědčené elektroniky. Z čeho je
+       robot postavený, jak je uspořádaný uvnitř a co se při stavbě ukázalo.</p>
+  </div>
+
+<section class="first">
+  <p>Proč nová verze vznikla, popisuje stránka <a href="verze.html#800">Verze</a>. Tady jsou
+     podrobnosti pro toho, kdo by si chtěl postavit něco podobného.</p>
+  <p>A proč zrovna 800? Dvě kamery pod stříškou svítí do tmy tak, že to při troše fantazie připomíná
+     Terminátora T-800.</p>
+  <h2>Základní údaje</h2>
+  <table class="kv">
+    <tr><td>Rozměry</td><td>šířka 440 mm i s koly, délka 415 mm, výška 515 mm</td></tr>
+    <tr><td>Hmotnost</td><td>8 kg; uvézt by měl pětilitrový soudek piva</td></tr>
+    <tr><td>Podvozek</td><td>diferenciální: dvě hnaná kola vpředu, středy 380 mm od sebe, vzadu volně otočná ostruha</td></tr>
+    <tr><td>Tělo</td><td>díly z PETG vytištěné na 3D tiskárně, vzpěry z hliníkové trubky &#8960; 22/19 mm</td></tr>
+    <tr><td>Baterie</td><td>4 &times; LiFePO4 v sérii, 12,8 V / 20 Ah / 256 Wh</td></tr>
+    <tr><td>Spotřeba</td><td>asi 24 W při jízdě 0,8 m/s, asi 9 W ve stání (jedna jízda na asfaltu, 29. 12. 2026)</td></tr>
+    <tr><td>Výdrž</td><td>výpočtem z téže jízdy přes 10 hodin; naměřená není a kopec nebo tráva ji zkrátí</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2 id="model">3D model</h2>
+  <p>Sestava z týchž modelů, podle kterých se tisklo. Kola, trubky a ostruha tištěné nejsou, tady jsou
+     jen naznačené. Klepnutím na název dílu v <a href="#dily">tabulce</a> se zobrazí samotný díl.</p>
+</section>
+
+<figure class="wide">
+  <div class="model3d" data-src="../assets/model/arbot-800.js">
+    <canvas tabindex="0" role="img" aria-label="Otočný 3D model robotu ARBot verze 800"></canvas>
+    <p class="model3d-stav" data-stav>Pro 3D model je potřeba JavaScript.</p>
+    <div class="model3d-ovl">
+      <label>Rozložit <input type="range" min="0" max="100" value="0" data-rozlozit></label>
+      <button type="button" data-akce="vse" hidden>Celý robot</button>
+      <button type="button" data-akce="dale" aria-label="Oddálit">&minus;</button>
+      <button type="button" data-akce="blize" aria-label="Přiblížit">+</button>
+      <button type="button" data-akce="domu">Výchozí pohled</button>
+    </div>
+  </div>
+  <figcaption><b>Otáčí se tažením</b> nebo šipkami, přibližuje tlačítky nebo kolečkem s klávesou Ctrl. Posuvník robota rozloží na díly.</figcaption>
+</figure>
+
+<section>
+  <h2>Seznam součástek</h2>
+  <h3>Převzaté z verze PI</h3>
+  <table class="kv">
+    <tr><td>Řídicí počítač</td><td><a href="http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-5-Ultra.html">Orange Pi 5 Ultra</a>: Rockchip RK3588, 8 GB RAM, 512 GB NVMe, Armbian</td></tr>
+    <tr><td>Kamery</td><td>2 &times; <a href="https://www.realsenseai.com/product-family/430-series/">Intel RealSense D435</a>, každá vytočená asi 28&deg; do strany a skloněná asi 23&deg; dolů, objektivy zhruba 49 cm nad zemí</td></tr>
+    <tr><td>AHRS</td><td><a href="https://www.vectornav.com/products/detail/vn-100">VectorNav VN-100S</a>, přes převodník USB&ndash;UART</td></tr>
+    <tr><td>GPS</td><td>deska <a href="https://gnss.store/products/elt0137">ELT0137</a> s přijímačem u-blox NEO-M9N a vícepásmovou anténou, ve víku budky, přes USB</td></tr>
+    <tr><td>Motorová jednotka</td><td><a href="https://www.roboteq.com/products/products-brushed-dc-motor-controllers/sdc2160-detail">RoboteQ SDC2160</a>, dva kanály, připojená přes USB</td></tr>
+    <tr><td>Motory</td><td>2 &times; MY36GP-555, 12 V, planetová převodovka 27 : 1, enkodér (<a href="https://rcdrone.top/products/36gp-555-planetary-dc-gear-motor-with-encoder">motor téže řady 36GP-555</a>); původní kovové příruby</td></tr>
+    <tr><td>Kola</td><td>modelářská, z předku auta HPI Baja 5B: pneumatiky HPI Dirt Buster Rib ve směsi M, 170 &times; 60 mm (<a href="https://www.hpiracing.com/en/part/4831">#4831</a>), disky HPI Super Star 120 &times; 60 mm (<a href="https://www.hpiracing.com/en/part/3221">#3221</a>); vzadu ostruha</td></tr>
+    <tr><td>Světla</td><td>LED pásky <a href="https://www.world-semi.com/ws2812-family/">WS2812</a>: vpředu 16 LED, vzadu blinkry po 5 LED</td></tr>
+  </table>
+  <h3>Nové</h3>
+  <table class="kv">
+    <tr><td>Články</td><td>4 &times; <a href="https://www.nkon.nl/en/rechargeable/lifepo4/overige-formaten/eve-c40-40135-20ah-3-2v.html">EVE C40</a> (IFR40135), LiFePO4, 3,2 V / 20 Ah, &#8960; 40 &times; 135 mm</td></tr>
+    <tr><td>BMS</td><td><a href="https://diysolarforum.com/resources/jbd-bms-dp04s007.556/">JBD-DP04S007</a>, varianta 60 A, vyvažování článků, Bluetooth</td></tr>
+    <tr><td>Měnič 5 V</td><td><a href="https://www.pololu.com/product/5671">Pololu D42V110F5</a> pro počítač a kamery; v robotu od listopadu 2026</td></tr>
+    <tr><td>Chlazení</td><td>2 &times; <a href="https://uk.rs-online.com/web/p/axial-fans/2025404">SUNON MF40201V3-1000U-A99</a>, 40 &times; 40 &times; 20 mm, 12 V</td></tr>
+    <tr><td>Vzpěry</td><td>4 &times; hliníková trubka &#8960; 22 mm, vnitřní průměr 19 mm</td></tr>
+    <tr><td>Korpus a budka</td><td>PETG, viz <a href="#dily">díly pro 3D tisk</a></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Korpus</h2>
+  <p>Korpus má horní a spodní díl, drží je spolu osm šroubů M3. Horní díl je vana rozdělená přepážkou:
+     v zadní části je baterie s výkonovou elektronikou, v přední počítač. Spodní díl je motorová
+     komora. Dno pod počítačem má rastr otvorů, takže se deska dá přišroubovat skoro kamkoli, a větší
+     otvory do motorové komory pod ním.</p>
+</section>
+
+<figure class="wide">
+  <img src="../assets/img/stavba-800-korpus.jpg" width="1950" height="2000" style="max-width:760px" alt="Prázdný korpus z černého PETG shora: přepážka, lůžka pro válcové články a rastr otvorů ve dně." loading="lazy">
+  <figcaption><b>Korpus hned po vytištění.</b> Nahoře prostor pro baterii s lůžky pro články, dole prostor pro elektroniku. (15. 12. 2026)</figcaption>
+</figure>
+
+<section>
+  <p>Zezadu je k hornímu dílu čtyřmi šrouby M6 přitažený držák ostruhy s ložiskem pro její čep.
+     Na staré verzi praskla právě přepážka, která ostruhu držela. Víko držáku nese tlačítko nouzového
+     zastavení.</p>
+</section>
+
+<figure class="strip wide">
+  <div class="strip-scroll">
+      <a href="../assets/img/stavba-800-zadni-dil.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/stavba-800-zadni-dil.jpg" width="482" height="460" alt="Trojúhelníkový zadní díl z PETG s blokem pro ložisko ostruhy." loading="lazy"></a>
+      <a href="../assets/img/stavba-800-drobne-dily.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/stavba-800-drobne-dily.jpg" width="588" height="460" alt="Čtyři horní držáky článků a dvě montážní destičky pro elektroniku." loading="lazy"></a>
+      <a href="../assets/img/stavba-800-drzak-kamer.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/stavba-800-drzak-kamer.jpg" width="329" height="460" alt="Držák dvou kamer se společnou stříškou." loading="lazy"></a>
+  </div>
+  <figcaption><b>Další díly.</b> Zadní díl s uložením ostruhy, držáky článků s montážními destičkami a držák kamer se stříškou. <span class="hint">&nbsp;&middot;&nbsp; 3 fotky, posouvá se do stran &middot; klik otevře plnou velikost</span></figcaption>
+</figure>
+
+<section>
+  <h2>Pohon a chlazení</h2>
+  <p>Motory jsou v komoře pod přední částí korpusu. Na její zadní stěně, tedy pod robotem, jsou dva
+     větráky a mezi nimi zásuvka pro síťový kabel. Větráky foukají dovnitř. Vzduch jde přes motory
+     nahoru k počítači a tam se dělí: část projde kolem článků, BMS a motorové jednotky ven, část
+     stoupá hliníkovými trubkami do budky a ven.</p>
+  <p>Ve stojícím robotu uvnitř místnosti měl procesor v klidu 35&ndash;37 &deg;C a po minutě plné zátěže
+     všech jader 45 &deg;C, kamery 41&ndash;42 &deg;C. Bez větráku míval procesor 63&ndash;65 &deg;C.
+     Jak chlazení obstojí v létě na slunci, se teprve ukáže.</p>
+</section>
+
+<figure class="wide">
+  <img src="../assets/img/stavba-800-komora.jpg" width="2000" height="1613" style="max-width:900px" alt="Robot položený vzhůru nohama: motorová komora se dvěma motory, dva větráky na její stěně a vzadu ložisko ostruhy." loading="lazy">
+  <figcaption><b>Pohled zespodu.</b> Vpravo otevřená motorová komora s oběma motory a větráky, vlevo ložisko ostruhy. (21. 12. 2026)</figcaption>
+</figure>
+
+<section>
+  <h2>Baterie a elektronika</h2>
+  <p>Články leží po dvou na každé straně. Mezi nimi je motorová jednotka SDC2160 a nad ní BMS. Ta hlídá napětí jednotlivých článků, proud
+     a teplotu a články vyvažuje. Robot si z ní údaje čte přes Bluetooth a ukazuje je na své webové
+     stránce. V přední části je měnič na 5 V a počítač pod měděným chladičem.</p>
+</section>
+
+<figure class="strip wide">
+  <div class="strip-scroll">
+      <a href="../assets/img/stavba-800-kabelaz.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/stavba-800-kabelaz.jpg" width="358" height="460" alt="Korpus s nataženou kabeláží a namontovaným nouzovým zastavením, zatím bez baterie a počítače." loading="lazy"></a>
+      <a href="../assets/img/verze-800-03.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/verze-800-03.jpg" width="333" height="460" alt="Osazený korpus: čtyři články EVE, mezi nimi BMS nad motorovou jednotkou, vpředu měnič a Orange Pi 5 Ultra." loading="lazy"></a>
+  </div>
+  <figcaption><b>Od kabeláže k osazenému korpusu.</b> 21. a 22. prosince 2026. <span class="hint">&nbsp;&middot;&nbsp; 2 fotky, posouvá se do stran &middot; klik otevře plnou velikost</span></figcaption>
+</figure>
+
+<section>
+  <h2>Budka se senzory</h2>
+  <p>Čtyři trubky drží nahoře svěrné objímky uvnitř budky, dole patky na víku korpusu. Trubkami
+     vedou do budky kabely USB. V budce je
+     VN-100, ve víku anténa GPS a zepředu držák obou kamer. Nad objektivy je stříška.</p>
+</section>
+
+<figure class="strip wide">
+  <div class="strip-scroll">
+      <a href="../assets/img/stavba-800-budka.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/stavba-800-budka.jpg" width="462" height="460" alt="Vnitřek budky: čtyři objímky pro trubky a senzor VN-100 na červené desce." loading="lazy"></a>
+      <a href="../assets/img/stavba-800-vzpery.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/stavba-800-vzpery.jpg" width="345" height="460" alt="Víko korpusu se čtyřmi hliníkovými vzpěrami, které nesou otevřenou budku." loading="lazy"></a>
+      <a href="../assets/img/verze-800-04.jpg" target="_blank" rel="noopener"><img src="../assets/img/nahledy/verze-800-04.jpg" width="817" height="460" alt="Budka zepředu se dvěma kamerami RealSense D435." loading="lazy"></a>
+  </div>
+  <figcaption><b>Budka.</b> VN-100 mezi objímkami trubek, víko korpusu se vzpěrami a hotová budka s kamerami. <span class="hint">&nbsp;&middot;&nbsp; 3 fotky, posouvá se do stran &middot; klik otevře plnou velikost</span></figcaption>
+</figure>
+
+<section>
+  <h2 id="dily">Díly pro 3D tisk</h2>
+  <p>Modely jsou ve formátu 3MF. Chyby, na které se při stavbě přišlo, jsou v nich opravené, takže se
+     v detailech liší od dílů na fotkách.</p>
+</section>
+
+<div class="results-wrap wide">
+  <table class="results">
+    <thead><tr><th>Díl</th><th>Kusů</th><th>K čemu je</th><th>Rozměry [mm]</th><th>Model</th></tr></thead>
+    <tbody>
+      <tr><td><button type="button" class="dil" data-dil="HorniDilKorpusu" aria-pressed="false">Horní díl korpusu</button></td><td>1</td><td>vana s přepážkou, lůžky pro články a rastrem otvorů</td><td class="mono rozm">290 &times; 320 &times; 70</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_HorniDilKorpusu.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="SpodniDilKorpusu" aria-pressed="false">Spodní díl korpusu</button></td><td>1</td><td>motorová komora: uchycení motorů, větráků a síťové zásuvky</td><td class="mono rozm">290 &times; 135 &times; 55</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_SpodniDilKorpusu.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="HorniViko" aria-pressed="false">Horní víko</button></td><td>1</td><td>víko korpusu s patkami pro trubky</td><td class="mono rozm">290 &times; 320 &times; 35</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_HorniViko.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="SpodniViko" aria-pressed="false">Spodní víko</button></td><td>1</td><td>zavírá motorovou komoru zespodu</td><td class="mono rozm">290 &times; 95 &times; 2</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_SpodniViko.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="DrzakOstruhy" aria-pressed="false">Držák ostruhy</button></td><td>1</td><td>zadní díl s uložením čepu ostruhy</td><td class="mono rozm">230 &times; 80 &times; 70</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_DrzakOstruhy.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="VikoDrzakuOstruhy" aria-pressed="false">Víko držáku ostruhy</button></td><td>1</td><td>s otvorem pro nouzové zastavení</td><td class="mono rozm">230 &times; 80 &times; 2</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_VikoDrzakuOstruhy.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="SponaSloupku" aria-pressed="false">Spona trubky</button></td><td>4</td><td>přitáhne trubku k patce na víku</td><td class="mono rozm">42 &times; 40 &times; 33</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_SponaSloupku.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="SponaBaterky" aria-pressed="false">Spona baterie</button></td><td>4</td><td>drží dva články shora; v sestavě výš není</td><td class="mono rozm">98 &times; 25 &times; 6</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_SponaBaterky.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="SpodekBudky" aria-pressed="false">Spodek budky</button></td><td>1</td><td>svěrné objímky pro trubky a místo pro VN-100</td><td class="mono rozm">120 &times; 130 &times; 60</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_SpodekBudky.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="HorejsekBudky" aria-pressed="false">Horní díl budky</button></td><td>1</td><td>víko s výřezem pro GPS a nápisem ARBot.cz</td><td class="mono rozm">120 &times; 130 &times; 25</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_HorejsekBudky.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="KrytGPS" aria-pressed="false">Kryt GPS</button></td><td>1</td><td>zakrývá výřez nad anténou</td><td class="mono rozm">68 &times; 68 &times; 15</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_KrytGPS.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="Prusvitka" aria-pressed="false">Průsvitka</button></td><td>1</td><td>okénko ve víku budky, kterým jsou vidět LED diody GPS: jestli je pod proudem a má fix</td><td class="mono rozm">12 &times; 12 &times; 2</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_Prusvitka.3mf">3MF</a></td></tr>
+      <tr><td><button type="button" class="dil" data-dil="DrzakKamer" aria-pressed="false">Držák kamer</button></td><td>1</td><td>pro dvě D435, se stříškou</td><td class="mono rozm">240 &times; 131 &times; 96</td><td><a href="https://github.com/AlesRuda/ARBot3/raw/master/3D/ARBot3_DrzakKamer.3mf">3MF</a></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<section>
+  <h3>Tisk</h3>
+  <table class="kv">
+    <tr><td>Materiál</td><td>matně černý PETG, spotřeba 2,4 kg</td></tr>
+    <tr><td>Doba tisku</td><td>horní díl korpusu 22 hodin, všechny díly dohromady přes 50 hodin</td></tr>
+    <tr><td>Stěny</td><td>6 vrstev</td></tr>
+    <tr><td>Výplň</td><td>25 %, gyroid</td></tr>
+    <tr><td>Tiskárna</td><td>Bambu Lab se dvěma tryskami, nejspíš model <a href="https://bambulab.com/en/h2d">H2D</a></td></tr>
+  </table>
+  <p>Největší díly mají půdorys 290 &times; 320 mm, takže potřebují opravdu velkou tiskovou plochu. Všechno
+     vytiskl kamarád Peter Hradecký. Díky!</p>
+</section>
+
+<figure class="wide">
+  <video src="../assets/video/stavba-800-tisk.mp4" poster="../assets/img/stavba-800-tisk.jpg" width="960" height="616" controls muted loop playsinline preload="none"></video>
+  <figcaption><b>Tisk horního dílu korpusu.</b> Čtyřikrát zrychleno, 20 sekund, bez zvuku.</figcaption>
+</figure>
+
+<section>
+  <h2>Co se při stavbě ukázalo</h2>
+  <ul>
+    <li><b>Po přestavbě se musí všechno přeměřit.</b> VN-100 je teď vzhůru nohama a prohodily se strany
+       motorů, takže robot na povel couvat vyrazil dopředu. Znovu se měřila i poloha kamer.</li>
+    <li><b>Větráky zůstaly venku.</b> Měly být uvnitř spodního dílu korpusu, ale kvůli chybě v modelu
+       se tam nedaly přidělat.</li>
+    <li><b>Šroub na článku potkal výztuhu.</b> Šikmé bočnice horního dílu jsou zesílené kvůli namáhání
+       od ostruhy. Že do nich zasahuje šroub na článku baterie, se ukázalo až při skládání.
+       Vyřešila to pájka.</li>
+    <li><b>Články nešly pohodlně namontovat.</b> Držáky se musely upravit.</li>
+    <li><b>Budka neměla díry pro držák kamer.</b> V modelu se na otvory pro šrouby zapomnělo.</li>
+    <li><b>USB 3 ruší GPS.</b> Při první jízdě venku viděl robot málo družic. Měření a výměna kabelů
+       ukázaly, že na vině je rychlá linka USB 3, po které běží kamery. Po přepnutí na USB 2 vidí GPS zase 14&ndash;15
+       družic (měřeno uvnitř), jen kamery místo 30 snímků za sekundu dávají 15.</li>
+  </ul>
+  <h3>Co ještě zbývá</h3>
+  <ul>
+    <li>vyměnit nabíjecí konektor, který se při proudu přes 5 A hřeje,</li>
+    <li>ověřit GPS a jízdu s kamerami na USB 2 venku.</li>
+  </ul>
+  <p>Zpět na <a href="verze.html#800">přehled verzí</a>.</p>
+</section>
+
+<footer>
+  <div class="foot-in">
+    <span class="mono">ARBOT &middot; AUTONOMNÍ MOBILNÍ ROBOT</span>
+    <span>Zdrojový kód, vývojová dokumentace a měření:
+      <a href="https://github.com/AlesRuda/ARBot3">github.com/AlesRuda/ARBot3</a></span>
+  </div>
+</footer>
+</main>
+<script src="../assets/model/prohlizec.js"></script>

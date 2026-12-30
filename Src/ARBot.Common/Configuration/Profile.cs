@@ -35,9 +35,12 @@ namespace ARBot.Common.Configuration
         public static double PathEpsilonMargin = 0.01;
 
         /// <summary>
-        /// Rozchod kol robotu
+        /// Rozchod kol robotu [m] (vzdalenost stredu stop hnanych kol).
+        /// <para>Verze 800: 0,38 zmereno na robotu (autor 30. 12. 2026). Verze PI a zaznamy do prosince
+        /// 2026 maji <b>0,41</b>: rozbory, ktere z nej pocitaji otaceni z kol (<c>ARBot.Analyze</c>),
+        /// jsou nad nimi o ~8 % vedle. Viz <c>hw-rozchod-verze-800</c>.</para>
         /// </summary>
-        public static double Rozchod = 0.41;
+        public static double Rozchod = 0.38;
         /// <summary>
         /// Uhlova rychlost samovolneho zataceni v radianech na ujety meter.
         /// </summary>

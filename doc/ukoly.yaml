@@ -11889,6 +11889,65 @@ temata:
     devlog: [2026-12-26]
     ceka_na: []
 
+  - id: hw-rozchod-verze-800
+    oblast: hw
+    nazev: Rozchod kol v `Profile` neplatil pro verzi 800 (0,41 místo 0,38 m)
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2026-12-30
+    vyreseno: 2026-12-30
+    popis: >
+      `Profile.Rozchod` zůstal po přestavbě 0,41 m. Nesedí to s rozměry robotu (400 × 430 mm, autor
+      30. 12. 2026) a ukazuje na to i otáčení z kol proti gyru (`ARBot.Analyze gyrokola`): první jízda
+      verze 800 (`records/AR800/20261229-153028.rec`, 35 zatáček) dává poměr p50 0,932 (p10 0,889,
+      p90 0,981), čtyři jízdy starého podvozku 25. a 27. 9. 1,026–1,055. Vada razítek (~+3 %) je v obou
+      stejně, takže z poměru vychází skutečný rozchod 0,36–0,37 m. Kola jsou táž; že by se změnil jejich
+      valivý poloměr (jiná hmotnost), tohle měření nevyloučí. Dopad: otáčení z kol je o ~10 % menší
+      než skutečné a robot na povel zatáčí o ~10 % víc. Kurz ve fúzi drží gyro (rozdíl do 1° na
+      zatáčku), takže hlavní dopad je v řízení a v hlídači prokluzu. **Autor změřil 38 cm** mezi středy kol, `Profile.Rozchod`
+      je 0,38; po odečtení vady razítek z `gyrokola` tak zbývá ~2–3 %, které může dělat valivý poloměr.
+      ⚠️ Rozbory starších záznamů (`ARBot.Analyze`) berou 0,38 také, u verze PI jsou proto o ~8 % vedle.
+    kroky:
+      - co: "Změřit na robotu vzdálenost středů kol (38 cm, celková šířka 44 cm)"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: "Zapsat do `Profile.Rozchod`; `FootprintRadiusM` 0,3 m stačí (polovina šířky je 0,22 m)"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: "Po jízdě znovu `gyrokola` (poměr má vyjít kolem 1,00–1,03) a `odometer` pro valivý poloměr"
+        stav: otevreno
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2026-12-30]
+    ceka_na: []
+
+  - id: web-stavba-verze-800
+    oblast: web
+    nazev: Verze 800 na webu — sekce na stránce Verze a stránka o stavbě
+    druh: zamer
+    stav: hotovo
+    nalezeno: 2026-12-30
+    vyreseno: 2026-12-30
+    popis: >
+      Nová verze robotu má označení 800 (autor). Web ji popisuje na stránce Verze a podrobně na
+      `pages/stavba-800.html`, kde je i otočný 3D model z týchž 3MF, které se tiskly (`tools/model3d.py`).
+    kroky:
+      - co: "Sekce Verze 800, stránka o stavbě, fotky"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: "Doplnit od autora: co je který rozměr z 400 × 430 × 515, typ větráků, tloušťka stěny trubky, hmotnost, nastavení tisku"
+        stav: hotovo
+        kdy: 2026-12-30
+      - co: "Modely dílů: odkazy na 3MF v repozitáři, otočný 3D model a video z tisku"
+        stav: hotovo
+        kdy: 2026-12-30
+    odkazy:
+      - text: web/README.md
+        cesta: web/README.md
+    devlog: [2026-12-30]
+    ceka_na: []
+
   - id: hw-bms-kapacita
     oblast: hw
     nazev: BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně

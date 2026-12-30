@@ -116,7 +116,7 @@ public sealed class TravelProfile
     /// <c>lift_gate</c>) proto procházely bez povšimnutí.</para>
     ///
     /// <para>Blokují se tu jen bariéry, které jsou pro kolový robot <b>opravdu nepřekonatelné</b>.
-    /// Závory a sloupky se ZÁMĚRNĚ neblokují: rozchod robota je 0,41 m, takže mezerou projede —
+    /// Závory a sloupky se ZÁMĚRNĚ neblokují: robot je široký 0,44 m i s koly, takže mezerou projede —
     /// a co neprojede, zastaví lokální vyhýbání (occupancy grid). Blokovat je globálně by v parku
     /// plném bran rozpojilo síť a trasa by se nenašla vůbec. Viz doc/osm-nav.md.</para>
     /// </summary>
