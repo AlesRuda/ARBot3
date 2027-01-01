@@ -100,6 +100,11 @@ Od 6. 10. 2026:
   `RecordSyncInterval` (5 s) a při zastavení. `RecordingTarget` předtím dělal jen spravovaný
   `Flush()` do stránkové cache a kořen na zařízení má `commit=120`, takže výpadek napájení mohl
   spolknout až 2 minuty. Častěji ne: `OnFlush` se volá po každé dávce a záznam teče až ~19 MB/s.
+- **Průběžný `fsync` běží od 1. 1. 2027 mimo vlákno zápisu.** V jízdě 31. 12. 2026 (109 GB) trval od
+  ~28 GB až 2,9 s a na vlákně zápisu tím každých 5 s zastavil záznam: pool osmi kopií snímků došel
+  a 26–28 % snímků chybí (`prov-zaznam-vynechava-snimky`; ostatní zprávy čekají ve frontě a nechybí).
+  Pool má teď 64 kopií (~100 MB) a zahozený snímek se hlásí do `Trace` („zapis nestiha“). ⚠️ Na
+  zařízení neběželo. Seká-li se ve videu obraz a mapa jede dál, hledej mezery kamer v indexu.
 
 ### Dva časy: `T_in` (pořízení) a `T_out` (příchod)
 

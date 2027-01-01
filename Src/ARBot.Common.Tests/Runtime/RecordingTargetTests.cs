@@ -129,7 +129,7 @@ namespace ARBot.Common.Tests.Runtime
                         rec.Post(TestHelpers.MakeImu(T0.AddMilliseconds(i * 20), yaw: 0, omega: 0));
                     rec.Stop();
 
-                    Assert.That(rec.DurableSyncs, Is.GreaterThanOrEqualTo(1), "aspon pri zastaveni");
+                    Assert.That(rec.DurableSyncs, Is.GreaterThanOrEqualTo(2), "prubezne i pri zastaveni");
                     Assert.That(new FileInfo(path).Length, Is.EqualTo(rec.BytesWritten));
                 }
 

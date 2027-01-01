@@ -71,6 +71,7 @@ var skupiny = new (string Polozka, string[] Stranky)[]
     ("pages/verze.html", new[]
     {
         "pages/stavba-800.html",
+        "pages/jizda-2026-12-31.html",
     }),
     // Stránky aplikace CellLedger (zásady ochrany soukromí a návod anglicky a česky): pod
     // Kontaktem, vlastní položku v menu nemají (zveřejnění na arbot.cz povolil autor 28. 12. 2026).

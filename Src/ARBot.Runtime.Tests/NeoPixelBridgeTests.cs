@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using ARBot.Common.Common;
 using ARBot.Common.Logs;
@@ -192,6 +193,22 @@ namespace ARBot.Runtime.Tests
                 Assert.That(leds.Backward || leds.Break || leds.LeftBlinker || leds.RightBlinker || leds.EmergencyStop, Is.False);
                 Assert.That(leds.FrontLights, Is.EqualTo(NeoPixelProcessor.FrontLightsEnum.KnightRider));
             });
+        }
+
+        /// <summary>
+        /// Brzda sviti celou petici (do 1. 1. 2027 jen dvema krajnimi LED). Na strane, ktera blika, zustavaji
+        /// cervene jen krajni dve, aby byla videt oranzova stopa; pri couvani jsou vnitrni tri bile.
+        /// </summary>
+        [TestCase(false, false, 5)]
+        [TestCase(false, true, 2)]
+        [TestCase(true, false, 2)]
+        public void Brzda_PocetCervenychLed(bool couva, bool blika, int cervenych)
+        {
+            var leds = new NeoPixelProcessor(new NicNeposilej()) { Break = true, Backward = couva };
+            var barvy = Enumerable.Range(0, 5).Select(i => leds.RearColor(0, 5, i, blika)).ToList();
+            var cervena = barvy[4];
+            Assert.That(cervena.R, Is.GreaterThan(0));
+            Assert.That(barvy.Count(b => b.R == cervena.R && b.G == cervena.G && b.B == cervena.B), Is.EqualTo(cervenych));
         }
     }
 }

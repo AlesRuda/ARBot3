@@ -71,6 +71,27 @@ namespace ARBot.Common.Tests.Runtime
             Assert.That(read.Last().Seq, Is.EqualTo(full[full.Count - 2].Seq));
         }
 
+        /// <summary>Delka streamu se cte jednou, ne na kazdou polozku: u FileStreamu je to dotaz na
+        /// system a hodinovy zaznam (1,26 mil. polozek) se kvuli tomu oteviral ~9 s (31. 12. 2026).</summary>
+        [Test]
+        public void Read_DelkuStreamuNectePoPolozkach()
+        {
+            var (_, idx, full) = MakeRecord(50);
+            using var s = new CountingLengthStream(idx);
+
+            var read = MessageIndex.Read(s, TestHelpers.Enc);
+
+            AssertSameFrames(full, read, "cteni");
+            Assert.That(s.LengthReads, Is.LessThan(5), "dotazu na delku nesmi pribyvat s poctem polozek");
+        }
+
+        private sealed class CountingLengthStream : MemoryStream
+        {
+            public int LengthReads;
+            public CountingLengthStream(byte[] data) : base(data) { }
+            public override long Length { get { LengthReads++; return base.Length; } }
+        }
+
         [Test]
         public void Load_UseknutyIndex_DoplniOcasZDat()
         {

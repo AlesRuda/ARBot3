@@ -317,18 +317,20 @@ temata:
     oblast: provoz
     nazev: Ověřit venku GPS a jízdu s kamerami po USB 2 na 15 sn/s
     druh: zamer
-    stav: otevreno
+    stav: hotovo
     nalezeno: 2026-12-30
-    vyreseno: null
+    vyreseno: 2027-01-01
     popis: >
       Kamery jedou po USB 2 (`camerausb=2`, `camerafps=15`), protože jejich USB 3 linka rušila GPS
       (`hw-gps-slaba-po-prestavbe`). Ověřené je to jen ve stání uvnitř. Venku chybí, za jak dlouho po
       zapnutí má GPS polohu, a jak se robot řídí s polovičním počtem snímků.
     kroky:
-      - co: "Ověřit GPS venku (za jak dlouho po zapnutí má polohu) a jízdu s 15 sn/s"
-        stav: otevreno
-      - co: "Jen kdyby GPS venku nestačila: přemístit anténu (kandidát ~10 cm dozadu, 7 cm nahoru, 10 cm do strany) s pevnou hliníkovou deskou ~A5 pod ní a přeměřit `gpsprobe.py` s běžícími kamerami, s deskou a bez ní"
-        stav: otevreno
+      - co: "Ověřit GPS venku (za jak dlouho po zapnutí má polohu) a jízdu s 15 sn/s — `20261231-132556.rec` (31. 12. 2026, 73 min, 7 km): všech 43 715 fixů platných, 13–16 družic, HDOP p50 1,6; jízda s 15 sn/s bez uváznutí a bez kolize. Jak rychle po zapnutí GPS polohu našla, v záznamu není"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Jen kdyby GPS venku nestačila: přemístit anténu (kandidát ~10 cm dozadu, 7 cm nahoru, 10 cm do strany) s pevnou hliníkovou deskou ~A5 pod ní a přeměřit `gpsprobe.py` s běžícími kamerami, s deskou a bez ní — není potřeba, GPS venku stačila"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: hardware.md
         cesta: doc/hardware.md
@@ -1757,7 +1759,7 @@ temata:
         stav: otevreno
       - co: "Ověřit na první jízdě s binárkou ≥ 9afb50c (skript 2.1 v jednotce): podélně od GPS p50 do ±1 m (`fusionreplay` blok 4). Sledovat počáteční podélný posun z Tracku 29. 9. (s opravou −2,6 m: vzniká v první minutě, GPS se σ 30 m ho stahuje ~0,5–1 m/min)"
         stav: otevreno
-    ceka_na: [lok-fuze-poza-pred-koly]
+    ceka_na: []
     odkazy:
       - text: map-correlation-localization.md
         cesta: doc/map-correlation-localization.md
@@ -5289,7 +5291,7 @@ temata:
     oblast: lokalizace
     nazev: Póza se od GPS odnese o desítky metrů a nic to nehlásí
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-11-25
     vyreseno: 2026-11-25
     popis: >
@@ -5312,8 +5314,9 @@ temata:
       - co: "V kódu: `GpsDivergenceDetector` + `GpsDivergenceMonitor` (stupeň na Streamu), řádek v hlavičce a údaj v tabulce stránky náhledu, `ARBot.Analyze gpsrozchod` (sweep prahů, vnesení posunu); prahy z přehrání nad 33 záznamy; po adversariální revizi přerušení držení mezerou ve fixech, alarm při výpadku GPS na stránce a skok pózy i po mezeře ve stavech; 17 testů"
         stav: hotovo
         kdy: 2026-11-25
-      - co: "Ověřit na zařízení: řádek na stránce a hláška v Trace (třeba vnesením chybného `start=` o 20–30 m od skutečné polohy)"
-        stav: otevreno
+      - co: "Ověřit na zařízení: řádek na stránce a hláška v Trace (třeba vnesením chybného `start=` o 20–30 m od skutečné polohy) — `20261231-132556.rec`: 5 epizod v Trace (nejvýš 18 m podélně), všechny odpovídají malému poloměru kola (`hw-prumer-kola-verze-800`)"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: ekf-fusion.md
         cesta: doc/ekf-fusion.md
@@ -5733,7 +5736,7 @@ temata:
     oblast: mise
     nazev: Kalibrace magnetometru neřekla, co má obsluha udělat
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-12-29
     vyreseno: 2026-12-29
     popis: >
@@ -5751,8 +5754,9 @@ temata:
       - co: Sběr, verdikt, restart, stránka; testy, přehrání záznamů z 29. 12., 10. 9. a 17. 9., stránka v simulaci
         stav: hotovo
         kdy: 2026-12-29
-      - co: Kalibrace na robotu na jiném místě (tráva, dál od aut a kovu) podle nových pokynů
-        stav: otevreno
+      - co: "Kalibrace na robotu na jiném místě (tráva, dál od aut a kovu) podle nových pokynů — autor kalibroval 31. 12. 2026 podle nových pokynů, kurz v `20261231-132556.rec` sedí (`IMU − GPS` p50 1,9°)"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: imu-and-frames.md
         cesta: doc/imu-and-frames.md
@@ -6575,7 +6579,7 @@ temata:
     oblast: hw
     nazev: Rampa motorové jednotky je 2,6× strmější, než říká `Profile.MaxAcceleration`
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-10-05
     vyreseno: 2026-10-05
     popis: >
@@ -6624,8 +6628,9 @@ temata:
       - co: "Falešná hláška „starý skript“, když jednotka chybí: do kontroly se počítaly i neúspěšné rámce (500ms okno), po ~50 s bez jednotky přišla hláška (11. 10. při nahrávání skriptu); opraveno, test `NeuspesnyRamec_SeDoKontrolySkriptuNepocita`"
         stav: hotovo
         kdy: 2026-10-11
-      - co: "Ověřit na zařízení: zrychlení kol při rozjezdu ~0,40 m/s², brzdění pod nouzovým zastavením ~1,0 m/s² (z 1,7 m/s ~1,4 m) a při watchdogu (`ARBot.Analyze hold --estop`); případně změřit, jestli jde nouzová rampa strměji bez prokluzu a s nákladem"
-        stav: otevreno
+      - co: "Ověřit na zařízení: zrychlení kol při rozjezdu ~0,40 m/s², brzdění pod nouzovým zastavením ~1,0 m/s² (z 1,7 m/s ~1,4 m) a při watchdogu (`ARBot.Analyze hold --estop`); případně změřit, jestli jde nouzová rampa strměji bez prokluzu a s nákladem — `20261231-132556.rec` (`hold --estop`): rozjezd p50 0,40 m/s² (33 rozjezdů), pod nouzovým zastavením p50 1,03 m/s² a 1,37 m z ~1,7 m/s (27 zastavení). Watchdog se za jízdy neuplatnil, zvlášť ověřený není"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: SDC2160Ex.cs
         cesta: Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs
@@ -8852,14 +8857,16 @@ temata:
       - co: "Číslo jádra na začátku a konci výpočtu do zprávy plánu (`LocalPlanMsg` verze 5) a rozpad podle jádra v `perf` bloku 7 — přes `sched_getcpu` (`AktualniJadro`), ne `Thread.GetCurrentProcessorId`, který .NET na Linuxu vrací z mezipaměti vlákna a obnovuje jen jednou za N volání"
         stav: hotovo
         kdy: 2026-10-13
-      - co: "Jízda s novou binárkou a `perf` blok 7: běží pomalé plány po probuzení na malých jádrech 0–3 (A55), nebo i na velkých 4–7? (Mezičasy kroků a `IsThreadPoolThread` zatím ne — jen kdyby jádro nestačilo)"
-        stav: otevreno
+      - co: "Jízda s novou binárkou a `perf` blok 7: běží pomalé plány po probuzení na malých jádrech 0–3 (A55), nebo i na velkých 4–7? (Mezičasy kroků a `IsThreadPoolThread` zatím ne — jen kdyby jádro nestačilo) — `20261231-132556.rec`: ano, výpočet na malých jádrech p50 47,9 ms, na velkých 13,4 ms"
+        stav: hotovo
+        kdy: 2027-01-01
       - co: "Levná zkouška bez nové telemetrie: prohodit pořadí kamer v pullu — postih se má přesunout na pravou kameru; když ne, vysvětlení přes pořadí padá"
         stav: otevreno
       - co: "Rozhodnout (autor): `CPUAffinity=4-7`, governor `performance`, nebo vlastní vlákno navigace připnuté na velká jádra — a jestli to řešit, když se řetěz do taktu vejde. Podklad (13. 10.): rozhodne jízda výš. Pomalé plány na 0–3 = umístění vlákna → afinita (cílenější je připnout jen vlákno navigace; `CPUAffinity=4-7` dá celý proces, dnes ~1,6 jádra zátěže, jen na 4 velká jádra). Pomalé i na 4–7 = náběh frekvence → governor (`performance` drží všechna jádra trvale na maximu — teplo a spotřeba, deska bez větráku má v klidu 63–65 °C; mírnější je zvednout minimální frekvenci jen velkých jader). Obojí jde na Pi zkusit bez nové binárky"
         stav: otevreno
-      - co: "Přeměřit s dnešním kódem (`localframe=odom`, `smoothcorners`, `colorshadow=height` a další od 1. 10.) — nejbližší jízda, `perf` blok 7"
-        stav: otevreno
+      - co: "Přeměřit s dnešním kódem (`localframe=odom`, `smoothcorners`, `colorshadow=height` a další od 1. 10.) — nejbližší jízda, `perf` blok 7 — `20261231-132556.rec`: `ComputeMs` p50 14,9 a p99 56 ms, dávka přes 100 ms v 0,44 % taktů"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: perf-monitoring.md
         cesta: doc/perf-monitoring.md
@@ -8876,7 +8883,7 @@ temata:
     oblast: lokalni-planovani
     nazev: "Navigace pracovala nad živým slotem kamery bez kopie — 3–23 % plánů neslo čas pořízení jiného snímku; od 13. 10. vlastní kopie"
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-10-13
     vyreseno: 2026-10-13
     popis: >
@@ -8914,10 +8921,12 @@ temata:
       - co: "Ostatní odběratelé živého slotu (koridor, FreeRun, globální navigace, QR): čtou data hned na začátku zpracování, fronty 4 / 4 / 16 / 1 zprávy, změřeno do ~20 ms na zprávu — s 8 sloty (~233 ms) je rezerva velká, kopii jim zatím nepřidávat"
         stav: hotovo
         kdy: 2026-10-13
-      - co: "Ověřit na zařízení: `perf` blok 7 nad jízdou s novou binárkou — přepsané časy u navigace 0 %, v Trace žádné „kopie snímku … vynechán“ ani „roztržená kopie“, obsazenost taktu (+2 kopie ~1 ms)"
-        stav: otevreno
-      - co: "Volitelně: odlehčená kopie pro navigaci (jen pravděpodobnost a metadata; z RGB čte jen rozměr, hloubku nečte) — ušetří ~1 ms na snímek na vlákně taktu, chce ale rozměr barevného obrazu mimo `ImageRGB`"
-        stav: otevreno
+      - co: "Ověřit na zařízení: `perf` blok 7 nad jízdou s novou binárkou — přepsané časy u navigace 0 %, v Trace žádné „kopie snímku … vynechán“ ani „roztržená kopie“, obsazenost taktu (+2 kopie ~1 ms) — `20261231-132556.rec`: přepsaný čas snímku mají 2 plány z 82 019, v Trace žádná roztržená ani vynechaná kopie, obsazenost taktu p50 5 %"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Volitelně: odlehčená kopie pro navigaci (jen pravděpodobnost a metadata; z RGB čte jen rozměr, hloubku nečte) — ušetří ~1 ms na snímek na vlákně taktu, chce ale rozměr barevného obrazu mimo `ImageRGB` — nedělá se: takt má rezervu (obsazenost p50 5 %, nejvýš 26 %)"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: perf-monitoring.md
         cesta: doc/perf-monitoring.md
@@ -9754,7 +9763,7 @@ temata:
     oblast: lokalni-planovani
     nazev: Postupná korekce pózy (limit kroku) nesmaže grid — robot se ocitne v „historicky" nesjízdných buňkách
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-09-26
     vyreseno: 2026-10-05
     popis: >
@@ -9787,8 +9796,9 @@ temata:
       - co: "Rozhodnout léčbu (autor): hlídat SOUČET korekcí (posun pózy proti odometrii za okno) a při překročení gridu věřit méně / smazat, nebo grid při korekci posouvat. Rozhodnuto: grid v odometrické soustavě (`lp-grid-odometricka-soustava`) — od 4. 10. 2026 v kódu jako `localframe=odom`, od 5. 10. 2026 výchozí"
         stav: hotovo
         kdy: 2026-10-05
-      - co: "Ověřit na zařízení: po velké postupné korekci pózy žádné `EscapingBlocked`/`GoalUnsafe` z posunutého gridu (`ARBot.Analyze localplan`, `nav`, `zasek`) — nejlépe na místě, kde se to 1. 10. stalo 8×: obě 90° zatáčky way 154101921 v Modřanech"
-        stav: otevreno
+      - co: "Ověřit na zařízení: po velké postupné korekci pózy žádné `EscapingBlocked`/`GoalUnsafe` z posunutého gridu (`ARBot.Analyze localplan`, `nav`, `zasek`) — nejlépe na místě, kde se to 1. 10. stalo 8×: obě 90° zatáčky way 154101921 v Modřanech — `20261231-132556.rec` (`localframe=odom`, 3 606 korekcí z koridoru): `GoalUnsafe` 0, `GoalBlocked` 0, `EscapingBlocked` 8 z 82 019 plánů, žádné uváznutí"
+        stav: hotovo
+        kdy: 2027-01-01
       - co: "Další případ z HW, ještě s gridem ve světě (1. 10. 2026, `20261001-144638.rec`): 29 z 32 začátků úniku do 0,2 s po korekci koridoru, na konci `RobotBlocked` 132,4 + 42,0 s (viz popis a `lp-uvaznuti-v-zatackach`)"
         stav: hotovo
         kdy: 2026-10-07
@@ -9796,7 +9806,7 @@ temata:
       - text: occupancy-and-local-planning.md
         cesta: doc/occupancy-and-local-planning.md
     devlog: [2026-09-26, 2026-10-07]
-    ceka_na: [lp-grid-odometricka-soustava]
+    ceka_na: []
 
   - id: lp-schody-v-uzine-regulator-brzdi
     oblast: lokalni-planovani
@@ -9953,8 +9963,9 @@ temata:
       - co: "Přepnout výchozí hodnotu na `localframe=odom` (pokyn autora; `world` = původní chování). Podnět: simulace `20261005-075416.rec` — v `world` dva skoky gridu 0,37 / 0,40 m od prvního měření koridoru po naučení šířky"
         stav: hotovo
         kdy: 2026-10-05
-      - co: "Jízda na zařízení s `localframe=odom` (Track / FreeRun): grid po korekcích koridoru, `EscapingBlocked`/`GoalUnsafe` proti `world`, drift odometrie v gridu; podle toho potvrdit výchozí `odom`, nebo vrátit `world` (autor)"
-        stav: otevreno
+      - co: "Jízda na zařízení s `localframe=odom` (Track / FreeRun): grid po korekcích koridoru, `EscapingBlocked`/`GoalUnsafe` proti `world`, drift odometrie v gridu; podle toho potvrdit výchozí `odom`, nebo vrátit `world` (autor) — `20261231-132556.rec` (Track, 7 km): `EscapingBlocked` 8, `GoalUnsafe` 0 z 82 019 plánů, grid smazán jednou"
+        stav: hotovo
+        kdy: 2027-01-01
       - co: "Změřit nad záznamy drift odometrické pózy na horizontu paměti gridu (sekundy, 12,8 m) a kolik korekcí se do gridu dnes promítá. ⚠️ Do nahrání `RizeniDiffPodvozku.mbs` 2.1 (čas z motorové jednotky) nese rychlost z kol ve fúzi bias +1,9 % (`lok-fuze-poza-pred-koly`) — v záznamech před tím ho drift odometrické pózy obsahuje"
         stav: otevreno
       - co: "Odhad úniku korekcí přes rychlosti na 1D modelu: s odometrií kol pod 1 % kroku, bez ní až 27 %"
@@ -10125,7 +10136,7 @@ temata:
     oblast: lokalizace
     nazev: Póza fúze ujede o ~1 % víc než kola, ačkoli obvod kola sedí
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-09-29
     vyreseno: 2026-10-01
     popis: >
@@ -10174,8 +10185,9 @@ temata:
       - co: "Nahrát `RizeniDiffPodvozku.mbs` verze 2.1 do jednotky (Roborun+) a ověřit nouzové zastavení a watchdog. **Autor 6. 10. 2026:** verze 2.1 v jednotce je. Ověření nouzového zastavení a watchdogu se přesouvá ke skriptu **2.2** (`hw-motor-rampa-jednotky`), který mění právě jejich rampu"
         stav: hotovo
         kdy: 2026-10-06
-      - co: "Jízda: `fusionreplay` blok 9 — čas jednotky ve všech vzorcích, interval ~11 ms, EKF z `Odo/speed` / enkodéry ~1,000; blok 8 — tětiva pózy / kola ~1,00. Měřit i podélnou chybu pózy na vjezdu do obou 90° zatáček v Modřanech (viz krok níž). Očekávání z protifaktu 11. 10. 2026 (`ARBot.Analyze predstih`, oprava napodobená nad devíti jízdami): perioda jednotky 10,975–10,989 ms, EKF z `Odo/speed` / enkodéry 1,0001–1,0004, tětiva pózy / kola 1,000–1,002 po 26. 9. (Track 29. 9. 1,007); předstih pózy před GPS mizí (`lok-koridor-hranova-lokalizace`)"
-        stav: otevreno
+      - co: "Jízda: `fusionreplay` blok 9 — čas jednotky ve všech vzorcích, interval ~11 ms, EKF z `Odo/speed` / enkodéry ~1,000; blok 8 — tětiva pózy / kola ~1,00. Měřit i podélnou chybu pózy na vjezdu do obou 90° zatáček v Modřanech (viz krok níž). Očekávání z protifaktu 11. 10. 2026 (`ARBot.Analyze predstih`, oprava napodobená nad devíti jízdami): perioda jednotky 10,975–10,989 ms, EKF z `Odo/speed` / enkodéry 1,0001–1,0004, tětiva pózy / kola 1,000–1,002 po 26. 9. (Track 29. 9. 1,007); předstih pózy před GPS mizí (`lok-koridor-hranova-lokalizace`) — měřeno náhradou v `posegps` nad `20261231-132556.rec`: tětiva pózy / kola p50 1,000 (538 oken po 30 s)"
+        stav: hotovo
+        kdy: 2027-01-01
       - co: "Dopad na zařízení 1. 10. 2026 (binárka ještě bez opravy; `fusionreplay`, `posegps`, rozbor zatáček): tětiva pózy / tětiva GPS 1,013–1,014, póza / kola 1,017; s korekcemi koridoru je póza soustavně PŘED GPS (FreeRun do +10,7 m, Track na jižní větvi do +10,9 m, po obrátce −9,8 m), protože koridor podélnou σ srazí a GPS se σ 30 m dráhu nestáhne. Na vjezdu do 90° zatáčky se podélná chyba převede na příčnou — u Z1 (po ~830 m rovinky) kamera proti mapě ukazuje ~5,7 m — a je jedním ze zdrojů nesouladu, který pak korekce koridoru vrátí proti gridu ve světě (`lp-uvaznuti-v-zatackach`)"
         stav: hotovo
         kdy: 2026-10-07
@@ -10736,7 +10748,7 @@ temata:
     oblast: lokalni-planovani
     nazev: Smazání gridu po skoku pózy nezanechá v Trace stopu
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-10-07
     vyreseno: 2026-10-09
     popis: >
@@ -10754,8 +10766,9 @@ temata:
       - co: "Hláška do Trace přes `PoruchaHlasic`, test"
         stav: hotovo
         kdy: 2026-10-09
-      - co: "Ověřit na zařízení: po skoku pózy je v journalu řádek „grid smazan“ s důvodem"
-        stav: otevreno
+      - co: "Ověřit na zařízení: po skoku pózy je v journalu řádek „grid smazan“ s důvodem — `20261231-132556.rec`: 13:50:49 „skok pozy - kurz 6.8 deg … -> grid smazan (celkem 1)“"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: occupancy-and-local-planning.md
         cesta: doc/occupancy-and-local-planning.md
@@ -11778,7 +11791,7 @@ temata:
     oblast: hw
     nazev: VN100 je po složení robotu vzhůru nohama — nový registr 26 a převod kalibrace magnetometru
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-12-25
     vyreseno: 2026-12-25
     popis: >
@@ -11798,8 +11811,9 @@ temata:
       - co: "Změnit `MagCalResult.FluToSensor` a `MagCalVnBiasTests` na novou montáž a nasadit (1.0.358)"
         stav: hotovo
         kdy: 2026-12-25
-      - co: "Venku nová kalibrace magnetometru (`mission=magcal`); ověří i odvozený `FluToSensor`"
-        stav: otevreno
+      - co: "Venku nová kalibrace magnetometru (`mission=magcal`); ověří i odvozený `FluToSensor` — kalibrace 31. 12. 2026 a jízda `20261231-132556.rec`: `IMU − GPS kurz` p50 1,9°, sd 2,7–3,5°, harmonické 0,7° a 0,5°"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: imu-and-frames.md
         cesta: doc/imu-and-frames.md
@@ -11810,7 +11824,7 @@ temata:
     oblast: hw
     nazev: Po složení robotu jedou kola na povel „vzad“ dopředu
     druh: vada
-    stav: v-kodu
+    stav: hotovo
     nalezeno: 2026-12-25
     vyreseno: 2026-12-25
     popis: >
@@ -11835,8 +11849,9 @@ temata:
       - co: "Ověřit směr s koly ve vzduchu: přímý povel `VAR 3` +46 (0,1 m/s, 2 s) roztočil obě kola dopředu (autor), se znaménky nového driveru +198 / +198 mm, proud do 0,4 A"
         stav: hotovo
         kdy: 2026-12-25
-      - co: "Ověřit krátkou jízdou po zemi pod runtime (směr, zatáčení, odometrie)"
-        stav: otevreno
+      - co: "Ověřit krátkou jízdou po zemi pod runtime (směr, zatáčení, odometrie) — `20261231-132556.rec`: 7 km autonomně, směr, zatáčení i odometrie sedí"
+        stav: hotovo
+        kdy: 2027-01-01
     odkazy:
       - text: SDC2160Ex.cs
         cesta: Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs
@@ -11914,7 +11929,10 @@ temata:
       - co: "Zapsat do `Profile.Rozchod`; `FootprintRadiusM` 0,3 m stačí (polovina šířky je 0,22 m)"
         stav: hotovo
         kdy: 2026-12-30
-      - co: "Po jízdě znovu `gyrokola` (poměr má vyjít kolem 1,00–1,03) a `odometer` pro valivý poloměr"
+      - co: "Po jízdě znovu `gyrokola` (poměr má vyjít kolem 1,00–1,03) a `odometer` pro valivý poloměr — poloměr změřen (`hw-prumer-kola-verze-800`). Rozchod `20261231-132556.rec` nerozhodl: jen 12 větších zatáček, většinou otočky o 180° s prokluzem, kola / gyro p50 1,06"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Přeměřit rozchod nad jízdou s více zatáčkami za jízdy (ne otočkami na místě), `gyrokola`; zapsat do `Profile.Rozchod`, jen když vyjde jinak"
         stav: otevreno
     odkazy:
       - text: hardware.md
@@ -11978,4 +11996,176 @@ temata:
       - text: plan-bms-jbd.md
         cesta: doc/plan-bms-jbd.md
     devlog: [2026-12-26]
+    ceka_na: []
+
+  - id: nast-otevreni-velkeho-zaznamu
+    oblast: nastroje
+    nazev: File → Open nic nedělalo a otevření hodinového záznamu na 9–17 s zamrazilo okno
+    druh: vada
+    stav: hotovo
+    nalezeno: 2026-12-31
+    vyreseno: 2026-12-31
+    popis: >
+      Autor po jízdě 31. 12. 2026 hlásil, že otevření záznamu padá na chybě. *File → Open* byla prázdná
+      metoda s TODO: po kliknutí se jen zavřelo menu a Avalonia vypsala neškodné „PlatformImpl is null,
+      couldn't handle input“. Přes *Runtime → View…* se záznam `20261231-132556.rec` (109 GB, 1,26 mil.
+      zpráv) otevřel, ale okno na 9–17 s zamrzlo bez hlášky, protože `MessageIndex.Read` se na každou
+      položku ptal systému na délku souboru.
+    kroky:
+      - co: Délku souboru číst jednou a sdílet jména zpráv (8,4–9,8 s → 0,9–1,5 s, položky shodné)
+        stav: hotovo
+        kdy: 2026-12-31
+      - co: Selhání otevření hlásit do `Trace` a neotevírat prázdné pohledy
+        stav: hotovo
+        kdy: 2026-12-31
+      - co: "*File → Open…* napojit na stejný příkaz jako *Runtime → View…*"
+        stav: hotovo
+        kdy: 2026-12-31
+    odkazy:
+      - text: record-replay.md
+        cesta: doc/record-replay.md
+    devlog: [2026-12-31]
+    ceka_na: []
+
+  - id: prov-zaznam-vynechava-snimky
+    oblast: provoz
+    nazev: "Dlouhý záznam vynechával čtvrtinu snímků z kamer"
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2027-01-01
+    vyreseno: 2027-01-01
+    popis: >
+      Autor viděl ve videu z `20261231-132556.rec`, že se obraz seká a mapa jede dál. Snímky v
+      záznamu chybí: asi od 1 000. s (po ~28 GB) je každých 5 s mezera 0,7–2,9 s u obou kamer
+      současně, celkem 419 mezer a 26–28 % snímků. IMU ani motory mezery nemají a robot plánoval dál,
+      řízení to neovlivnilo. Perioda 5 s je `fsync` záznamu, který běžel na vlákně zápisu; pool osmi
+      kopií snímků stačil na ~0,4 s a zbytek se zahodil bez hlášky. Proč se `fsync` zpomalil až po
+      ~28 GB, změřené není (domněnka: zaplněná rychlá cache disku).
+    kroky:
+      - co: "Příčina ze záznamu (mezery kamer proti ostatním senzorům a periodě `fsync`)"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "`fsync` mimo vlákno zápisu, pool 64 kopií (~100 MB), zahozený snímek se hlásí do Trace; test"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Ověřit na zařízení záznamem delším než 20 min: žádné mezery kamer nad 0,5 s, v Trace žádné „zapis nestiha“, paměť procesu"
+        stav: otevreno
+    odkazy:
+      - text: RecordingTarget.cs
+        cesta: Src/ARBot.Common/Communication/RecordingTarget.cs
+      - text: record-replay.md
+        cesta: doc/record-replay.md
+    devlog: [2027-01-01]
+    ceka_na: []
+
+  - id: hw-prumer-kola-verze-800
+    oblast: hw
+    nazev: "Poloměr kola verze 800 byl v `Profile` o 2,5 % malý"
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2027-01-01
+    vyreseno: 2027-01-01
+    popis: >
+      Robot jel dál, než měl. V `20261231-132556.rec` je GPS vždy před pózou, rozchod roste k otočce
+      až na 18 m a po ní změní znaménko. Kola / tětiva GPS p50 0,975 (`posegps`, 538 oken po 30 s),
+      tětivy 50, 100 a 200 m dávají 1,0245–1,0255. Rychlost z GPS (Doppler) dává jen 1,011–1,021,
+      takže chyba určení je do ~1 %. Činitel stlačení pneumatiky 0,923 → 0,946, poloměr 79,3 → 81,3
+      mm. Měřítko je z jediné jízdy při ~10 °C. Pravděpodobná příčina (autor 1. 1. 2027): verze 800
+      dostala nové pláště, staré byly po letech nejspíš měkčí a pod vahou robotu se víc stlačily.
+    kroky:
+      - co: "Změřit poloměr proti GPS dvěma nezávislými výpočty"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "`Profile.WheelRadius` 0,085944 · 0,946"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Ověřit na další jízdě: `posegps` kola / tětiva GPS ~1,00, robot zastavuje v cíli"
+        stav: otevreno
+    odkazy:
+      - text: Profile.cs
+        cesta: Src/ARBot.Common/Configuration/Profile.cs
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2027-01-01]
+    ceka_na: []
+
+  - id: hw-brzdova-svetla-cela
+    oblast: hw
+    nazev: "Při brzdění svítily vzadu jen dvě krajní LED"
+    druh: vada
+    stav: v-kodu
+    nalezeno: 2027-01-01
+    vyreseno: 2027-01-01
+    popis: >
+      Převzaté z ARBot2: brzda patřila dvěma vnějším LED z pětice, vnitřní tři couvání. Autor si toho
+      všiml při jízdě 31. 12. 2026. Teď svítí celá pětice; na straně, kde bliká blinkr, a při couvání
+      zůstávají červené dvě krajní.
+    kroky:
+      - co: "Celá pětice při brzdění, test"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Zkontrolovat na robotu, i brzdu spolu s blinkrem"
+        stav: otevreno
+    odkazy:
+      - text: NeoPixelProcessor.cs
+        cesta: Src/ARBot.Runtime/Robot/NeoPixelProcessor.cs
+    devlog: [2027-01-01]
+    ceka_na: []
+
+  - id: hw-nouzove-zastaveni-preskakuje
+    oblast: hw
+    nazev: "Nouzové zastavení za jízdy samo přeskakuje (zoxidované kontakty tlačítka)"
+    druh: vada
+    stav: otevreno
+    nalezeno: 2027-01-01
+    vyreseno: null
+    popis: >
+      V `20261231-132556.rec` hlásí motorová jednotka 554 sepnutí nouzového zastavení, 429 z nich
+      trvá jediný rámec (do 0,05 s) a 77 do 0,5 s; 545 přišlo za jízdy nad 0,3 m/s. Tak krátce
+      tlačítko nikdo nedrží. Dřívější jízdy to nemají (1. 10. 0 sepnutí na 3,2 km, 29. 12. 0 na 242
+      m, 25. 9. 2 dlouhá). Příčina (autor 1. 1. 2027, známý problém): tlačítko je výkonové a signálový
+      proud vstupu je malý, takže se kontakty neočistí, zoxidují a občas vypadnou. Průchod ~5 A oxid
+      vypálí a kontakt pak nějaký čas funguje. 12 z 23 stání delších než 2 s má do 5 s před sebou
+      krátké sepnutí. Souvislost s otřesy z IMU nevyšla (|a| před sepnutím p50
+      9,1 proti 8,2 m/s² náhodně). Vstup je aktivní v nule, přerušený vodič tedy robota zastaví
+      (bezpečná strana). Které dlouhé zastavení udělal člověk, ze záznamu poznat nejde.
+    kroky:
+      - co: "Změřit délky a rozložení sepnutí, porovnat se staršími jízdami"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Najít příčinu (autor: oxidace výkonových kontaktů při malém signálovém proudu)"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "Vypálit oxid proudem ~5 A (vodič předtím odpojit od vstupu DI3) a ověřit záznamem jízdy, že krátká sepnutí zmizela"
+        stav: otevreno
+      - co: "Autor: zvážit trvalé řešení, např. kontakt určený pro malé proudy, nebo větší proud kontaktem"
+        stav: otevreno
+    odkazy:
+      - text: SDC2160Ex.cs
+        cesta: Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2027-01-01]
+    ceka_na: []
+
+  - id: nast-analyze-grid-odom
+    oblast: nastroje
+    nazev: "`ARBot.Analyze zasek` a `okluze` spadnou na záznamu s `localframe=odom`"
+    druh: vada
+    stav: otevreno
+    nalezeno: 2027-01-01
+    vyreseno: null
+    popis: >
+      Oba rozbory staví `OccupancyGrid` z gridu převedeného do světa, a ten nemá velikost mocniny
+      dvou („Size musi byt mocnina dvou, je 360“). Nalezeno nad `20261231-132556.rec`; dotčené jsou
+      všechny záznamy s výchozí odometrickou soustavou.
+    kroky:
+      - co: "Rozbory počítat v odometrické soustavě, nebo grid převzorkovat na mocninu dvou"
+        stav: otevreno
+    odkazy:
+      - text: ZasekReport.cs
+        cesta: Src/ARBot.Analyze/ZasekReport.cs
+      - text: OkluzeReport.cs
+        cesta: Src/ARBot.Analyze/OkluzeReport.cs
+    devlog: [2027-01-01]
     ceka_na: []

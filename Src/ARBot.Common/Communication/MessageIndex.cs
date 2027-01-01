@@ -153,9 +153,21 @@ namespace ARBot.Common.Communication
         {
             var list = new List<IndexEntry>();
             truncated = false;
+            // Delka se cte JEDNOU: FileStream.Length je u souboru otevreneho pro sdileny zapis dotaz
+            // na system, a na polozku byl jeden. U hodinoveho zaznamu (1,26 mil. polozek) to s
+            // alokaci dvou retezcu na polozku drzelo UI pri otevreni ~9 s (31. 12. 2026,
+            // 20261231-132556.rec). Jmen je v zaznamu par desitek, proto se sdili.
+            long length = s.Length;
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            string Shared(string v)
+            {
+                if (names.TryGetValue(v, out string known)) return known;
+                names[v] = v;
+                return v;
+            }
             using (var br = new BinaryReader(s, encoding, leaveOpen: true))
             {
-                while (s.Position < s.Length)
+                while (s.Position < length)
                 {
                     long start = s.Position;
                     try
@@ -167,8 +179,8 @@ namespace ARBot.Common.Communication
                             Length = br.ReadInt32(),
                             CaptureTicks = br.ReadInt64(),
                             ArrivalTicks = br.ReadInt64(),
-                            MsgName = br.ReadString(),
-                            Name = br.ReadString()
+                            MsgName = Shared(br.ReadString()),
+                            Name = Shared(br.ReadString())
                         };
                         list.Add(e);
                     }
@@ -176,7 +188,7 @@ namespace ARBot.Common.Communication
                     {
                         truncated = true;
                         Trace.WriteLine($"MessageIndex: index useknuty uprostred polozky #{list.Count} "
-                                        + $"(bajt {start} z {s.Length}); nekompletni polozka zahozena.");
+                                        + $"(bajt {start} z {length}); nekompletni polozka zahozena.");
                         break;
                     }
                     catch (IOException ex)
@@ -224,10 +236,11 @@ namespace ARBot.Common.Communication
                 // typicky nuly nebo polozky ukazujici za konec dat po vypadku napajeni).
                 int valid = 0;
                 long expect = 0;
+                long dataLength = report.DataBytes;   // ne data.Length v cyklu, viz Read
                 foreach (var e in list)
                 {
                     if (e.Offset != expect || e.Length <= 0 || string.IsNullOrEmpty(e.MsgName)
-                        || e.Offset + e.Length > data.Length)
+                        || e.Offset + e.Length > dataLength)
                         break;
                     expect = e.Offset + e.Length;
                     valid++;

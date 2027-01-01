@@ -48,8 +48,11 @@ namespace ARBot.Common.Configuration
         /// <summary>
         /// Polomer kola v metrech.
         /// Druhy cinitel je konstanta urcena merenim, reprezentuje zmacknuti pneumatiky vahou robotu
+        /// <para>Verze 800: 0,946 z jizdy 31. 12. 2026 (6,8 km, kola / tetiva GPS 0,975; <c>ARBot.Analyze posegps</c>).
+        /// Verze PI a zaznamy do konce roku 2026 maji 0,923. Verze 800 ma nove plaste, stare byly po letech
+        /// nejspis mekci (predpoklad autora). Viz hw-prumer-kola-verze-800.</para>
         /// </summary>
-        public static double WheelRadius = 0.085944 * 0.923;
+        public static double WheelRadius = 0.085944 * 0.946;
 #if true   //rychly motor: MY36GP-555, 12 V, 296 ot/min (katalog, naprazdno) - viz doc/hardware.md "Pohon"
         /// <summary>
         /// Prevodovy pomer prevodovky

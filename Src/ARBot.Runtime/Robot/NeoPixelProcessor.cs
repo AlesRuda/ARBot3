@@ -135,15 +135,18 @@ namespace ARBot.Robot
         /// </summary>
         /// <param name="idx">Globalni citac kroku animace (pro strídani pri EmergencyStop).</param>
         /// <param name="val">Faze bezici stopy blikace (0..9); mimo aktivni okno LED sviti oranzove.</param>
-        /// <param name="lightIdx">Poradi LED v ramci petice zadniho svetla (0..4).</param>
+        /// <param name="lightIdx">Poradi LED v ramci petice zadniho svetla (0..4), 0 je vnitrni.</param>
+        /// <param name="blinking">Blika tahle strana?</param>
         /// <returns>Vyslednou barvu LED.</returns>
-        private Color RearColor(int idx, int val, int lightIdx)
+        internal Color RearColor(int idx, int val, int lightIdx, bool blinking)
         {
             // Nouzove zastaveni: strídani cervene a modre po sousednich LED (efekt "majaku").
             if(EmergencyStop)
                 return ((lightIdx+idx) % 2) == 0 ? BreakColor : FrontBlueColor;
-            // Zakladni barva LED: pri couvani bila (vnitrni LED), pri brzdeni cervena (vnejsi LED), jinak zhasnuto.
-            Color c = lightIdx < 3 && Backward ? BackwardColor : (lightIdx > 2 && Break ? BreakColor : DarkColor);
+            // Zakladni barva LED: pri couvani bila (vnitrni tri), pri brzdeni cervena, jinak zhasnuto. Brzda sviti
+            // celou petici (do 1. 1. 2027 jen dvema vnejsimi LED jako v ARBot2, autor: malo). Na strane, ktera
+            // blika, zustavaji cervene jen vnejsi dve: oranzova stopa by na cele cervene nebyla poznat.
+            Color c = lightIdx < 3 && Backward ? BackwardColor : (Break && (lightIdx > 2 || !blinking) ? BreakColor : DarkColor);
             // Blikac: dokud faze "val" neprejela pres tuto LED, sviti oranzove; jinak zakladni barva (bezici stopa).
             return BlinkerLit(val, lightIdx) ? BlinkerColor : c;
         }
@@ -253,18 +256,18 @@ namespace ARBot.Robot
                         int leftVal = leftBlinkerVal, rightVal = rightBlinkerVal;
 
                         // Pravy blikac - 5 LED v obracenem poradi (lightIdx 4..0).
-                        pixels[RightBlinkerStart] = RearColor(idx, rightBlinkerVal, 4);
-                        pixels[RightBlinkerStart + 1] = RearColor(idx, rightBlinkerVal, 3);
-                        pixels[RightBlinkerStart + 2] = RearColor(idx, rightBlinkerVal, 2);
-                        pixels[RightBlinkerStart + 3] = RearColor(idx, rightBlinkerVal, 1);
-                        pixels[RightBlinkerStart + 4] = RearColor(idx, rightBlinkerVal, 0);
+                        pixels[RightBlinkerStart] = RearColor(idx, rightBlinkerVal, 4, right);
+                        pixels[RightBlinkerStart + 1] = RearColor(idx, rightBlinkerVal, 3, right);
+                        pixels[RightBlinkerStart + 2] = RearColor(idx, rightBlinkerVal, 2, right);
+                        pixels[RightBlinkerStart + 3] = RearColor(idx, rightBlinkerVal, 1, right);
+                        pixels[RightBlinkerStart + 4] = RearColor(idx, rightBlinkerVal, 0, right);
 
                         // Levy blikac - 5 LED v prirozenem poradi (lightIdx 0..4).
-                        pixels[LeftBlinkerStart] = RearColor(idx, leftBlinkerVal, 0);
-                        pixels[LeftBlinkerStart + 1] = RearColor(idx, leftBlinkerVal, 1);
-                        pixels[LeftBlinkerStart + 2] = RearColor(idx, leftBlinkerVal, 2);
-                        pixels[LeftBlinkerStart + 3] = RearColor(idx, leftBlinkerVal, 3);
-                        pixels[LeftBlinkerStart + 4] = RearColor(idx, leftBlinkerVal, 4);
+                        pixels[LeftBlinkerStart] = RearColor(idx, leftBlinkerVal, 0, left);
+                        pixels[LeftBlinkerStart + 1] = RearColor(idx, leftBlinkerVal, 1, left);
+                        pixels[LeftBlinkerStart + 2] = RearColor(idx, leftBlinkerVal, 2, left);
+                        pixels[LeftBlinkerStart + 3] = RearColor(idx, leftBlinkerVal, 3, left);
+                        pixels[LeftBlinkerStart + 4] = RearColor(idx, leftBlinkerVal, 4, left);
 
 
                         // Posun faze blikacu jen kazdy 3. tik smycky (zpomaleni animace).

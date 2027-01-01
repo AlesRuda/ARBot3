@@ -458,12 +458,6 @@ namespace ARBot.ViewModels
         }
 
         [RelayCommand]
-        private void Open()
-        {
-            // TODO: implementovat otevreni
-        }
-
-        [RelayCommand]
         private void Save()
         {
             // TODO: implementovat ulozeni
@@ -612,13 +606,20 @@ namespace ARBot.ViewModels
                         file = picks[0].Path?.LocalPath;
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"View: vyber zaznamu selhal: {ex}"); }
 
             if (string.IsNullOrEmpty(file))
                 return;
 
             try { ARBotRuntime.Current.Start(ARBot.Robot.Mode.View, file); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            catch (Exception ex)
+            {
+                // Trace, ne Debug (v Release by po chybe nezustala stopa), a prazdne pohledy se
+                // neoteviraji - vypadaly by jako otevreny zaznam bez dat.
+                System.Diagnostics.Trace.WriteLine($"View: zaznam {file} nejde otevrit: {ex}");
+                RefreshRuntimeCommands();
+                return;
+            }
             RefreshRuntimeCommands();
 
             // Po startu View otevri navigacni nastroj (krok 9), obrazovy dokument i robot-centricky pohled.

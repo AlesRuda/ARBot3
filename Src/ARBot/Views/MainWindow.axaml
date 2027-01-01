@@ -19,7 +19,9 @@
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="File">
-                <MenuItem Header="Open" Command="{Binding OpenCommand}"/>
+                <!-- Tyz prikaz jako Runtime -> View…; do 31. 12. 2026 tu byla prazdna metoda. -->
+                <MenuItem Header="Open…" Command="{Binding ViewModeCommand}"
+                          ToolTip.Tip="Otevře záznam (*.rec) k prohlížení, stejně jako Runtime → View…"/>
                 <MenuItem Header="Save" Command="{Binding SaveCommand}"/>
                 <Separator/>
                 <!-- Podnabidka: jak oddelit GPS a fuzi. Rada prohlizecu GPX ukaze jen prvni stopu

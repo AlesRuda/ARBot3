@@ -39,6 +39,44 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 
 ---
 
+## 2027-01-01
+
+- **Rozbor dlouhé jízdy 31. 12. 2026** (`records/AR800/20261231-132556.rec`, Track v Modřanech, regulérní
+  pokus do [Robotour Marathonu](https://robotika.cz/competitions/robotour/marathon-5kmh/cs); výsledek se hlásí
+  odkazem na GPS trasu a video, [trasa na OSM](https://www.openstreetmap.org/user/Ales%20Ruda/traces/12555461), [video](https://youtu.be/uMpTSZLUT4c)): 7,0 km podle GPS za 72,5 min, 5 km za 51,7 min, nejlepší hodina 5,84 km, 34 Wh.
+  Žádné uváznutí, žádné uzavření hrany, `GoalUnsafe` 0 z 82 019 plánů.
+- **Seká se obraz, mapa jede:** snímky chybí v záznamu, vykreslování je v pořádku. `fsync` na vlákně
+  zápisu se od ~28 GB protáhl až na 2,9 s. Opraveno v kódu, na zařízení neběželo
+  (`prov-zaznam-vynechava-snimky`).
+- **Poloměr kola +2,5 %** (činitel 0,923 → 0,946): kola / tětiva GPS 0,975. Doppler dává jen +1,1 až
+  2,1 %, takže ověřit další jízdou. Autor: nové pláště, staré byly nejspíš měkčí (`hw-prumer-kola-verze-800`).
+- **Brzdová světla** svítí celou pěticí (`hw-brzdova-svetla-cela`), na robotu neověřeno.
+- ⚠️ **Nouzové zastavení za jízdy samo přeskakuje:** 554 sepnutí, 429 z nich na jediný rámec; starší jízdy
+  to nemají. Autor: známý problém, výkonové kontakty tlačítka při malém signálovém proudu oxidují; ~5 A oxid
+  vypálí a kontakt pak nějaký čas funguje (`hw-nouzove-zastaveni-preskakuje`).
+- **Registr:** podle záznamu uzavřeno 10 témat, 5 nových. Pomalé plány po probuzení běží na malých
+  jádrech (p50 47,9 proti 13,4 ms), rozhodnutí o připnutí je na autorovi (`lp-vykon-retezu-na-arm`).
+  `zasek` a `okluze` na záznamu s `localframe=odom` padají (`nast-analyze-grid-odom`).
+- **Web:** článek [jizda-2026-12-31.html](../web/pages/jizda-2026-12-31.html) s grafy dráhy a rychlosti.
+
+## 2026-12-31
+
+- **Příprava na jízdu v Modřanech:** `config/pi-provoz.cfg` přepnutý na `OSM/modrany2.osm` a
+  `OSM/modrany2.track`, `maxspeed=` 0,8 → **1,7** m/s (jako před přestavbou). Nahráno na robota
+  a služba restartována; profil i mapa se načetly, obě D435 běží po USB 2. **Nejelo se:** 1,7 m/s
+  s verzí 800 a s kamerami na 15 sn/s venku ještě neběželo (`prov-usb2-kamery-venku`).
+  Nasazen i aktuální program: do té doby měl robot binárku se starým rozchodem kol 0,41 m
+  (`hw-rozchod-verze-800`).
+- **Otevření záznamu** (`nast-otevreni-velkeho-zaznamu`): autor po testovací jízdě hlásil, že otevření
+  padá na chybě. **File → Open byla od začátku prázdná metoda s TODO**; po kliknutí se jen zavřelo menu
+  a do *Debug output* spadla hláška Avalonie „PlatformImpl is null, couldn't handle input“, která
+  vypadala jako příčina. Poznalo se to z výpisu paměti běžící aplikace (příkaz *View* se vůbec
+  nespustil). *Open…* teď dělá totéž co *Runtime → View…*. Cestou se našlo, že nad
+  `20261231-132556.rec` (109 GB, 1,26 mil. zpráv) okno při otevření na 9–17 s zamrzne:
+  čtení indexu se na každou položku ptalo systému na délku souboru.
+  Index se teď čte **0,9–1,5 s** místo 8,4–9,8 s, položky jsou shodné. Když otevření selže, jde důvod
+  do `Trace` a prázdné pohledy se neotevřou.
+
 ## 2026-12-30
 
 - **Změřeno na robotu:** GPS ruší **USB 3 linka** kamer, ne kamery samy (`hw-gps-slaba-po-prestavbe`,

@@ -38,6 +38,8 @@ namespace ARBot.Common.Communication
         private readonly TimeSpan? durableInterval;
         private DateTime lastSync = DateTime.MinValue;
         private int durableSyncs;
+        // Prubezny fsync bezi MIMO vlakno zapisu (viz SyncInBackground); null = zadny nebezi.
+        private System.Threading.Tasks.Task pendingSync;
 
         // Per-typ retence: limits = konfigurovane limity (typ mimo mapu = neomezeny),
         // inflight = aktualni pocet zprav daneho typu ve fronte + prave zpracovavanych.
@@ -48,7 +50,10 @@ namespace ARBot.Common.Communication
         // Vlastni pool kopii surovych snimku (krok 4): CameraFrame nese poolovane capture buffery kamery,
         // ktere se serializuji az POZDEJI na vlakne recorderu. V Post() (na vlakne producenta = tik) si
         // proto porizeme stabilni kopii; po zapisu (Consume) ji vratime. Vycerpani = best-effort drop.
-        private readonly CameraFramePool framePool = new CameraFramePool(8);
+        // 64 slotu = ~3 s dvou kamer po 10 sn/s (~100 MB, alokuji se az pri potrebe). Do 1. 1. 2027 jich
+        // bylo 8 (~0,4 s) a kazde delsi zdrzeni disku snimky vynechalo, viz prov-zaznam-vynechava-snimky.
+        internal const int FramePoolSlots = 64;
+        private readonly CameraFramePool framePool = new CameraFramePool(FramePoolSlots);
 
         /// <summary>Skrcena hlaska o snimku vynechanem kvuli roztrzene kopii (13. 10. 2026) - jinak by byla
         /// mezera v zaznamu bez vysvetleni.</summary>
@@ -65,7 +70,7 @@ namespace ARBot.Common.Communication
         /// <param name="durableInterval">
         /// Jak casto delat <c>fsync</c> souboru (<c>FileStream.Flush(true)</c>) pri prubeznem flushi;
         /// <c>null</c> = nikdy (jen spravovany <c>Flush()</c> do strankove cache, puvodni chovani).
-        /// Pri zastaveni se synchronizuje VZDY, kdyz je interval zadany. Plati jen pro
+        /// Prubezny bezi mimo vlakno zapisu, pri zastaveni se synchronizuje VZDY, kdyz je interval zadany. Plati jen pro
         /// <see cref="FileStream"/>. <b>Proc ne pri kazdem flushi:</b> <c>OnFlush</c> se vola po kazde
         /// davce zprav a zaznam tece az ~19 MB/s - fsync po davkach by stal vic nez zapis sam.
         /// Viz prov-zaznam-nevidet-ze-nebezi.
@@ -101,6 +106,9 @@ namespace ARBot.Common.Communication
         /// </summary>
         public long BytesWritten => System.Threading.Interlocked.Read(ref bytesWritten);
 
+        /// <summary>Snimku kamer nezaznamenanych proto, ze zapis nestihal (vycerpany pool kopii).</summary>
+        public long FramesSkipped => framePool.ExhaustedDrops;
+
         /// <summary>DIAGNOSTIKA: kolikrat se soubor synchronizoval na disk (<c>fsync</c>).</summary>
         public int DurableSyncs => System.Threading.Volatile.Read(ref durableSyncs);
 
@@ -127,6 +135,9 @@ namespace ARBot.Common.Communication
                     if (framePool.TornDrops > roztrzenoPred)
                         kopieHlasic.Hlas("RecordingTarget: roztrzena kopie snimku",
                                          $"RecordingTarget: snimek {cf.Name} nezaznamenan - kamera slot behem kopirovani prepisovala (celkem {framePool.TornDrops})");
+                    else
+                        kopieHlasic.Hlas("RecordingTarget: zapis nestiha",
+                                         $"RecordingTarget: snimek {cf.Name} nezaznamenan - zapis na disk nestiha, {FramePoolSlots} snimku uz ceka (celkem {framePool.ExhaustedDrops})");
                     return;
                 }
                 base.Post(new Envelope(copy, TimeBase.Now.Ticks));
@@ -203,7 +214,7 @@ namespace ARBot.Common.Communication
             index?.Flush();
             if (durableInterval.HasValue
                 && (TimeBase.Now - lastSync) >= durableInterval.Value)
-                Sync();
+                SyncInBackground();
         }
 
         /// <inheritdoc/>
@@ -211,7 +222,38 @@ namespace ARBot.Common.Communication
         {
             writer.Flush();
             index?.Flush();
+            // Bezici fsync dobehne driv, nez volajici soubor zavre; chyby si hlasi sam.
+            pendingSync?.Wait();
             if (durableInterval.HasValue) Sync();
+        }
+
+        /// <summary>
+        /// Prubezny <c>fsync</c> mimo vlakno zapisu. <b>Proc:</b> <c>fsync</c> ceka, az disk zapise vsechno
+        /// od minula. 31. 12. 2026 trval po ~28 GB zaznamu az 2,9 s a na vlakne zapisu tim kazdych 5 s zastavil
+        /// zaznam, takze chybela ctvrtina snimku. Zapis do strankove cache bezi pri nem dal. Nejvys jeden
+        /// najednou; kdyz predchozi jeste bezi, interval se preskoci.
+        /// </summary>
+        private void SyncInBackground()
+        {
+            if (pendingSync is { IsCompleted: false }) return;
+            lastSync = TimeBase.Now;
+            // Handle se bere TADY: vlastnost SafeFileHandle saha na stav FileStreamu, ktery patri vlaknu zapisu.
+            var hd = (data as FileStream)?.SafeFileHandle;
+            var hi = (indexStream as FileStream)?.SafeFileHandle;
+            if (hd == null && hi == null) return;
+            pendingSync = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    if (hd != null) RandomAccess.FlushToDisk(hd);
+                    if (hi != null) RandomAccess.FlushToDisk(hi);
+                    System.Threading.Interlocked.Increment(ref durableSyncs);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.WriteLine($"RecordingTarget: fsync zaznamu selhal: {ex.Message}");
+                }
+            });
         }
 
         /// <summary>

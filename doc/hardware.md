@@ -710,7 +710,7 @@ zastavením (`DI3`) a watchdogem** — brzdí se, když velikost rychlosti kles�
 hodnota). Samostatné běžné brzdění (`VAR 8`) se 6. 10. 2026 zrušilo (autor): s různou rampou pro
 rozjezd a brzdění by změna rychlosti nebyla symetrická. Jednotky
 všech ramp: **tisíciny plného rozsahu rychlosti za sekundu** (`MotorAcceleration.ToScriptUnits`,
-plný rozsah = `Profile.MaxTheoreticalSpeed` 2,16 m/s); do 5. 10. sel do skriptu převod pro nativní
+plný rozsah = `Profile.MaxTheoreticalSpeed` 2,21 m/s, do 1. 1. 2027 2,16); do 5. 10. sel do skriptu převod pro nativní
 `!AC` a rampa byla 2,6× strmější, než říkal `Profile`. Hodnoty z hostitele: `MotorRamps.FromProfile()`
 = `MaxAcceleration` 0,40 / **`EmergencyDeceleration` 1,0 m/s²** (to, s čím
 robot fakticky brzdil celé září). **Nula v proměnné rampu nezmrazí**: skript dosadí výchozí hodnoty
@@ -721,7 +721,12 @@ zpomalení) před `T=`; driver ho čte a jednou za běh ohlásí do `Trace` — 
 0,40 m/s²: z 1,7 m/s ~3,6 m). Starý driver řádek `ED=` přeskočí jako `T=`.
 ✅ **Skript 2.2 je v jednotce od 11. 10. 2026** (nahrál autor; binárka 1.0.283.26181 hlásí „skript
 jednotky brzdi pri nouzovem zastaveni 1.00 m/s² (463 jednotek, shodne s nastavenim)“).
-⚠️ **Nouzové zastavení na robotu ověřit zbývá** (brzdná dráha, `ARBot.Analyze hold --estop`).
+✅ **Nouzové zastavení ověřeno za jízdy 31. 12. 2026:** brzdí 1,03 m/s², z 1,7 m/s na 1,37 m
+(`20261231-132556.rec`). Watchdog zvlášť ověřený není.
+⚠️ **Tlačítko nouzového zastavení je výkonové** (autor 1. 1. 2027): malým signálovým proudem vstupu `DI3` se
+kontakty neočistí, zoxidují a občas vypadnou. Robot pak za jízdy sám přibrzdí nebo zastaví (bezpečná strana,
+vstup je aktivní v nule). Pomáhá prohnat kontaktem ~5 A, oxid se vypálí a nějaký čas je klid; vodič
+předtím odpojit od `DI3`. Viz `hw-nouzove-zastaveni-preskakuje`.
 Kopii u driveru hlídá test `KopieSkriptuUDriveru_ShodnaSMbs`. ⚠️ Hláška „starý skript“ do
 11. 10. přišla i tehdy, když jednotka **chyběla** (počítaly se i neúspěšné rámce, po ~50 s) —
 opraveno, starší binárky ji při odpojené jednotce vypisují falešně.
@@ -852,10 +857,10 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
   Řídí je Roboteq SDC2160 (`SDC2160Ex`, skript `Src/RoboRun/RizeniDiffPodvozku.mbs`).
 - **Parametry v kódu** (`Profile.cs`, větev „rychlý motor"): převod **27 : 1**, otáčky naprázdno
   **260 ot/min** na výstupu, enkodér **16 × 4 = 64 pulzů na otáčku MOTORU** (driver ho násobí
-  převodem → 1 728 pulzů na otáčku kola), poloměr kola 0,0859 m × 0,923 (stlačení pneumatiky,
-  změřeno), rozchod 0,38 m (verze 800; PI měla 0,41, `hw-rozchod-verze-800`), strop rychlosti `maxspeed=` 1,2 m/s.
+  převodem → 1 728 pulzů na otáčku kola), poloměr kola 0,0859 m × 0,946 (stlačení pneumatiky,
+  změřeno 31. 12. 2026 na verzi 800 s novými plášti; PI měla 0,923, staré pláště byly nejspíš měkčí, `hw-prumer-kola-verze-800`), rozchod 0,38 m (verze 800; PI měla 0,41, `hw-rozchod-verze-800`), strop rychlosti `maxspeed=` 1,2 m/s.
 - ⚠️ **260 v kódu ≠ 296 v katalogu — a neměnit podle katalogu.** Z `MotorMaxRPS` vzniká
-  `MaxTheoreticalSpeed` (2,16 m/s) a to je **plný rozsah** příkazů pro motorovou jednotku: driver
+  `MaxTheoreticalSpeed` (2,21 m/s) a to je **plný rozsah** příkazů pro motorovou jednotku: driver
   posílá rychlost jako tisíciny `MaxTheoreticalSpeed` a z ní počítá i jednotky ramp
   (`MotorAcceleration.ToScriptUnits`). Hodnota tedy musí sedět na **maximální otáčky nastavené
   v Robotequ** (MXRPM v uzavřené smyčce rychlosti), ne na štítek motoru — jinak se rozjede škála

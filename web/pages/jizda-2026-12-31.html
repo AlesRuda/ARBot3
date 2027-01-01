@@ -1,0 +1,138 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARBot – Sedm kilometrů na jeden zátah</title>
+<link rel="icon" href="../assets/img/arbot-logo.png">
+<link rel="preload" href="../assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/newsreader-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/archivo-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+
+<header class="sitehead">
+  <a class="brand" href="../index.html"><img src="../assets/img/arbot-logo.png" width="106" height="106" alt=""><span>ARBot</span></a>
+  <nav>
+      <a href="../index.html">Úvod</a>
+      <a href="../pages/prezentace.html">Jak to funguje</a>
+      <a href="../pages/historie.html">Historie</a>
+      <a href="../pages/umisteni-v-soutezich.html">Umístění v soutěžích</a>
+      <a href="../pages/verze.html" class="on">Verze</a>
+      <a href="../pages/technicke-clanky.html">Technické články</a>
+      <a href="../pages/kontakt.html">Kontakt</a>
+  </nav>
+</header>
+<main>
+  <div class="pagehead">
+    <p class="eyebrow">Verze 800 &middot; 31. prosince 2026</p>
+    <h1>Sedm kilometrů na jeden zátah</h1>
+    <p class="lead">Pokus do soutěže Robotour Marathon: na Silvestra jezdil robot 73 minut po cyklostezce
+       v pražských Modřanech. Pět kilometrů měl za necelých 52 minut.</p>
+  </div>
+
+<section class="first">
+  <p><a href="https://robotika.cz/competitions/robotour/marathon-5kmh/cs">Robotour Marathon</a> je výzva
+     bez pevného termínu. Jezdit se může kdykoli a po jakékoli cestě z OpenStreetMap, tým pak pošle GPS záznam a video.
+     Výzva skončí, až první robot ujede autonomně aspoň 5 km během jedné hodiny.</p>
+  <p>Robot dostal dva body na mapě vzdálené po cestě 1,14 km a jezdil mezi nimi tam a zpátky.
+     Trasu si plánoval sám, cestu i překážky sledoval dvěma kamerami.
+     GPS záznam jízdy je <a href="https://www.openstreetmap.org/user/Ales%20Ruda/traces/12555461">na OpenStreetMap</a>.</p>
+  <table class="kv">
+    <tr><td>Ujetá dráha</td><td>7,0 km (podle GPS)</td></tr>
+    <tr><td>Doba jízdy</td><td>72,5 minuty, z toho 70 v pohybu</td></tr>
+    <tr><td>Nejlepší hodina</td><td>5,84 km</td></tr>
+    <tr><td>Rychlost</td><td>5,8 km/h v průměru i se stáním, nejčastěji 6,2 km/h</td></tr>
+    <tr><td>Trasa</td><td>šest úseků po 1,14 km, pět otoček</td></tr>
+    <tr><td>Energie</td><td>34 Wh, tedy 4,9 Wh na kilometr</td></tr>
+  </table>
+</section>
+
+<figure>
+  <iframe src="https://www.youtube-nocookie.com/embed/uMpTSZLUT4c" title="ARBot: Robotour Maraton 2026"
+    style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:3px;background:#000"
+    loading="lazy" allowfullscreen></iframe>
+  <figcaption><a href="https://www.youtube.com/watch?v=uMpTSZLUT4c">ARBot: Robotour Maraton 2026</a> &mdash; celá jízda 10&times; zrychleně,
+    rozjezd, poslední otočka a dojezd skutečnou rychlostí.</figcaption>
+</figure>
+
+<figure>
+  <img src="../assets/img/jizda-800-kamery.jpg" width="1016" height="320" alt="Pohled levé a pravé kamery robotu: asfaltová cyklostezka s přerušovanou čárou, vpravo kamenitý břeh a řeka">
+  <figcaption><b>Co robot viděl</b> ve 14:12, obraz levé a pravé kamery vedle sebe. Vpravo je Vltava.</figcaption>
+</figure>
+
+<section>
+  <h2>Pět kilometrů za hodinu s rezervou</h2>
+  <p>Robot jel skoro celou dobu rychlostí, na kterou byl nastavený, tedy 1,7 m/s.</p>
+</section>
+
+<figure>
+  <div class="diagram"><svg viewBox="0 0 960 380" role="img" aria-label="Ujetá vzdálenost v čase: 5 km za 51,7 minuty, celkem 7,0 km za 72,5 minuty">
+<g font-family="Archivo,Arial,sans-serif" font-size="13" fill="var(--muted)"><line x1="70" y1="330" x2="930" y2="330" stroke="var(--line)"/><text x="60" y="334" text-anchor="end">0</text><line x1="70" y1="288" x2="930" y2="288" stroke="var(--line)"/><text x="60" y="292" text-anchor="end">1</text><line x1="70" y1="246" x2="930" y2="246" stroke="var(--line)"/><text x="60" y="250" text-anchor="end">2</text><line x1="70" y1="204" x2="930" y2="204" stroke="var(--line)"/><text x="60" y="208" text-anchor="end">3</text><line x1="70" y1="162" x2="930" y2="162" stroke="var(--line)"/><text x="60" y="166" text-anchor="end">4</text><line x1="70" y1="120" x2="930" y2="120" stroke="var(--line)"/><text x="60" y="124" text-anchor="end">5</text><line x1="70" y1="78" x2="930" y2="78" stroke="var(--line)"/><text x="60" y="82" text-anchor="end">6</text><line x1="70" y1="36" x2="930" y2="36" stroke="var(--line)"/><text x="60" y="40" text-anchor="end">7</text><text x="70" y="350" text-anchor="middle">0</text><text x="186" y="350" text-anchor="middle">10</text><text x="302" y="350" text-anchor="middle">20</text><text x="418" y="350" text-anchor="middle">30</text><text x="534" y="350" text-anchor="middle">40</text><text x="650" y="350" text-anchor="middle">50</text><text x="766" y="350" text-anchor="middle">60</text><text x="882" y="350" text-anchor="middle">70</text><text x="916.8" y="368" text-anchor="end">minut od startu</text><text x="60" y="22" text-anchor="end">km</text>
+<line x1="70" y1="330" x2="911" y2="76.2" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="696.4" y="175">tempo 5 km/h</text>
+<polyline points="70,330 75.8,327.9 81.6,325.7 87.4,323.5 93.2,321.3 99,319.1 104.8,317 110.6,314.8 116.4,312.6 122.2,310.4 128,308.2 133.8,306 139.6,303.8 145.4,301.6 151.2,299.4 157,297.2 162.8,295.1 168.6,292.9 174.4,290.9 180.2,289.2 186,287.6 191.8,285.4 197.6,283.2 203.4,281.6 209.2,279.4 215,277.3 220.8,275.1 226.6,272.9 232.4,271.3 238.2,269.7 244,267.9 249.8,267.5 255.6,266.3 261.4,264.6 267.2,262.4 273,260.6 278.8,258.6 284.6,256.4 290.4,254.6 296.2,252.5 302,250.3 307.8,249.5 313.6,248.9 319.4,246.7 325.2,244.5 331,242.3 336.8,240.2 342.6,238 348.4,235.8 354.2,233.7 360,232 365.8,229.9 371.6,227.7 377.4,225.5 383.2,223.3 389,221.1 394.8,218.9 400.6,216.7 406.4,214.6 412.2,212.8 418,210.6 423.8,208.5 429.6,206.3 435.4,204.5 441.2,202.3 447,200.1 452.8,197.9 458.6,195.7 464.4,194 470.2,191.9 476,189.7 481.8,187.5 487.6,185.4 493.4,183.7 499.2,182 505,180.2 510.8,178.1 516.6,175.9 522.4,173.7 528.2,171.5 534,169.3 539.8,167.5 545.6,165.3 551.4,163.1 557.2,160.9 563,158.7 568.8,156.6 574.6,154.4 580.4,152.2 586.2,150.1 592,148.1 597.8,145.9 603.6,143.8 609.4,141.6 615.2,139.5 621,137.6 626.8,135.5 632.6,134 638.4,131.8 644.2,129.6 650,127.5 655.8,125.3 661.6,123.1 667.4,120.9 673.2,118.7 679,116.5 684.8,114.3 690.6,112.1 696.4,110 702.2,107.8 708,105.6 713.8,103.8 719.6,101.6 725.4,99.4 731.2,97.2 737,95 742.8,92.9 748.6,90.7 754.4,88.5 760.2,86.4 766,85 771.8,83.6 777.6,81.4 783.4,79.2 789.2,77.1 795,74.9 800.8,72.7 806.6,71.1 812.4,68.9 818.2,66.8 824,64.6 829.8,62.5 835.6,61 841.4,58.8 847.2,57.2 853,55.6 858.8,53.7 864.6,51.5 870.4,49.4 876.2,47.3 882,45.1 887.8,43 893.6,40.8 899.4,38.6 905.2,36.7 911,36.3" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><circle cx="669.7" cy="120" r="5"/><circle cx="911" cy="36.2" r="5"/></g>
+<g fill="var(--ink)" text-anchor="end"><text x="659.7" y="110">5 km za 51,7 min</text><text x="901" y="28.2">7,0 km</text></g></g><rect x="64.2" y="30" width="11.6" height="300" fill="transparent"><title>0. minuta: 0,00 km</title></rect><rect x="75.8" y="30" width="11.6" height="300" fill="transparent"><title>1. minuta: 0,10 km</title></rect><rect x="87.4" y="30" width="11.6" height="300" fill="transparent"><title>2. minuta: 0,21 km</title></rect><rect x="99" y="30" width="11.6" height="300" fill="transparent"><title>3. minuta: 0,31 km</title></rect><rect x="110.6" y="30" width="11.6" height="300" fill="transparent"><title>4. minuta: 0,41 km</title></rect><rect x="122.2" y="30" width="11.6" height="300" fill="transparent"><title>5. minuta: 0,52 km</title></rect><rect x="133.8" y="30" width="11.6" height="300" fill="transparent"><title>6. minuta: 0,62 km</title></rect><rect x="145.4" y="30" width="11.6" height="300" fill="transparent"><title>7. minuta: 0,73 km</title></rect><rect x="157" y="30" width="11.6" height="300" fill="transparent"><title>8. minuta: 0,83 km</title></rect><rect x="168.6" y="30" width="11.6" height="300" fill="transparent"><title>9. minuta: 0,93 km</title></rect><rect x="180.2" y="30" width="11.6" height="300" fill="transparent"><title>10. minuta: 1,01 km</title></rect><rect x="191.8" y="30" width="11.6" height="300" fill="transparent"><title>11. minuta: 1,11 km</title></rect><rect x="203.4" y="30" width="11.6" height="300" fill="transparent"><title>12. minuta: 1,20 km</title></rect><rect x="215" y="30" width="11.6" height="300" fill="transparent"><title>13. minuta: 1,31 km</title></rect><rect x="226.6" y="30" width="11.6" height="300" fill="transparent"><title>14. minuta: 1,40 km</title></rect><rect x="238.2" y="30" width="11.6" height="300" fill="transparent"><title>15. minuta: 1,48 km</title></rect><rect x="249.8" y="30" width="11.6" height="300" fill="transparent"><title>16. minuta: 1,52 km</title></rect><rect x="261.4" y="30" width="11.6" height="300" fill="transparent"><title>17. minuta: 1,61 km</title></rect><rect x="273" y="30" width="11.6" height="300" fill="transparent"><title>18. minuta: 1,70 km</title></rect><rect x="284.6" y="30" width="11.6" height="300" fill="transparent"><title>19. minuta: 1,79 km</title></rect><rect x="296.2" y="30" width="11.6" height="300" fill="transparent"><title>20. minuta: 1,90 km</title></rect><rect x="307.8" y="30" width="11.6" height="300" fill="transparent"><title>21. minuta: 1,93 km</title></rect><rect x="319.4" y="30" width="11.6" height="300" fill="transparent"><title>22. minuta: 2,03 km</title></rect><rect x="331" y="30" width="11.6" height="300" fill="transparent"><title>23. minuta: 2,14 km</title></rect><rect x="342.6" y="30" width="11.6" height="300" fill="transparent"><title>24. minuta: 2,24 km</title></rect><rect x="354.2" y="30" width="11.6" height="300" fill="transparent"><title>25. minuta: 2,33 km</title></rect><rect x="365.8" y="30" width="11.6" height="300" fill="transparent"><title>26. minuta: 2,44 km</title></rect><rect x="377.4" y="30" width="11.6" height="300" fill="transparent"><title>27. minuta: 2,54 km</title></rect><rect x="389" y="30" width="11.6" height="300" fill="transparent"><title>28. minuta: 2,64 km</title></rect><rect x="400.6" y="30" width="11.6" height="300" fill="transparent"><title>29. minuta: 2,75 km</title></rect><rect x="412.2" y="30" width="11.6" height="300" fill="transparent"><title>30. minuta: 2,84 km</title></rect><rect x="423.8" y="30" width="11.6" height="300" fill="transparent"><title>31. minuta: 2,95 km</title></rect><rect x="435.4" y="30" width="11.6" height="300" fill="transparent"><title>32. minuta: 3,04 km</title></rect><rect x="447" y="30" width="11.6" height="300" fill="transparent"><title>33. minuta: 3,14 km</title></rect><rect x="458.6" y="30" width="11.6" height="300" fill="transparent"><title>34. minuta: 3,24 km</title></rect><rect x="470.2" y="30" width="11.6" height="300" fill="transparent"><title>35. minuta: 3,34 km</title></rect><rect x="481.8" y="30" width="11.6" height="300" fill="transparent"><title>36. minuta: 3,44 km</title></rect><rect x="493.4" y="30" width="11.6" height="300" fill="transparent"><title>37. minuta: 3,52 km</title></rect><rect x="505" y="30" width="11.6" height="300" fill="transparent"><title>38. minuta: 3,62 km</title></rect><rect x="516.6" y="30" width="11.6" height="300" fill="transparent"><title>39. minuta: 3,72 km</title></rect><rect x="528.2" y="30" width="11.6" height="300" fill="transparent"><title>40. minuta: 3,83 km</title></rect><rect x="539.8" y="30" width="11.6" height="300" fill="transparent"><title>41. minuta: 3,92 km</title></rect><rect x="551.4" y="30" width="11.6" height="300" fill="transparent"><title>42. minuta: 4,03 km</title></rect><rect x="563" y="30" width="11.6" height="300" fill="transparent"><title>43. minuta: 4,13 km</title></rect><rect x="574.6" y="30" width="11.6" height="300" fill="transparent"><title>44. minuta: 4,23 km</title></rect><rect x="586.2" y="30" width="11.6" height="300" fill="transparent"><title>45. minuta: 4,33 km</title></rect><rect x="597.8" y="30" width="11.6" height="300" fill="transparent"><title>46. minuta: 4,43 km</title></rect><rect x="609.4" y="30" width="11.6" height="300" fill="transparent"><title>47. minuta: 4,54 km</title></rect><rect x="621" y="30" width="11.6" height="300" fill="transparent"><title>48. minuta: 4,63 km</title></rect><rect x="632.6" y="30" width="11.6" height="300" fill="transparent"><title>49. minuta: 4,72 km</title></rect><rect x="644.2" y="30" width="11.6" height="300" fill="transparent"><title>50. minuta: 4,82 km</title></rect><rect x="655.8" y="30" width="11.6" height="300" fill="transparent"><title>51. minuta: 4,93 km</title></rect><rect x="667.4" y="30" width="11.6" height="300" fill="transparent"><title>52. minuta: 5,03 km</title></rect><rect x="679" y="30" width="11.6" height="300" fill="transparent"><title>53. minuta: 5,14 km</title></rect><rect x="690.6" y="30" width="11.6" height="300" fill="transparent"><title>54. minuta: 5,24 km</title></rect><rect x="702.2" y="30" width="11.6" height="300" fill="transparent"><title>55. minuta: 5,34 km</title></rect><rect x="713.8" y="30" width="11.6" height="300" fill="transparent"><title>56. minuta: 5,44 km</title></rect><rect x="725.4" y="30" width="11.6" height="300" fill="transparent"><title>57. minuta: 5,54 km</title></rect><rect x="737" y="30" width="11.6" height="300" fill="transparent"><title>58. minuta: 5,65 km</title></rect><rect x="748.6" y="30" width="11.6" height="300" fill="transparent"><title>59. minuta: 5,75 km</title></rect><rect x="760.2" y="30" width="11.6" height="300" fill="transparent"><title>60. minuta: 5,83 km</title></rect><rect x="771.8" y="30" width="11.6" height="300" fill="transparent"><title>61. minuta: 5,92 km</title></rect><rect x="783.4" y="30" width="11.6" height="300" fill="transparent"><title>62. minuta: 6,02 km</title></rect><rect x="795" y="30" width="11.6" height="300" fill="transparent"><title>63. minuta: 6,13 km</title></rect><rect x="806.6" y="30" width="11.6" height="300" fill="transparent"><title>64. minuta: 6,22 km</title></rect><rect x="818.2" y="30" width="11.6" height="300" fill="transparent"><title>65. minuta: 6,32 km</title></rect><rect x="829.8" y="30" width="11.6" height="300" fill="transparent"><title>66. minuta: 6,41 km</title></rect><rect x="841.4" y="30" width="11.6" height="300" fill="transparent"><title>67. minuta: 6,49 km</title></rect><rect x="853" y="30" width="11.6" height="300" fill="transparent"><title>68. minuta: 6,58 km</title></rect><rect x="864.6" y="30" width="11.6" height="300" fill="transparent"><title>69. minuta: 6,68 km</title></rect><rect x="876.2" y="30" width="11.6" height="300" fill="transparent"><title>70. minuta: 6,78 km</title></rect><rect x="887.8" y="30" width="11.6" height="300" fill="transparent"><title>71. minuta: 6,89 km</title></rect><rect x="899.4" y="30" width="11.6" height="300" fill="transparent"><title>72. minuta: 6,98 km</title></rect></svg></div>
+  <figcaption><b>Ujetá vzdálenost.</b> Přerušovaná čára je tempo 5 km/h.</figcaption>
+</figure>
+
+<section>
+  <table class="kv">
+    <tr><td>1. km</td><td>9:54 od startu, kilometr za 9:54</td></tr>
+    <tr><td>2. km</td><td>21:39 od startu, kilometr za 11:45</td></tr>
+    <tr><td>3. km</td><td>31:36 od startu, kilometr za 9:56</td></tr>
+    <tr><td>4. km</td><td>41:44 od startu, kilometr za 10:08</td></tr>
+    <tr><td>5. km</td><td>51:42 od startu, kilometr za 9:57</td></tr>
+    <tr><td>6. km</td><td>61:47 od startu, kilometr za 10:05</td></tr>
+  </table>
+  <p>Nejpomalejší byl druhý kilometr. Připadla na něj dvě nejdelší stání, 28 a 24 sekund, a několik kratších.</p>
+</section>
+
+<figure>
+  <div class="diagram"><svg viewBox="0 0 960 300" role="img" aria-label="Průměrná rychlost v jednotlivých minutách jízdy v km/h">
+<g font-family="Archivo,Arial,sans-serif" font-size="13" fill="var(--muted)"><line x1="70" y1="250" x2="930" y2="250" stroke="var(--line)"/><text x="60" y="254" text-anchor="end">0</text><line x1="70" y1="190" x2="930" y2="190" stroke="var(--line)"/><text x="60" y="194" text-anchor="end">2</text><line x1="70" y1="130" x2="930" y2="130" stroke="var(--line)"/><text x="60" y="134" text-anchor="end">4</text><line x1="70" y1="70" x2="930" y2="70" stroke="var(--line)"/><text x="60" y="74" text-anchor="end">6</text><text x="60" y="22" text-anchor="end">km/h</text><text x="70" y="270" text-anchor="middle">0</text><text x="186" y="270" text-anchor="middle">10</text><text x="302" y="270" text-anchor="middle">20</text><text x="418" y="270" text-anchor="middle">30</text><text x="534" y="270" text-anchor="middle">40</text><text x="650" y="270" text-anchor="middle">50</text><text x="766" y="270" text-anchor="middle">60</text><text x="882" y="270" text-anchor="middle">70</text><text x="916.8" y="288" text-anchor="end">minut od startu</text>
+<g fill="var(--accent)"><path d="M71.2 250V70.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>1. minuta: 6,1 km/h</title></path><path d="M82.8 250V65.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>2. minuta: 6,3 km/h</title></path><path d="M94.4 250V66.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>3. minuta: 6,3 km/h</title></path><path d="M106 250V66.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>4. minuta: 6,3 km/h</title></path><path d="M117.6 250V66.6q0 -4 4 -4h1.2q4 0 4 4V250z"><title>5. minuta: 6,2 km/h</title></path><path d="M129.2 250V65.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>6. minuta: 6,3 km/h</title></path><path d="M140.8 250V65.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>7. minuta: 6,3 km/h</title></path><path d="M152.4 250V66.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>8. minuta: 6,2 km/h</title></path><path d="M164 250V74.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>9. minuta: 6,0 km/h</title></path><path d="M175.6 250V112.8q0 -4 4 -4h1.2q4 0 4 4V250z"><title>10. minuta: 4,7 km/h</title></path><path d="M187.2 250V67.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>11. minuta: 6,2 km/h</title></path><path d="M198.8 250V91.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>12. minuta: 5,4 km/h</title></path><path d="M210.4 250V67.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>13. minuta: 6,2 km/h</title></path><path d="M222 250V90.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>14. minuta: 5,4 km/h</title></path><path d="M233.6 250V108.6q0 -4 4 -4h1.2q4 0 4 4V250z"><title>15. minuta: 4,8 km/h</title></path><path d="M245.2 250V187.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>16. minuta: 2,2 km/h</title></path><path d="M256.8 250V88.4q0 -4 4 -4h1.2q4 0 4 4V250z"><title>17. minuta: 5,5 km/h</title></path><path d="M268.4 250V88.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>18. minuta: 5,5 km/h</title></path><path d="M280 250V85.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>19. minuta: 5,6 km/h</title></path><path d="M291.6 250V67.4q0 -4 4 -4h1.2q4 0 4 4V250z"><title>20. minuta: 6,2 km/h</title></path><path d="M303.2 250V193.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>21. minuta: 2,0 km/h</title></path><path d="M314.8 250V68.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>22. minuta: 6,2 km/h</title></path><path d="M326.4 250V66.4q0 -4 4 -4h1.2q4 0 4 4V250z"><title>23. minuta: 6,3 km/h</title></path><path d="M338 250V66.4q0 -4 4 -4h1.2q4 0 4 4V250z"><title>24. minuta: 6,3 km/h</title></path><path d="M349.6 250V94.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>25. minuta: 5,3 km/h</title></path><path d="M361.2 250V65.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>26. minuta: 6,3 km/h</title></path><path d="M372.8 250V65.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>27. minuta: 6,3 km/h</title></path><path d="M384.4 250V67.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>28. minuta: 6,2 km/h</title></path><path d="M396 250V69.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>29. minuta: 6,2 km/h</title></path><path d="M407.6 250V83.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>30. minuta: 5,7 km/h</title></path><path d="M419.2 250V68.4q0 -4 4 -4h1.2q4 0 4 4V250z"><title>31. minuta: 6,2 km/h</title></path><path d="M430.8 250V82.8q0 -4 4 -4h1.2q4 0 4 4V250z"><title>32. minuta: 5,7 km/h</title></path><path d="M442.4 250V66.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>33. minuta: 6,3 km/h</title></path><path d="M454 250V85.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>34. minuta: 5,6 km/h</title></path><path d="M465.6 250V72.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>35. minuta: 6,0 km/h</title></path><path d="M477.2 250V66q0 -4 4 -4h1.2q4 0 4 4V250z"><title>36. minuta: 6,3 km/h</title></path><path d="M488.8 250V110.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>37. minuta: 4,8 km/h</title></path><path d="M500.4 250V84.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>38. minuta: 5,6 km/h</title></path><path d="M512 250V66.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>39. minuta: 6,3 km/h</title></path><path d="M523.6 250V67q0 -4 4 -4h1.2q4 0 4 4V250z"><title>40. minuta: 6,2 km/h</title></path><path d="M535.2 250V80.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>41. minuta: 5,8 km/h</title></path><path d="M546.8 250V66q0 -4 4 -4h1.2q4 0 4 4V250z"><title>42. minuta: 6,3 km/h</title></path><path d="M558.4 250V70.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>43. minuta: 6,1 km/h</title></path><path d="M570 250V66.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>44. minuta: 6,3 km/h</title></path><path d="M581.6 250V76.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>45. minuta: 5,9 km/h</title></path><path d="M593.2 250V69q0 -4 4 -4h1.2q4 0 4 4V250z"><title>46. minuta: 6,2 km/h</title></path><path d="M604.8 250V70.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>47. minuta: 6,1 km/h</title></path><path d="M616.4 250V82.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>48. minuta: 5,7 km/h</title></path><path d="M628 250V96.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>49. minuta: 5,3 km/h</title></path><path d="M639.6 250V68.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>50. minuta: 6,2 km/h</title></path><path d="M651.2 250V65.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>51. minuta: 6,3 km/h</title></path><path d="M662.8 250V66.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>52. minuta: 6,3 km/h</title></path><path d="M674.4 250V66.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>53. minuta: 6,3 km/h</title></path><path d="M686 250V67.6q0 -4 4 -4h1.2q4 0 4 4V250z"><title>54. minuta: 6,2 km/h</title></path><path d="M697.6 250V67.6q0 -4 4 -4h1.2q4 0 4 4V250z"><title>55. minuta: 6,2 km/h</title></path><path d="M709.2 250V81.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>56. minuta: 5,8 km/h</title></path><path d="M720.8 250V67.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>57. minuta: 6,2 km/h</title></path><path d="M732.4 250V68.6q0 -4 4 -4h1.2q4 0 4 4V250z"><title>58. minuta: 6,2 km/h</title></path><path d="M744 250V67.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>59. minuta: 6,2 km/h</title></path><path d="M755.6 250V102.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>60. minuta: 5,1 km/h</title></path><path d="M767.2 250V99.2q0 -4 4 -4h1.2q4 0 4 4V250z"><title>61. minuta: 5,2 km/h</title></path><path d="M778.8 250V69.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>62. minuta: 6,2 km/h</title></path><path d="M790.4 250V66.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>63. minuta: 6,3 km/h</title></path><path d="M802 250V90.6q0 -4 4 -4h1.2q4 0 4 4V250z"><title>64. minuta: 5,4 km/h</title></path><path d="M813.6 250V71.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>65. minuta: 6,1 km/h</title></path><path d="M825.2 250V97.7q0 -4 4 -4h1.2q4 0 4 4V250z"><title>66. minuta: 5,2 km/h</title></path><path d="M836.8 250V93.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>67. minuta: 5,3 km/h</title></path><path d="M848.4 250V101.1q0 -4 4 -4h1.2q4 0 4 4V250z"><title>68. minuta: 5,1 km/h</title></path><path d="M860 250V69.9q0 -4 4 -4h1.2q4 0 4 4V250z"><title>69. minuta: 6,1 km/h</title></path><path d="M871.6 250V71.5q0 -4 4 -4h1.2q4 0 4 4V250z"><title>70. minuta: 6,1 km/h</title></path><path d="M883.2 250V70.3q0 -4 4 -4h1.2q4 0 4 4V250z"><title>71. minuta: 6,1 km/h</title></path><path d="M894.8 250V76.4q0 -4 4 -4h1.2q4 0 4 4V250z"><title>72. minuta: 5,9 km/h</title></path></g></g></svg></div>
+  <figcaption><b>Průměrná rychlost po minutách.</b> Propady jsou stání a otočky na koncích trasy.</figcaption>
+</figure>
+
+<section>
+  <h2>Jízda v číslech</h2>
+  <table class="kv">
+    <tr><td>Plány dráhy</td><td>82 019, skoro 19 za sekundu</td></tr>
+    <tr><td>Objíždění překážek</td><td>asi 40krát si robot zvolil, kterou stranou samostatnou překážku objede</td></tr>
+    <tr><td>Uváznutí</td><td>žádné a ani jednou nemusel měnit trasu</td></tr>
+    <tr><td>GPS</td><td>13 až 16 družic po celou jízdu, bez jediného výpadku</td></tr>
+    <tr><td>Procesor</td><td>Orange Pi 5 Ultra vytížený v průměru z 19 %</td></tr>
+    <tr><td>Baterie</td><td>z 65 na 52 %, průměrný odběr 28 W</td></tr>
+    <tr><td>Záznam</td><td>1,26 milionu zpráv, 109 GB</td></tr>
+  </table>
+  <p>Při stejném odběru by plná baterie (256 Wh) výpočtem stačila asi na 9 hodin a 50 km. Naměřené to není.</p>
+</section>
+
+<section>
+  <h2>Co jízda odhalila</h2>
+  <ul>
+    <li><b>Kola jsou o 2,5 % větší, než robot počítal.</b> Podle kol ujel 6,83 km, podle GPS 7,0 km.
+       Než dojel na konec úseku, byl ve skutečnosti až o 18 metrů dál, než si myslel. Při přestavbě dostal nové pláště
+       a ty staré byly po letech nejspíš měkčí, takže se pod ním víc stlačily. Průměr kola je opravený.</li>
+    <li><b>Nouzové zastavení přeskakuje.</b> Za jízdu se samo sepnulo víc než pětsetkrát, většinou na
+       setiny sekundy. Tlačítko je stavěné na velké proudy, a když jím teče jen slabý signál, kontakty zoxidují
+       a občas vypadnou. Pomáhá pustit jimi asi 5 A, oxid se vypálí a nějaký čas je klid. Robot při výpadku
+       jen přibrzdí nebo zastaví.</li>
+    <li><b>V záznamu chybí snímky.</b> Asi po čtvrthodině začal zápis na disk každých pět sekund váznout
+       a obraz z kamer se ve videu seká. Řízení to neovlivnilo. Program je upravený, na robotu to ještě ověřím.</li>
+    <li><b>Brzdová světla svítila jen z části.</b> Z pěti LED na každé straně se rozsvítily dvě, teď svítí všechny.</li>
+  </ul>
+  <p>Dosud nejdelší soutěžní jízda robotů ARBot měřila 4,09 km, na Marathonu 2023 (viz
+     <a href="umisteni-v-soutezich.html">Umístění v soutěžích</a>). O robotu samotném je stránka
+     <a href="stavba-800.html">Stavba verze 800</a>.</p>
+</section>
+
+<footer>
+  <div class="foot-in">
+    <span class="mono">ARBOT &middot; AUTONOMNÍ MOBILNÍ ROBOT</span>
+    <span>Zdrojový kód, vývojová dokumentace a měření:
+      <a href="https://github.com/AlesRuda/ARBot3">github.com/AlesRuda/ARBot3</a></span>
+  </div>
+</footer>
+</main>
