@@ -58,6 +58,8 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
   jádrech (p50 47,9 proti 13,4 ms), rozhodnutí o připnutí je na autorovi (`lp-vykon-retezu-na-arm`).
   `zasek` a `okluze` na záznamu s `localframe=odom` padají (`nast-analyze-grid-odom`).
 - **Web:** článek [jizda-2026-12-31.html](../web/pages/jizda-2026-12-31.html) s grafy dráhy a rychlosti.
+  Na [stavbě verze 800](../web/pages/stavba-800.html) přibyla dvojice T-800 a budka; fotka T-800 je cizí
+  (Daniel Oberhaus, CC BY 2.0, upravená), popisek s autorem a licencí u ní musí zůstat.
 
 ## 2026-12-31
 
