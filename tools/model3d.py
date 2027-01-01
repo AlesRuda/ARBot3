@@ -26,7 +26,7 @@ NS = '{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}'
 DILY = {
     'HorniDilKorpusu': (0, 0, 0), 'SpodniDilKorpusu': (0, -90, 0), 'SpodniViko': (0, -150, 0),
     'HorniViko': (0, 70, 0), 'DrzakOstruhy': (0, 0, 90), 'VikoDrzakuOstruhy': (0, 60, 90),
-    'SponaSloupku': (0, 70, 0), 'SpodekBudky': (0, 170, 0), 'HorejsekBudky': (0, 230, 0),
+    'SponaSloupku': (60, 90, 60), 'SpodekBudky': (0, 170, 0), 'HorejsekBudky': (0, 230, 0),
     'KrytGPS': (0, 280, 0), 'Prusvitka': (0, 280, 0), 'DrzakKamer': (0, 190, -110),
     'SponaBaterky': None,
 }
@@ -104,8 +104,13 @@ def main():
             continue
         v, f = spoj(tel)
         if jm == 'SponaSloupku':        # tyz dil 4x, zrcadlove podle stredu budky (x = 0, z = 0,8)
-            z = [(v * [sx, 1, sz] + [0, 0, 0.8 * (1 - sz)], f) for sx in (1, -1) for sz in (1, -1)]
-            v, f = spoj(z)
+            # Predloha je v rohu -X +Z. Pri rozlozeni jde kazda spona sikmo ven od sve trubky;
+            # posun jen nahoru (stejny jako HorniViko) by ji nechal sedet na patce.
+            for sx in (1, -1):
+                for sz in (1, -1):
+                    pridej(jm, v * [sx, 1, sz] + [0, 0, 0.8 * (1 - sz)], f,
+                           (-sx * posun[0], posun[1], sz * posun[2]), 'dil')
+            continue
         pridej(jm, v, f, posun or (0, 0, 0), 'dil' if posun else 'mimo')
 
     OSA_Y, OSA_Z = -26.0, -83.5         # stred otvoru pro motor v boku spodniho dilu korpusu
