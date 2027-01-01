@@ -6,7 +6,7 @@
 přepíše další běh. Pravidla a schéma: [plan-ukoly.md](plan-ukoly.md). Totéž pro web:
 [web/pages/historie.html](../web/pages/historie.html).
 
-Témat celkem **309**: otevřeno **56** · v kódu, na HW neověřeno **45** · hotovo **185** · odloženo **14** · zamítnuto **9**.
+Témat celkem **310**: otevřeno **54** · v kódu, na HW neověřeno **45** · hotovo **188** · odloženo **14** · zamítnuto **9**.
 
 ## Otevřené a v kódu (kde jsme)
 
@@ -60,10 +60,8 @@ Témat celkem **309**: otevřeno **56** · v kódu, na HW neověřeno **45** · 
 | otevřeno | Lokalizace a fúze senzorů | [Větší důvěra v GPS polohu za jízdy (gpsposstd 10 za jízdy, 30 ve stání)](#lok-gps-vyssi-duvera-za-jizdy) | 25. 11. 2026 |  |
 | otevřeno | Vidění | [Detekce objektů (lidé, zvířata, lavičky, roboti, značky) neuronovou sítí](#vid-detekce-objektu) | 5. 12. 2026 |  |
 | otevřeno | Hardware a senzory | [Nabíjecí konektor DC 5,5/2,5 mm se při nabíjení přes 5 A hřeje — náhrada s katalogovým proudem](#hw-nabijeci-konektor) | 23. 12. 2026 |  |
-| otevřeno | Hardware a senzory | [Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly](#hw-usb-rozpad-23-12) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Odpojená motorová jednotka se na stránce náhledu hlásí jako OK s čerstvým měřením](#prov-motor-odpojeny-hlasi-ok) | 23. 12. 2026 |  |
 | otevřeno | Provoz na zařízení | [Sériový port se po odpojení a novém přihlášení USB znovu neotevře — senzor mlčí do restartu služby](#prov-uart-mrtvy-port-po-usb) | 23. 12. 2026 |  |
-| otevřeno | Hardware a senzory | [BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně](#hw-bms-kapacita) | 26. 12. 2026 |  |
 | otevřeno | Lokální mapa a plánování | [Vyhýbání, kterému lidé rozumí — včas, přednostně doprava, s větším odstupem a s blinkrem předem](#lp-vyhybani-citelne-pro-lidi) | 26. 12. 2026 |  |
 | otevřeno | Hardware a senzory | [Dvě vadné LED na předním pásku (2. bez modré, 4. bez zelené)](#hw-led-predni-ctvrta) | 29. 12. 2026 |  |
 | otevřeno | Hardware a senzory | [Nouzové zastavení za jízdy samo přeskakuje (zoxidované kontakty tlačítka)](#hw-nouzove-zastaveni-preskakuje) | 1. 1. 2027 |  |
@@ -1326,11 +1324,12 @@ Nalezeno druhým kolem revize opravy (d) (`lp-kolize-pri-stani`), reprodukováno
 
 `lp-vyhybani-citelne-pro-lidi` · záměr · **otevřeno** · nalezeno 26. 12. 2026
 
-Záměr autora: člověk jdoucí proti robotu má s předstihem poznat, co robot udělá, a robot má uhýbat dřív než na poslední chvíli. Rozhodnuto: uhýbá **přednostně doprava**, doleva jen když vpravo není místo. Plánovač do 26. 12. 2026 stranu nepreferoval, hledal nejrychlejší cestu a plnou rychlostí jel už 0,55 m od překážky (střed robotu); hloubka končí na 5,5 m a pohyb překážky nezná. **Měření 26. 12. 2026** (jednorázový skript; překážka = samostatná skvrna hloubkového kanálu do 1,5 m v přímém směru na mrkev, lidé od ostatních překážek neodlišení, rychle jdoucí člověk se sledováním může ztratit): Robotour 2026, 53 překážek projetých do 1,5 m — nejmenší vzdálenost středu robotu p50 0,61 m (p10 0,51), objíždění začalo p50 1,2 m před překážkou a 2,0 s před nejbližším bodem, vpravo 34 / vlevo 19, **stranu změnil u 11 %**. Přebíhání ze strany na stranu tedy není hlavní vada, tou je pozdní a těsné objetí. **Blinkry** (4 jízdy 29. 9. a 1. 10., 61 zatáček ≥ 30° za 4 s): dnešní pravidlo z povelu rozsvítí 15×/min a 75 % je zbytečných, předstih p50 0,5 s; směr naplánované cesty (výhled 2 s, aspoň 2 m, 20°, trvá 0,3 s) 2,6×/min, 32 % zbytečných, předstih 0,8 s, zachytí 72 %. Delší výhled předstih nepřidá, plán se mění skokem. Odbočky se proto mají brát z trasy po mapě (`GraphNavigationMsg`), vyhýbání ze zvolené strany, ne z úhlu (odklon z 5,5 m je jen ~6°).
+Záměr autora: člověk jdoucí proti robotu má s předstihem poznat, co robot udělá, a robot má uhýbat dřív než na poslední chvíli. Rozhodnuto: uhýbá **přednostně doprava**, doleva jen když vpravo není místo. Plánovač do 26. 12. 2026 stranu nepreferoval, hledal nejrychlejší cestu a plnou rychlostí jel už 0,55 m od překážky (střed robotu); hloubka končí na 5,5 m a pohyb překážky nezná. **Měření 26. 12. 2026** (jednorázový skript; překážka = samostatná skvrna hloubkového kanálu do 1,5 m v přímém směru na mrkev, lidé od ostatních překážek neodlišení, rychle jdoucí člověk se sledováním může ztratit): Robotour 2026, 53 překážek projetých do 1,5 m — nejmenší vzdálenost středu robotu p50 0,61 m (p10 0,51), objíždění začalo p50 1,2 m před překážkou a 2,0 s před nejbližším bodem, vpravo 34 / vlevo 19, **stranu změnil u 11 %**. Přebíhání ze strany na stranu tedy není hlavní vada, tou je pozdní a těsné objetí. **Jízda 31. 12. 2026** (Modřany, nový plánovač): začátek objíždění p50 3,5 m před překážkou, robot neuvázl; u 5 ze 40 se strany vystřídaly (nerozlišeno od dvou překážek po sobě). **Blinkry** (4 jízdy 29. 9. a 1. 10., 61 zatáček ≥ 30° za 4 s): dnešní pravidlo z povelu rozsvítí 15×/min a 75 % je zbytečných, předstih p50 0,5 s; směr naplánované cesty (výhled 2 s, aspoň 2 m, 20°, trvá 0,3 s) 2,6×/min, 32 % zbytečných, předstih 0,8 s, zachytí 72 %. Delší výhled předstih nepřidá, plán se mění skokem. Odbočky se proto mají brát z trasy po mapě (`GraphNavigationMsg`), vyhýbání ze zvolené strany, ne z úhlu (odklon z 5,5 m je jen ~6°).
 
 - [x] Změřit dnešní objíždění překážek a předstih blinkrů na záznamech (26. 12. 2026)
 - [x] Plánovač: volba strany přednostně vpravo, její držení, větší odstup, kde je místo; přepínatelné parametrem (`avoidside=`, `avoiddist=`); ověřeno testy v uzavřené smyčce a přehráním záznamů (26. 12. 2026)
-- [ ] Na robotu: změřit čas výpočtu na Pi (plán s objížděním hledá 2–3×) a projet objetí stojící i jdoucí osoby, A/B proti `avoidside=off`
+- [x] První jízda na robotu a čas výpočtu na Pi (`20261231-132556.rec`): 40 objíždění, 24 vpravo / 16 vlevo, začátek p50 3,5 m před překážkou; na velkých jádrech p50 20,1 ms proti 12,2 ms bez objíždění, vždy pod 100 ms (31. 12. 2026)
+- [ ] Na robotu: řízeně projet objetí stojící i jdoucí osoby, změřit skutečný odstup, A/B proti `avoidside=off`
 - [x] Blinkry předem (`TurnSignal`, `blinkers=ahead|command`): vyhýbání ze zvolené strany, odbočky z trasy po mapě (předstih p50 5,7–7,7 s, 1 ze 14 zbytečná), jinak směr dráhy (30 % zbytečných místo 75 %), svítit do konce manévru (26. 12. 2026)
 - [ ] Blinkry ověřit na robotu: strany, odbočka na trase, objetí osoby
 - [ ] Zpomalit u lidí a začít dřív než v 5,5 m — potřebuje detekci lidí za jízdy (`vid-detekce-objektu`)
@@ -2968,32 +2967,6 @@ Při nabíjení teče souosým konektorem 5,5/2,5 mm přes 5 A a konektor se hř
 
 [hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23), [2026-12-25](devlog.md#2026-12-25)
 
-<a id="hw-usb-rozpad-23-12"></a>
-### ⬜ Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly
-
-`hw-usb-rozpad-23-12` · vada · **otevřeno** · nalezeno 23. 12. 2026
-
-Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozbočovač Super Top (VN100 + GPS) se přihlásil až v 18:08:44, v 18:09:06 spadl a v 18:10:09 se vrátil; motorová jednotka na portu 2 rozbočovače Genesys dostávala od 18:05:43 „disabled by hub (EMI?)" a od 18:05:52 „unable to enumerate"; obě D435 v 18:07 zatuhly v nativním `QueryDevices` (`NativeCallWatch`, minidumpy `logs/hang-kamera-*-QueryDevices-20261223-18072*.dmp`, nerozebrané; srovnej `hw-d435-vlakno-zatuhlo-po-restartu`). Po restartu služby jely kamery a GPS, VN100 ne: s vypnutou službou z převodníku CP2102 nepřišel ani bajt na žádné rychlosti (9 600–921 600 Bd, pasivně i na `$VNRRG`), tedy vada za převodníkem (napájení nebo vodiče TX/RX). Motorová jednotka přímo v desce (bez rozbočovače) jela hned, po vrácení rozbočovače Genesys na jeho port 1 taky (2 min bez událostí USB). Autor pak upravil kabeláž a po startu ve 22:30 je online všech pět senzorů: VN100, `SDC2160Ex`, u-blox a obě D435 (D435 přímo v USB 3, VN100 a GPS na rozbočovači Super Top, motorová jednotka přímo v desce). Softwarové nálezy z toho dne: `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`, pády při zastavení v `prov-sigsegv-pri-stop`.
-
-- [x] Kabeláž upravena (autor), po startu ve 22:30 všech pět senzorů online, `dmesg` bez chyb USB (23. 12. 2026)
-- [ ] Ověřit za jízdy, že USB drží (`dmesg` bez odpojení a EMI, senzory bez výpadku v záznamu); port 2 rozbočovače Genesys nepoužívat, dokud se neprověří
-
-[hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
-
-<a id="hw-bms-kapacita"></a>
-### ⬜ BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně
-
-`hw-bms-kapacita` · vada · **otevřeno** · nalezeno 26. 12. 2026
-
-BMS JBD-DP04S007 hlásí jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 12. 2026), v robotu jsou ale čtyři články EVE C40 3,2 V / **20 Ah** (autor 26. 12. 2026). Kapacitu BMS sama nezjistí, je to nastavený parametr; odkud se 60 Ah vzalo, nevíme. Stav nabití počítá BMS z prošlého náboje proti téhle kapacitě a na 100 % ho srovná až nabití na plné napětí, takže plně nabitá baterie by byla prázdná při ~67 % (20 z 60 Ah). Robot přitom varuje podle procent z BMS (`batwarnsoc=20`), dokud má čerstvá data, takže **varování o vybité baterii by nepřišlo** a robot by se vypnul bez ohlášení. Nesmysl je vidět už ve čtení z 22. 12.: zbývá 23,07 Ah, víc, než mají články celkem.
-
-- [ ] Nastavit v BMS jmenovitou kapacitu i kapacitu cyklu na 20 Ah. Dnes jen aplikací v mobilu a robot musí BMS pustit (jediné BLE spojení: zastavit službu nebo `bms=off`)
-- [ ] Zkontrolovat i ostatní nastavení (ochrany pro LiFePO4, případnou tabulku napětí pro odhad stavu nabití) a uložit zálohu parametrů
-- [ ] Jednou plně nabít a ověřit, že stav nabití skočí na 100 % a zbývající kapacita na 20 Ah
-- [ ] Na jízdě ověřit, že pokles stavu nabití odpovídá prošlému náboji (integrál proudu ze záznamu `BmsState`)
-
-[hardware.md](hardware.md), [plan-bms-jbd.md](plan-bms-jbd.md) · DevLog [2026-12-26](devlog.md#2026-12-26)
-
 <a id="hw-led-predni-ctvrta"></a>
 ### ⬜ Dvě vadné LED na předním pásku (2. bez modré, 4. bez zelené)
 
@@ -3512,6 +3485,18 @@ Nalezeno při rozboru rozjezdu po uvolnění holdu a nouzového zastavení (`ARB
 
 [SDC2160Ex.cs](../Src/ARBot.HAL/Devices/MotorDriver/SDC2160Ex.cs), [MotorAcceleration.cs](../Src/ARBot.HAL/Devices/MotorDriver/MotorAcceleration.cs), [plan-drive-hold.md](plan-drive-hold.md) · DevLog [2026-10-05](devlog.md#2026-10-05), [2026-10-11](devlog.md#2026-10-11)
 
+<a id="hw-usb-rozpad-23-12"></a>
+### ✅ Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly
+
+`hw-usb-rozpad-23-12` · vada · **hotovo** · nalezeno 23. 12. 2026 · vyřešeno 1. 1. 2027
+
+Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozbočovač Super Top (VN100 + GPS) se přihlásil až v 18:08:44, v 18:09:06 spadl a v 18:10:09 se vrátil; motorová jednotka na portu 2 rozbočovače Genesys dostávala od 18:05:43 „disabled by hub (EMI?)" a od 18:05:52 „unable to enumerate"; obě D435 v 18:07 zatuhly v nativním `QueryDevices` (`NativeCallWatch`, minidumpy `logs/hang-kamera-*-QueryDevices-20261223-18072*.dmp`, nerozebrané; srovnej `hw-d435-vlakno-zatuhlo-po-restartu`). Po restartu služby jely kamery a GPS, VN100 ne: s vypnutou službou z převodníku CP2102 nepřišel ani bajt na žádné rychlosti (9 600–921 600 Bd, pasivně i na `$VNRRG`), tedy vada za převodníkem (napájení nebo vodiče TX/RX). Motorová jednotka přímo v desce (bez rozbočovače) jela hned, po vrácení rozbočovače Genesys na jeho port 1 taky (2 min bez událostí USB). Autor pak upravil kabeláž a po startu ve 22:30 je online všech pět senzorů: VN100, `SDC2160Ex`, u-blox a obě D435 (D435 přímo v USB 3, VN100 a GPS na rozbočovači Super Top, motorová jednotka přímo v desce). Softwarové nálezy z toho dne: `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`, pády při zastavení v `prov-sigsegv-pri-stop`. **Uzavřel autor 1. 1. 2027:** po zásahu do kabelů se to neopakovalo; příčinou byl možná špatně zasunutý USB kabel (domněnka, neprokázáno). Záznam jízdy 31. 12. 2026 (`20261231-132556.rec`, 73 min) výpadek nemá: VN100 437 149 zpráv, tedy 100,0 Hz, GPS nejdelší mezera 0,12 s, motorová jednotka bez fail-rámce ve vzorku 44 143 z 397 283 zpráv. `dmesg` z té jízdy se nekontroloval.
+
+- [x] Kabeláž upravena (autor), po startu ve 22:30 všech pět senzorů online, `dmesg` bez chyb USB (23. 12. 2026)
+- [x] Ověřit za jízdy, že USB drží: 31. 12. 2026 VN100, GPS ani motorová jednotka v záznamu bez výpadku (`dmesg` nekontrolován) (31. 12. 2026)
+
+[hardware.md](hardware.md) · DevLog [2026-12-23](devlog.md#2026-12-23)
+
 <a id="hw-pohon-obraceny-smer"></a>
 ### ✅ Po složení robotu jedou kola na povel „vzad“ dopředu
 
@@ -3540,6 +3525,18 @@ Senzor je po přestavbě vzhůru nohama, osy X dozadu, Y vlevo, Z dolů. Registr
 
 [imu-and-frames.md](imu-and-frames.md) · DevLog [2026-12-25](devlog.md#2026-12-25)
 
+<a id="hw-bms-kapacita"></a>
+### ✅ BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně
+
+`hw-bms-kapacita` · vada · **hotovo** · nalezeno 26. 12. 2026 · vyřešeno 1. 1. 2027
+
+BMS JBD-DP04S007 hlásí jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 12. 2026), v robotu jsou ale čtyři články EVE C40 3,2 V / **20 Ah** (autor 26. 12. 2026). Kapacitu BMS sama nezjistí, je to nastavený parametr; odkud se 60 Ah vzalo, nevíme. Stav nabití počítá BMS z prošlého náboje proti téhle kapacitě a na 100 % ho srovná až nabití na plné napětí, takže plně nabitá baterie by byla prázdná při ~67 % (20 z 60 Ah). Robot přitom varuje podle procent z BMS (`batwarnsoc=20`), dokud má čerstvá data, takže **varování o vybité baterii by nepřišlo** a robot by se vypnul bez ohlášení. Nesmysl je vidět už ve čtení z 22. 12.: zbývá 23,07 Ah, víc, než mají články celkem. **Vyřešeno:** autor nastavil 20 Ah (uzavřel 1. 1. 2027). Záznam `20261231-132556.rec` to potvrzuje: BMS hlásí 20 Ah a za 73 min klesla z 65 na 52 %, tedy o 13 %, a integrál proudu je 2,65 Ah, taky 13 % z 20 Ah. Skok na 100 % po plném nabití doložený není; ostatní nastavení viz `hw-bms-nastaveni`.
+
+- [x] Nastavit v BMS jmenovitou kapacitu na 20 Ah (31. 12. 2026)
+- [x] Na jízdě ověřit, že pokles stavu nabití odpovídá prošlému náboji (`BmsState`): 13 % proti 2,65 Ah z 20 (31. 12. 2026)
+
+[hardware.md](hardware.md), [plan-bms-jbd.md](plan-bms-jbd.md) · DevLog [2026-12-26](devlog.md#2026-12-26)
+
 <a id="hw-gps-slaba-po-prestavbe"></a>
 ### ✅ Kamery D435 po přestavbě ruší GPS (0–4 družice místo 14–16)
 
@@ -3555,6 +3552,18 @@ Senzor je po přestavbě vzhůru nohama, osy X dozadu, Y vlevo, Z dolů. Registr
 - [x] Start po studeném zapnutí desky: obě kamery samy na USB 2 (1,8 s) a dávají obraz; šum se zapnutými kamerami ~149. GPS ale uvnitř po studeném startu ani za 4 min bez polohy (1–3 družice, 25–28 dBHz); u okna se chytla (autor, prozatím bere za funkční) (30. 12. 2026)
 
 DevLog [2026-12-29](devlog.md#2026-12-29), [2026-12-30](devlog.md#2026-12-30)
+
+<a id="hw-bms-nastaveni"></a>
+### ✅ Ochrany v BMS měly meze volnější, než jaké udává výrobce článků
+
+`hw-bms-nastaveni` · záměr · **hotovo** · nalezeno 1. 1. 2027 · vyřešeno 1. 1. 2027
+
+Nastavení BMS přečtené 1. 1. 2027 přes BLE (jen čtení), tabulka je v hardware.md. Typ baterie, počet článků, čidlo i kapacita 20 Ah sedí a BMS chrání, meze jsou ale volnější než ve specifikaci článku EVE RD-C40-S01-LF (3,65 V; doporučeně 2,5 V, v mrazu 2,0 V; nabíjení 0–55 °C, vybíjení do 60 °C): článek odpojí až při 3,75 V a 2,30 V, nabíjení zakáže pod −10 °C a nad 65 °C, vybíjení nad 75 °C (ochranu pod 0 °C autor 8. 10. 2026 za podstatnou nepovažoval). Vyvažuje už od 3,30 V a kapacita cyklu zůstala na 15 Ah. Driver ani asistent do BMS nezapisuje, mění se aplikací v mobilu. **Změněno 1. 1. 2027** (autor, ověřeno novým čtením): článek 3,65 / 2,50 V, uvolnění 3,50 / 2,60 V, nabíjení od 0 °C a do 20 A, vybíjení do 60 A, vyvažování od 3,40 V. Meze celé baterie zůstaly a vadit nemohou, meze článků zasáhnou dřív. Horní teploty 55 °C (nabíjení) a 60 °C (vybíjení). Kapacita cyklu zůstala 15 Ah. Stav nabití po změně skočil ze 49 na 41 % bez odběru, srovná ho až plné nabití. Uzavřel autor 1. 1. 2027; plné nabití (100 %, 20 Ah) doložené zatím není, viz hardware.md.
+
+- [x] Přečíst nastavení a uložit ho do hardware.md jako zálohu (1. 1. 2027)
+- [x] V aplikaci nastavit meze podle specifikace EVE (autor) a znovu je přečíst (1. 1. 2027)
+
+[hardware.md](hardware.md) · DevLog [2027-01-01](devlog.md#2027-01-01)
 
 <a id="hw-t265-nedava-pozu"></a>
 ### ❌ T265 nedává pózu — firmware hlásí chybu vidění

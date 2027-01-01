@@ -1221,9 +1221,19 @@ takže robot novou dráhu nejel): odstup plánu p50 0,50 → 0,71 m, boční pos
 delší dráha p50 0,03 m a p90 0,54 m, žádný plán nezmizel. **Strana se změnila málo** (vpravo 67 → 69 ze 114):
 kde nový plán zůstává vlevo, vpravo většinou cesta nevede; práh 2 / 5 / 10 s ji změnil jen u 3–5 překážek.
 
-⚠️ **Výpočet je dražší:** v plánech s objížděním p50 zhruba 1,2–1,8×, protože se hledá dvakrát až třikrát (týká se
-~12 % plánů). Na Pi neměřeno. ⚠️ **Na robotu neběželo**, prahy jsou odhad. Virtuální kamera překážku
-postavit neumí, takže uzavřenou smyčku (i jdoucího člověka) kryjí jen `ObstacleAvoidanceTests`.
+**První jízda na robotu 31. 12. 2026** (`20261231-132556.rec`, Modřany, 72 min, 7 km, jednorázový skript nad
+`LocalPlanMsg`): objíždělo se v 1 451 z 82 019 plánů (1,8 %), po spojení plánů do 2 s (a bez těch kratších než 5 plánů) **40 objíždění, 24 vpravo
+a 16 vlevo**. Začala p50 **3,5 m** před bližším okrajem překážky (p10 2,4, p90 4,2; na Robotouru se starým plánem
+1,2 m, tam ale měřeno z uhnutí robotu, ne z plánu). U 5 ze 40 se vystřídaly obě strany; jestli šlo o změnu
+u téže překážky, nebo o dvě překážky po sobě, rozlišené není. Nejmenší odstup plánu p50 0,58 m (p10 0,43).
+Robot za jízdu neuvázl. ⚠️ Překážky nejsou ze záznamu určené (člověk, kolo, sloupek), skutečný odstup, ve kterém
+je robot míjel, změřený není a A/B proti `avoidside=off` taky ne.
+
+**Výpočet na Pi:** na velkých jádrech p50 **20,1 ms** při objíždění proti **12,2 ms** v sousedních plánech
+(p99 67 proti 45 ms), tedy ~1,6×; přehrání na PC dalo 1,2–1,8×, protože se hledá dvakrát až třikrát. Do taktu
+100 ms se vešlo vždy (max 97 ms na všech jádrech).
+
+⚠️ Prahy jsou odhad. Virtuální kamera překážku postavit neumí, takže uzavřenou smyčku (i jdoucího člověka) kryjí jen `ObstacleAvoidanceTests`.
 Pohyb překážky plánovač nezná.
 
 ### Blinkry dopředu (`blinkers=`, od 26. 12. 2026)
@@ -1257,7 +1267,8 @@ nouzovém a drženém zastavení se nebliká. `blinkers=command` vrací pravidlo
 - Zatáček ≥ 30° za 4 s zachytí 66 % (Modřany) a ~74 % (Robotour); ostatní jsou otáčení na místě a hledání
   cesty, kde směr nedrží déle než 0,5 s.
 
-⚠️ Na robotu neběželo a virtuální HW LED pásek nemá, takže napojení ověřují jen testy.
+⚠️ 31. 12. 2026 s tím robot jel (`blinkers=ahead`, 72 min), ale co LED ukazovaly, záznam nenese: strany a předstih
+na robotu ověřené nejsou. Virtuální HW LED pásek nemá, takže napojení ověřují jen testy.
 
 ### Postprocessing → `RegulatorWayPoint[]`
 

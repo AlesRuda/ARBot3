@@ -11725,8 +11725,9 @@ temata:
     oblast: hw
     nazev: Po zapnutí 23. 12. 2026 se rozpadla USB — VN100 mlčel, motorová jednotka a rozbočovač s GPS vypadávaly
     druh: vada
-    stav: otevreno
+    stav: hotovo
     nalezeno: 2026-12-23
+    vyreseno: 2027-01-01
     popis: >
       Po zapnutí 23. 12. 2026 (18:02) stránka nehlásila kamery, GPS ani VN100. Rozbočovač Super
       Top (VN100 + GPS) se přihlásil až v 18:08:44, v 18:09:06 spadl a v 18:10:09 se vrátil;
@@ -11742,12 +11743,17 @@ temata:
       v USB 3, VN100 a GPS na rozbočovači Super Top, motorová jednotka přímo v desce).
       Softwarové nálezy z toho dne: `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`,
       pády při zastavení v `prov-sigsegv-pri-stop`.
+      **Uzavřel autor 1. 1. 2027:** po zásahu do kabelů se to neopakovalo; příčinou byl možná špatně zasunutý
+      USB kabel (domněnka, neprokázáno). Záznam jízdy 31. 12. 2026 (`20261231-132556.rec`, 73 min) výpadek nemá:
+      VN100 437 149 zpráv, tedy 100,0 Hz, GPS nejdelší mezera 0,12 s, motorová jednotka bez fail-rámce ve vzorku
+      44 143 z 397 283 zpráv. `dmesg` z té jízdy se nekontroloval.
     kroky:
       - co: "Kabeláž upravena (autor), po startu ve 22:30 všech pět senzorů online, `dmesg` bez chyb USB"
         stav: hotovo
         kdy: 2026-12-23
-      - co: "Ověřit za jízdy, že USB drží (`dmesg` bez odpojení a EMI, senzory bez výpadku v záznamu); port 2 rozbočovače Genesys nepoužívat, dokud se neprověří"
-        stav: otevreno
+      - co: "Ověřit za jízdy, že USB drží: 31. 12. 2026 VN100, GPS ani motorová jednotka v záznamu bez výpadku (`dmesg` nekontrolován)"
+        stav: hotovo
+        kdy: 2026-12-31
     odkazy:
       - text: hardware.md
         cesta: doc/hardware.md
@@ -11875,6 +11881,8 @@ temata:
       středu robotu p50 0,61 m (p10 0,51), objíždění začalo p50 1,2 m před překážkou a 2,0 s před
       nejbližším bodem, vpravo 34 / vlevo 19, **stranu změnil u 11 %**. Přebíhání ze strany na stranu
       tedy není hlavní vada, tou je pozdní a těsné objetí.
+      **Jízda 31. 12. 2026** (Modřany, nový plánovač): začátek objíždění p50 3,5 m před překážkou, robot
+      neuvázl; u 5 ze 40 se strany vystřídaly (nerozlišeno od dvou překážek po sobě).
       **Blinkry** (4 jízdy 29. 9. a 1. 10., 61 zatáček ≥ 30° za 4 s): dnešní pravidlo z povelu
       rozsvítí 15×/min a 75 % je zbytečných, předstih p50 0,5 s; směr naplánované cesty (výhled 2 s,
       aspoň 2 m, 20°, trvá 0,3 s) 2,6×/min, 32 % zbytečných, předstih 0,8 s, zachytí 72 %. Delší
@@ -11887,7 +11895,10 @@ temata:
       - co: "Plánovač: volba strany přednostně vpravo, její držení, větší odstup, kde je místo; přepínatelné parametrem (`avoidside=`, `avoiddist=`); ověřeno testy v uzavřené smyčce a přehráním záznamů"
         stav: hotovo
         kdy: 2026-12-26
-      - co: "Na robotu: změřit čas výpočtu na Pi (plán s objížděním hledá 2–3×) a projet objetí stojící i jdoucí osoby, A/B proti `avoidside=off`"
+      - co: "První jízda na robotu a čas výpočtu na Pi (`20261231-132556.rec`): 40 objíždění, 24 vpravo / 16 vlevo, začátek p50 3,5 m před překážkou; na velkých jádrech p50 20,1 ms proti 12,2 ms bez objíždění, vždy pod 100 ms"
+        stav: hotovo
+        kdy: 2026-12-31
+      - co: "Na robotu: řízeně projet objetí stojící i jdoucí osoby, změřit skutečný odstup, A/B proti `avoidside=off`"
         stav: otevreno
       - co: "Blinkry předem (`TurnSignal`, `blinkers=ahead|command`): vyhýbání ze zvolené strany, odbočky z trasy po mapě (předstih p50 5,7–7,7 s, 1 ze 14 zbytečná), jinak směr dráhy (30 % zbytečných místo 75 %), svítit do konce manévru"
         stav: hotovo
@@ -11970,8 +11981,9 @@ temata:
     oblast: hw
     nazev: BMS má nastavenou kapacitu 60 Ah, články mají 20 Ah — stav nabití z BMS je špatně
     druh: vada
-    stav: otevreno
+    stav: hotovo
     nalezeno: 2026-12-26
+    vyreseno: 2027-01-01
     popis: >
       BMS JBD-DP04S007 hlásí jmenovitou kapacitu **60,00 Ah** (čteno přes BLE 22. 12. 2026), v robotu
       jsou ale čtyři články EVE C40 3,2 V / **20 Ah** (autor 26. 12. 2026). Kapacitu BMS sama nezjistí,
@@ -11981,21 +11993,55 @@ temata:
       (`batwarnsoc=20`), dokud má čerstvá data, takže **varování o vybité baterii by nepřišlo**
       a robot by se vypnul bez ohlášení. Nesmysl je vidět už ve čtení z 22. 12.: zbývá 23,07 Ah,
       víc, než mají články celkem.
+      **Vyřešeno:** autor nastavil 20 Ah (uzavřel 1. 1. 2027). Záznam `20261231-132556.rec` to potvrzuje:
+      BMS hlásí 20 Ah a za 73 min klesla z 65 na 52 %, tedy o 13 %, a integrál proudu je 2,65 Ah, taky 13 %
+      z 20 Ah. Skok na 100 % po plném nabití doložený není;
+      ostatní nastavení viz `hw-bms-nastaveni`.
     kroky:
-      - co: "Nastavit v BMS jmenovitou kapacitu i kapacitu cyklu na 20 Ah. Dnes jen aplikací v mobilu a robot musí BMS pustit (jediné BLE spojení: zastavit službu nebo `bms=off`)"
-        stav: otevreno
-      - co: "Zkontrolovat i ostatní nastavení (ochrany pro LiFePO4, případnou tabulku napětí pro odhad stavu nabití) a uložit zálohu parametrů"
-        stav: otevreno
-      - co: "Jednou plně nabít a ověřit, že stav nabití skočí na 100 % a zbývající kapacita na 20 Ah"
-        stav: otevreno
-      - co: "Na jízdě ověřit, že pokles stavu nabití odpovídá prošlému náboji (integrál proudu ze záznamu `BmsState`)"
-        stav: otevreno
+      - co: "Nastavit v BMS jmenovitou kapacitu na 20 Ah"
+        stav: hotovo
+        kdy: 2026-12-31
+      - co: "Na jízdě ověřit, že pokles stavu nabití odpovídá prošlému náboji (`BmsState`): 13 % proti 2,65 Ah z 20"
+        stav: hotovo
+        kdy: 2026-12-31
     odkazy:
       - text: hardware.md
         cesta: doc/hardware.md
       - text: plan-bms-jbd.md
         cesta: doc/plan-bms-jbd.md
     devlog: [2026-12-26]
+    ceka_na: []
+
+  - id: hw-bms-nastaveni
+    oblast: hw
+    nazev: Ochrany v BMS měly meze volnější, než jaké udává výrobce článků
+    druh: zamer
+    stav: hotovo
+    nalezeno: 2027-01-01
+    vyreseno: 2027-01-01
+    popis: >
+      Nastavení BMS přečtené 1. 1. 2027 přes BLE (jen čtení), tabulka je v hardware.md. Typ baterie, počet
+      článků, čidlo i kapacita 20 Ah sedí a BMS chrání, meze jsou ale volnější než ve specifikaci článku
+      EVE RD-C40-S01-LF (3,65 V; doporučeně 2,5 V, v mrazu 2,0 V; nabíjení 0–55 °C, vybíjení do 60 °C): článek
+      odpojí až při 3,75 V a 2,30 V, nabíjení zakáže pod −10 °C a nad 65 °C, vybíjení nad 75 °C (ochranu pod
+      0 °C autor 8. 10. 2026 za podstatnou nepovažoval). Vyvažuje už od 3,30 V a kapacita cyklu zůstala
+      na 15 Ah. Driver ani asistent do BMS nezapisuje, mění se aplikací v mobilu.
+      **Změněno 1. 1. 2027** (autor, ověřeno novým čtením): článek 3,65 / 2,50 V, uvolnění 3,50 / 2,60 V, nabíjení
+      od 0 °C a do 20 A, vybíjení do 60 A, vyvažování od 3,40 V. Meze celé baterie zůstaly a vadit nemohou, meze
+      článků zasáhnou dřív. Horní teploty 55 °C (nabíjení) a 60 °C (vybíjení). Kapacita cyklu zůstala 15 Ah.
+      Stav nabití po změně skočil ze 49 na 41 % bez odběru, srovná ho až plné nabití.
+      Uzavřel autor 1. 1. 2027; plné nabití (100 %, 20 Ah) doložené zatím není, viz hardware.md.
+    kroky:
+      - co: "Přečíst nastavení a uložit ho do hardware.md jako zálohu"
+        stav: hotovo
+        kdy: 2027-01-01
+      - co: "V aplikaci nastavit meze podle specifikace EVE (autor) a znovu je přečíst"
+        stav: hotovo
+        kdy: 2027-01-01
+    odkazy:
+      - text: hardware.md
+        cesta: doc/hardware.md
+    devlog: [2027-01-01]
     ceka_na: []
 
   - id: nast-otevreni-velkeho-zaznamu

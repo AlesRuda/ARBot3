@@ -899,7 +899,7 @@ komponent (viz odkazy níže). Při práci na dané oblasti si přečti příslu
   ✅ **Od 26. 12. 2026 objíždí samostatné překážky přednostně VPRAVO** (`avoidside=`, výchozí `right`;
   `avoiddist=` 1 m od středu, měkký): vlevo jen když vpravo není místo, zvolená strana se drží, uhýbá se
   pár metrů předem — aby lidé věděli, co robot udělá. Přehrání nad Robotourem: odstup plánu p50 0,50 → 0,71 m,
-  výpočet u těch ~12 % plánů dražší. **Blinkry od téhož dne blikají dopředu** (`blinkers=`, `TurnSignal`): strana objíždění, odbočka na trase, jinak směr dráhy. ⚠️ Na HW neběželo, čas na Pi neměřen (`lp-vyhybani-citelne-pro-lidi`).
+  výpočet u těch ~12 % plánů dražší. **Blinkry od téhož dne blikají dopředu** (`blinkers=`, `TurnSignal`): strana objíždění, odbočka na trase, jinak směr dráhy. ✅ Jízda 31. 12. 2026: 40 objíždění (24 vpravo), začátek p50 3,5 m předem, na Pi p50 20 proti 12 ms; ⚠️ blinkry a objetí osoby řízeně neověřené (`lp-vyhybani-citelne-pro-lidi`).
   ✅ **Od 10. 10. 2026 je okluze barvy podle výšky** (`colorshadow=`, výchozí `height`, `first` = původní):
   barvu za překážkou nezahodí celou, jen zem do `e·Cz/(Cz − zT)` (absolutní výšky v rámci robotu, vrchol
   `MeanZ + √3·StdZ`, bez sebestínění). Zahozeno 45,7 → 35,3 % barevných vzorků (46 jízd, z toho čtyři po sklopení kamer

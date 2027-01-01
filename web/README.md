@@ -59,7 +59,7 @@ než se přepne doména.
 
 Přepsaná 16. 9. 2026. Stavba shora dolů: **hero** (text + fotka robotu + pás čtyř čísel),
 **Co ARBot je a kam míří**, **Co robot vidí** (segmentace z kamer, půdorys z náhledu),
-**Sedm prvních míst**, **Rozcestník** na šest karet.
+**Osm prvních míst**, **Rozcestník** na šest karet.
 
 ⚠️ **Čísla v pásu nejsou dekorace — každé má zdroj** a při změně se musí přeměřit, ne odhadnout:
 
@@ -67,8 +67,8 @@ Přepsaná 16. 9. 2026. Stavba shora dolů: **hero** (text + fotka robotu + pás
 |---|---|---|
 | `10×/s` | perioda řídicí smyčky | [perf-monitoring.md](../doc/perf-monitoring.md) |
 | `2,7 ms` | inference sítě na NPU Orange Pi | [semantic-segmentation.md](../doc/semantic-segmentation.md), měřeno 9. 9. 2026 |
-| `4,09 km` | nejdelší autonomní jízda | Robotour Marathon 2023 (robotika.cz), vítězná |
-| `7×` | první místa v soutěžích | tabulka na *Umístění v soutěžích* |
+| `7,0 km` | nejdelší autonomní jízda | Robotour Marathon 2026, jízda 31. 12. 2026 (GPS; v soutěži se počítá nejlepší hodina 5,84 km, robotika.cz), vítězná |
+| `8×` | první místa v soutěžích | tabulka na *Umístění v soutěžích* |
 
 ⚠️ **U rekordů ověřuj poslední ročník.** První verze pásu nesla 1 595 m z Marathonu 2020 —
 číslo bylo správně, jen o tři roky staré, a vypadalo by to, že robot od té doby nic nedokázal.

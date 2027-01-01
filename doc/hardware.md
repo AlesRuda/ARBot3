@@ -776,7 +776,8 @@ mrtvé. Registr `prov-uart-mrtvy-port-po-usb`, `prov-motor-odpojeny-hlasi-ok`, p
 `hw-usb-rozpad-23-12`. Zapojení po úpravě kabeláže téhož dne: obě D435 přímo v USB 3 (bus 2 a 8),
 VN100 (CP2102) a GPS na rozbočovači Super Top `14cd:8601` (bus 4, porty 1 a 3), motorová jednotka
 přímo v desce (bus 7). Rozbočovač Genesys `05e3:0608`, na kterém jednotka do té doby visela, hlásil
-na portu 2 „disabled by hub (EMI?)“.
+na portu 2 „disabled by hub (EMI?)“; prověřený není, proto ho nepoužívat. Od té doby se rozpad neopakoval
+(jízda 31. 12. 2026, 73 min bez výpadku VN100, GPS i motorové jednotky), možná šlo o špatně zasunutý kabel.
 
 Poznámky:
 - Přiřazení COM portů na Windows bylo odečteno za běhu (VN100 na COM5 potvrzeno; motor na
@@ -879,11 +880,47 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
   článek). Je to 4S1P: BMS hlásí čtyři články a víc válců Ø 40 se do prostoru 92 × 65 × 285 mm
   nevejde. **Nabíječka je pro LiFePO4** (autor, 6. 10. 2026). Robot má jednu baterii, výměna
   v terénu se dělat nebude (autor).
-  - Článek podle prodejců (NKON, Mivvy Energy, Evlithium; datasheet EVE v repu není):
+  - Článek podle prodejců (NKON, Mivvy Energy, Evlithium):
     Ø 40 × 135 mm, ~360–375 g, 2,5–3,65 V, standardní proud 10 A, **trvale 60 A (3C)**, u části
     prodejců 50 A. Varování „10 A trvale“ u válcových 20Ah níž se týká CBAK, ne EVE C40.
-  - ⚠️ **BMS má nastavenou jmenovitou kapacitu 60 Ah**, tedy trojnásobek (čteno 22. 12. 2026).
-    Stav nabití z BMS je proto špatně a varování podle procent nepřijde včas (`hw-bms-kapacita`).
+    Specifikace EVE **RD-C40-S01-LF** verze A, 3/2022 ([kopie u prodejce](https://www.rcscomponents.kiev.ua/datasheets/RD-C40-S01-LF.pdf),
+    čteno 1. 1. 2027; do repa nepatří, je označená jako důvěrná): konec nabíjení 3,65 V, konec vybíjení 2,5 V (v mrazu,
+    T ≤ 0 °C, 2,0 V), nabíjení při **0–55 °C** a doporučeně do 20 A, pod 15 °C pomaleji (0–5 °C 0,25C, tedy 5 A, nad 80–90 %
+    nabití ještě méně), vybíjení při −20 až 60 °C, trvale 60 A (kap. 2.1, 4.3.1, 4.3.2).
+  - ✅ **BMS má nastavenou jmenovitou kapacitu 20 Ah** (v záznamu z 31. 12. 2026; 22. 12. měla omylem 60 Ah).
+    Stav nabití sedí na odebraný náboj: za 73 min jízdy −13 % a 2,65 Ah (`hw-bms-kapacita`).
+    Po resetu nebo výměně BMS hodnotu zkontrolovat, jinak varování podle procent nepřijde včas.
+  - **Nastavení BMS** přečtené 1. 1. 2027 před změnou (21:48) a po ní (22:17; mění autor v aplikaci). Čteno přes BLE
+    z vývojového PC, jen čtecí rámce; slouží i jako záloha.
+    Čtou se dotazem `DD A5 FA 03 <začátek 2 B> <počet> …`, index 0 = registr 0x10 z
+    [mapy bms-tools](https://gitlab.com/bms-tools/bms-tools/-/blob/master/JBD_REGISTER_MAP.md); přímé čtení registrů
+    0x10–0x3F tahle verze bez továrního režimu odmítne (`81`). Dotaz `FA` ani jeho číslování mapa nepopisuje,
+    platnost plyne z toho, že hodnoty dávají smysl (20 Ah, datum 2026-09-22, 4 články).
+
+    | parametr | původně | od 1. 1. 2027 | poznámka |
+    |---|---|---|---|
+    | kapacita / kapacita cyklu | 20 / 15 Ah | beze změny | cyklus by měl být taky 20 Ah |
+    | napětí článku 100 % / 0 % | 3,55 / 2,80 V | beze změny | |
+    | přepětí článku (uvolnění) | 3,75 (3,60) V | **3,65 (3,50) V** | EVE: nabíjet do 3,65 V |
+    | podpětí článku (uvolnění) | 2,30 (2,40) V | **2,50 (2,60) V** | EVE: doporučeně 2,5 V, v mrazu 2,0 V |
+    | přepětí a podpětí baterie (uvolnění) | 15,0 (14,4) / 9,2 (9,6) V | beze změny | měnit netřeba: meze článků (4 × 3,65 = 14,6 a 4 × 2,5 = 10,0 V) zasáhnou dřív |
+    | nadproud nabíjení / vybíjení | 70 / 70 A | **20 / 60 A** | EVE: nabíjet nejvýš 20 A, vybíjet 60 A trvale |
+    | nabíjení: teplota max (uvolnění) | 65 (55) °C | **55 (45) °C** | EVE: do 55 °C |
+    | nabíjení: teplota min (uvolnění) | −10 (−5) °C | **0 (5) °C** | EVE: od 0 °C |
+    | vybíjení: teplota max (uvolnění) | 75 (65) °C | **60 (50) °C** | EVE: do 60 °C; BMS pak vypne celý robot, dokud baterie nevychladne na 50 °C |
+    | vybíjení: teplota min (uvolnění) | −20 (−10) °C | beze změny | EVE: od −20 °C |
+    | vyvažování, okno 15 mV, i bez nabíjení | od 3,30 V | **od 3,40 V** | 3,30 V je v ploché části křivky, kde rozdíl napětí o nabití skoro nic neříká; od ~3,4 V podle zkušeností uživatelů ([fórum Victron](https://community.victronenergy.com/t/jkbms-settings/29357)), výrobce to neuvádí |
+    | čidla / články | 1 / 4 | beze změny | |
+
+    Uvolnění 5 °C znamená, že když BMS nabíjení v mrazu zakáže, povolí ho až od 5 °C.
+
+    Zkrat, druhý stupeň nadproudu a zpoždění (od indexu 0x28) mají u téhle verze jiné kódování než v mapě,
+    nevykládat (spolu se změnou se posunuly i indexy 0x73, 0x74 a 0x76–0x78, význam neznámý). Při obou čteních 13,17 V,
+    články ~3,294 V, 21,5 °C, proud 0 a žádná ochrana aktivní.
+
+    ⚠️ **Stav nabití přitom skočil ze 49 na 41 %** (9,74 → 8,20 Ah za 29 min při proudu 0 a stejném napětí), takže ho BMS
+    po změně napěťových mezí nejspíš znovu odhadla z napětí (po pozdější změně teplot už neskočil): její tabulka má 40 % na 3,291 V a 60 % na 3,322 V. V ploché
+    části křivky to na procenta přesné není. **Stavu nabití věřit až po plném nabití**, které ho srovná na 100 %.
 - **Do výměny to byly čtyři články WINA LiFePO4 Power 3,2 V / 15 Ah v hliníkovém pouzdře**
   (12,8 V / 15 Ah, ~190 Wh; autor, 6. 10. 2026), ~10 let staré a nafouklé. Do té doby to v repu
   nestálo nikde; jediná stopa byla poznámka u `batwarn=`.
@@ -1028,7 +1065,7 @@ zastavení motory neodpojí, jednotka dál drží polohu; výkon vypne až `!EX`
     `RealFrame_DP04S007_*`, do 27. 12. 2026 `SkutecnyRamec_DP04S007_*`). Spojení trvá ~2,5 s; BMS přijme jen jedno, takže s připojeným
     mobilem nepůjde. Naměřeno: 0x05 vrací **„DP04S007L4S60A"**; 0x03 13,08 V, **−0,47 A** při
     běžícím Pi bez nabíjení (vybíjení je tedy záporné, kladné u nabíječky ověřit), 23,07 / 60,00 Ah
-    (60 Ah je nastavená hodnota, ne změřená, články mají 20 Ah: `hw-bms-kapacita`),
+    (60 Ah byla tehdy špatně nastavená hodnota, od 31. 12. 2026 je v záznamu 20 Ah: `hw-bms-kapacita`),
     **38 %**, 0 cyklů, oba spínače sepnuté, 1 čidlo 23,8 °C, verze SW 0x35, datum výroby
     2026-09-22; články 3,270 / 3,270 / 3,269 / 3,269 V. ⚠️ Data 0x03 mají 34 B, tedy **9 B navíc**
     za teplotou (`00 00 00 17 70 09 03 01 DD`; podle vzoru novějších firmwarů JBD nejspíš vlhkost,

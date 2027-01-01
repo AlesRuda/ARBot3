@@ -54,6 +54,17 @@ větou a **odkaž** do `decisions.md`; detaily domény odkaž do příslušného
 - ⚠️ **Nouzové zastavení za jízdy samo přeskakuje:** 554 sepnutí, 429 z nich na jediný rámec; starší jízdy
   to nemají. Autor: známý problém, výkonové kontakty tlačítka při malém signálovém proudu oxidují; ~5 A oxid
   vypálí a kontakt pak nějaký čas funguje (`hw-nouzove-zastaveni-preskakuje`).
+- **Objíždění vpravo poprvé na robotu** (tatáž jízda): 40 objíždění, 24 vpravo a 16 vlevo, začátek p50 3,5 m před
+  překážkou; výpočet na velkých jádrech 20,1 ms proti 12,2 ms bez objíždění. Blinkry a odstup od lidí ověřené
+  nejsou (`lp-vyhybani-citelne-pro-lidi`).
+- **Kapacita v BMS opravená na 20 Ah** (autor), téma `hw-bms-kapacita` uzavřené. Na jízdě 31. 12. sedí pokles
+  stavu nabití (13 %) na odebraný náboj (2,65 Ah).
+- **Nastavení BMS přečtené** z vývojového PC přes BLE (jen čtení, robot byl vypnutý). Ochrany fungují, ale meze jsou
+  volnější než u článků; tabulka v [hardware.md](hardware.md), autor pak meze zpřísnil podle specifikace EVE
+  a nové čtení to potvrdilo. Stav nabití po změně skočil ze 49 na 41 %, srovná ho až plné nabití (`hw-bms-nastaveni`).
+- **Rozpad USB z 23. 12. uzavřen** (`hw-usb-rozpad-23-12`): neopakoval se a silvestrovská jízda je bez výpadku.
+- **ARBot vyhrál Robotour Marathon** ([výsledek](https://robotika.cz/competitions/robotour/marathon-5kmh/cs#270101): 5,84 km za 60 min, první robot přes 5 km za hodinu, výzva tím
+  končí). Web: osm prvních míst, rekord 7,0 km, umístění a článek.
 - **Registr:** podle záznamu uzavřeno 10 témat, 5 nových. Pomalé plány po probuzení běží na malých
   jádrech (p50 47,9 proti 13,4 ms), rozhodnutí o připnutí je na autorovi (`lp-vykon-retezu-na-arm`).
   `zasek` a `okluze` na záznamu s `localframe=odom` padají (`nast-analyze-grid-odom`).
